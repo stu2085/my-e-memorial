@@ -870,7 +870,58 @@ export default function BestMemorialWebsitesPage() {
               Start a free online memorial
             </Link>
           </section>
+<section
+  aria-labelledby="memorial-websites-at-a-glance"
+  className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9"
+>
+  <h2
+    id="memorial-websites-at-a-glance"
+    className="text-3xl font-bold text-stone-900"
+  >
+    Memorial Websites at a Glance
+  </h2>
 
+  <div className="mt-6 grid gap-4 md:grid-cols-3">
+    {[
+      {
+        name: "MyEMemorial",
+        free: "Life story and up to 5 gallery photos",
+        paid: "From $49.95 one time",
+        contributions: "Family and friends can submit memories for approval.",
+      },
+      {
+        name: "ForeverMissed",
+        free: "Biography, tributes, and up to 5 photos",
+        paid: "From $9.95 per month, or $159.95 one time",
+        contributions: "Family and friends can be invited to contribute.",
+      },
+      {
+        name: "Ever Loved",
+        free: "Obituary, photos, and funeral information",
+        paid: "$199.99 one time for Premium",
+        contributions: "Family and friends can share photos and memories.",
+      },
+    ].map(({ name, free, paid, contributions }) => (
+      <div key={name} className="rounded-xl border border-stone-200 p-4">
+        <h3 className="text-lg font-semibold text-stone-900">{name}</h3>
+        <dl className="mt-3 space-y-3 text-sm text-stone-700">
+          <div>
+            <dt className="font-semibold">Free option</dt>
+            <dd>{free}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Paid plans</dt>
+            <dd>{paid}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Family contributions</dt>
+            <dd>{contributions}</dd>
+          </div>
+        </dl>
+      </div>
+    ))}
+  </div>
+</section>
           <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
             <h2 className="text-3xl font-bold text-stone-900">
               How This Comparison Was Prepared
