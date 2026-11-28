@@ -758,9 +758,24 @@ if (isChoiceMode) {
   );
 }
 
+function createRecoveryClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: "myememorial-password-recovery",
+      },
+    },
+  );
+}
+
 function ResetPasswordForm() {
   const token = useRef("");
-  const recoveryClient = useRef<ReturnType<typeof createClient> | null>(null);
+  const recoveryClient = useRef<ReturnType<typeof createRecoveryClient> | null>(null);
   const submitting = useRef(false);
   const [ready, setReady] = useState(false);
   const [invalidLink, setInvalidLink] = useState(false);
@@ -792,11 +807,7 @@ function ResetPasswordForm() {
     setBusy(true);
     try {
       if (!recoveryClient.current) {
-        const client = createClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "myememorial-password-recovery" } },
-        );
+        const client = createRecoveryClient();
         const { data, error: verificationError } = await client.auth.verifyOtp({
           token_hash: token.current,
           type: "recovery",
