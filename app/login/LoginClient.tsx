@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef } from "react";
 import Script from "next/script";
+import { createClient } from "@supabase/supabase-js";
 import AccountWelcome from "../components/AccountWelcome";
 import { funnelContext, trackFunnel } from "../../lib/funnel-tracking";
 import { FormEvent, useState } from "react";
@@ -27,6 +28,8 @@ const isFreeBuilderReturn = redirectTo.startsWith("/create?") &&
   new URLSearchParams(redirectTo.split("?")[1]).get("plan") === "free";
   const prefilledEmail = searchParams.get("email") || "";
   const isSignupMode = mode === "signup";
+  const isForgotPasswordMode = mode === "forgot-password";
+  const [resetRequested, setResetRequested] = useState(false);
   const accountViewRef = useRef("");
   useEffect(() => {
     if (!["choice", "signup", "login"].includes(mode)) return;
@@ -46,13 +49,13 @@ const [isSubmitting, setIsSubmitting] = useState(false);
     try { sessionStorage.setItem(EMAIL_PREFILL_KEY, email); } catch { /* Prefill is optional. */ }
   }
   useEffect(() => {
-    if (!isSignupMode) return;
+    if (!isSignupMode && !isForgotPasswordMode) return;
     try {
       const saved = sessionStorage.getItem(EMAIL_PREFILL_KEY);
       sessionStorage.removeItem(EMAIL_PREFILL_KEY);
       if (!prefilledEmail && saved) setEmail(saved);
     } catch { /* Signup still works when tab storage is unavailable. */ }
-  }, [isSignupMode, prefilledEmail]);
+  }, [isSignupMode, isForgotPasswordMode, prefilledEmail]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -168,8 +171,8 @@ async function openBackupMemorial(memorial: {
     setIsSubmitting(true);
 
     
-      if (!email || !password) {
-  setMessage("Please enter your email and create a password.");
+      if (!email || (!password && !isForgotPasswordMode)) {
+  setMessage("Please enter your email and password.");
   setIsSubmitting(false);
   return;
 }
@@ -203,6 +206,24 @@ const captchaRes = await fetch("/api/verify-captcha", {
 if (!captchaRes.ok) {
   setMessage("Captcha verification failed. Please try again.");
   setIsSubmitting(false);
+  return;
+}
+if (isForgotPasswordMode) {
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/login?mode=reset-password`,
+    });
+    if (error && (!error.status || error.status >= 500)) {
+      setMessage("We couldn’t process your request right now. Please try again later.");
+    } else {
+      setResetRequested(true);
+    }
+  } catch {
+    setMessage("We couldn’t process your request right now. Please try again later.");
+  } finally {
+    (window as any).turnstile?.reset();
+    setIsSubmitting(false);
+  }
   return;
 }
 if (isSignupMode && password !== confirmPassword) {
@@ -452,7 +473,9 @@ if (isChoiceMode) {
       >
        <AccountWelcome living={funnelContext(redirectTo).memorial_type === "living"} />
         <h1 data-clarity-unmask="true" className="mt-5 text-center text-2xl font-bold text-blue-950">
-  {isSignupMode
+  {isForgotPasswordMode
+    ? "Forgot your password?"
+    : isSignupMode
     ? "Create Account"
     : isBackupMode
       ? "Backup Person Login"
@@ -462,7 +485,9 @@ if (isChoiceMode) {
      
 
 <p data-clarity-unmask="true" className="mt-2 text-base leading-7 text-stone-600">
-  {isSignupMode
+  {isForgotPasswordMode
+    ? "Enter the email address you use for MyEMemorial."
+    : isSignupMode
     ? "Create your account to begin preserving the memories that matter most."
     : isBackupMode
       ? "Enter the email address and password assigned to you by the owner of the Living MyEMemorial."
@@ -504,7 +529,7 @@ if (isChoiceMode) {
     </label>
   )}
 
-  <label className="block">
+  {!isForgotPasswordMode && <label className="block">
     <span data-clarity-unmask="true" className="mb-2 block text-base font-semibold text-stone-700">
       {isSignupMode ? "Create Password" : "Password"}
     </span>
@@ -560,7 +585,7 @@ if (isChoiceMode) {
         )}
       </button>
     </div>
-  </label>
+  </label>}
 
   {isSignupMode && (
     <label className="block">
@@ -638,6 +663,20 @@ if (isChoiceMode) {
   defer
 />
 
+{!isSignupMode && !isBackupMode && !isForgotPasswordMode && (
+  <a
+    onClick={rememberEmailPrefill}
+    href={`/login?mode=forgot-password&redirect=${encodeURIComponent(redirectTo)}`}
+    className="mt-3 inline-block font-medium text-blue-950 underline"
+  >
+    Forgot password?
+  </a>
+)}
+{isForgotPasswordMode && resetRequested && (
+  <p role="status" className="mt-4 text-stone-700">
+    If an account exists for that email, we’ll send you a password reset link.
+  </p>
+)}
 <div ref={turnstileRef} className="mt-4" />
         {message && <p className="mt-4 text-base text-red-600">{message}</p>}
 {isBackupMode &&
@@ -673,10 +712,12 @@ if (isChoiceMode) {
   )}
         <button data-clarity-unmask="true"
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || resetRequested}
          className="mt-6 w-full rounded-full bg-blue-950 px-6 py-3 text-base font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
         >
-         {isSubmitting
+         {isForgotPasswordMode
+  ? isSubmitting ? "Sending…" : "Send reset link"
+  : isSubmitting
   ? isSignupMode
     ? "Creating account..."
     : isBackupMode
@@ -691,7 +732,12 @@ if (isChoiceMode) {
 
         
 
-        {!isSignupMode && !isBackupMode && (
+        {isForgotPasswordMode && (
+          <a href={`/login?mode=login&redirect=${encodeURIComponent(redirectTo)}`} className="mt-3 block text-center text-blue-950 underline">
+            Back to sign in
+          </a>
+        )}
+        {!isSignupMode && !isBackupMode && !isForgotPasswordMode && (
           <a data-clarity-unmask="true" onClick={rememberEmailPrefill} href={`/login?mode=signup&redirect=${encodeURIComponent(redirectTo)}`}
             className="mt-3 block w-full text-center text-base font-medium text-stone-600 hover:text-stone-900">
             Need an account? Create one
@@ -712,10 +758,127 @@ if (isChoiceMode) {
   );
 }
 
+function ResetPasswordForm() {
+  const token = useRef("");
+  const recoveryClient = useRef<ReturnType<typeof createClient> | null>(null);
+  const submitting = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [invalidLink, setInvalidLink] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [complete, setComplete] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    token.current ||= new URLSearchParams(window.location.hash.slice(1)).get("token_hash") || "";
+    if (window.location.hash) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    setInvalidLink(!token.current);
+    setReady(true);
+  }, []);
+
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current || invalidLink || complete) return;
+    setError("");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    submitting.current = true;
+    setBusy(true);
+    try {
+      if (!recoveryClient.current) {
+        const client = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "myememorial-password-recovery" } },
+        );
+        const { data, error: verificationError } = await client.auth.verifyOtp({
+          token_hash: token.current,
+          type: "recovery",
+        });
+        if (verificationError || !data.session) {
+          if (!verificationError?.status || verificationError.status >= 500 || verificationError.status === 429) {
+            setError("We couldn’t verify your link right now. Please try again.");
+          } else {
+            setInvalidLink(true);
+          }
+          return;
+        }
+        token.current = "";
+        recoveryClient.current = client;
+      }
+
+      const { error: updateError } = await recoveryClient.current.auth.updateUser({ password });
+      if (updateError) {
+        if (updateError.status === 401 || updateError.code === "session_not_found") {
+          setInvalidLink(true);
+        } else {
+          setError(updateError.message);
+        }
+        return;
+      }
+      recoveryClient.current = null;
+      setPassword("");
+      setConfirmPassword("");
+      setComplete(true);
+    } catch {
+      setError("We couldn’t update your password. Please try again.");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main data-clarity-mask="true" className="flex min-h-screen items-center justify-center bg-stone-100 px-4">
+      <section className="w-full max-w-md space-y-4 rounded-3xl bg-white p-8 shadow-sm">
+        <h1 className="text-2xl font-bold text-blue-950">Reset your MyEMemorial password</h1>
+        {complete ? (
+          <p role="status">
+            Your password was updated. <a className="underline" href="/login?mode=login">Sign in to My Memorials</a>.
+          </p>
+        ) : invalidLink ? (
+          <p role="alert">
+            This link is invalid or has expired. <a className="underline" href="/login?mode=forgot-password">Request a new reset link</a>.
+          </p>
+        ) : ready ? (
+          <form onSubmit={updatePassword} className="space-y-4">
+            <label className="block">
+              New password
+              <input type="password" autoComplete="new-password" minLength={6} required value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-300 px-4 py-3" />
+            </label>
+            <label className="block">
+              Confirm new password
+              <input type="password" autoComplete="new-password" minLength={6} required value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-stone-300 px-4 py-3" />
+            </label>
+            {error && <p role="alert" className="text-red-700">{error}</p>}
+            <button disabled={busy} className="w-full rounded-full bg-blue-950 px-6 py-3 font-semibold text-white disabled:opacity-60">
+              {busy ? "Updating…" : "Update password"}
+            </button>
+          </form>
+        ) : null}
+      </section>
+    </main>
+  );
+}
+
+function LoginScreen() {
+  return useSearchParams().get("mode") === "reset-password" ? <ResetPasswordForm /> : <LoginContent />;
+}
+
 export default function LoginClient() {
   return (
     <Suspense fallback={null}>
-      <LoginContent />
+      <LoginScreen />
     </Suspense>
   );
 }
