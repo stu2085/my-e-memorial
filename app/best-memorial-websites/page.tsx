@@ -850,7 +850,7 @@ export default function BestMemorialWebsitesPage() {
                     "Free, public, shareable memorial with a featured photo, up to five gallery photos, a life story, and basic personal information.",
                     "Add an obituary, service information, and final resting place details for free.",
                     "Review shared memories before they’re published and upgrade anytime.",
-                    "One-time paid plans start at $49.95 and include a Celebration of Life Presentation.",
+                    "One-time paid plans start at $49.95 and include a Celebration of Life Presentation. Premium includes unlimited photos for $89.95 one time.",
                   ],
                   cons: [
                     "Uploading more gallery photos or adding videos, music, and other paid features requires a paid plan.",
@@ -860,7 +860,7 @@ export default function BestMemorialWebsitesPage() {
                   name: "ForeverMissed",
                   pros: [
                     "The free plan includes a biography, tributes, and family collaboration.",
-                    "Paid plans include unlimited photos and offer monthly, annual, and lifetime options.",
+                    "Paid plans include unlimited photos.",
                   ],
                   cons: [
                     "The free plan includes up to five photos.",
