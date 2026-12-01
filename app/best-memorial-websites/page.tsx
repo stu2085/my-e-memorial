@@ -859,11 +859,10 @@ export default function BestMemorialWebsitesPage() {
                 {
                   name: "ForeverMissed",
                   pros: [
-                    "The free plan includes a biography, tributes, and family collaboration.",
+                    "The free plan includes a biography, tributes, family collaboration, and up to five photos.",
                     "Paid plans include unlimited photos.",
                   ],
                   cons: [
-                    "The free plan includes up to five photos.",
                     "Premium requires a monthly or annual subscription. The one-time Lifetime plan costs $159.95.",
                   ],
                 },
@@ -874,7 +873,6 @@ export default function BestMemorialWebsitesPage() {
                     "Family and friends can contribute photos, videos, and messages.",
                   ],
                   cons: [
-                    "Password protection and posting controls require Premium.",
                     "Premium costs $199.99 one time.",
                   ],
                 },
