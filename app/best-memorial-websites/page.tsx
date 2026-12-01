@@ -820,28 +820,11 @@ export default function BestMemorialWebsitesPage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-4xl text-xl font-semibold leading-8 text-amber-200">
-              Compare online memorial websites by what you can start for free,
-              what paid plans cost, and how family and friends can contribute.
-              With MyEMemorial, you can start free with a life story and up to
-              five gallery photos. Paid plans start at $49.95 as a one-time
-              purchase and each includes a Celebration of Life Presentation.
+              Compare free options, paid plans, and ways family and friends can
+              contribute to an online memorial. MyEMemorial paid plans start at
+              $49.95 one time and include a Celebration of Life Presentation.
             </p>
 
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/memorials"
-                className="inline-flex min-h-[56px] w-full max-w-[300px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
-              >
-                Explore MyEMemorial Plans
-              </Link>
-
-              <Link
-                href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[56px] w-full max-w-[310px] items-center justify-center rounded-full border-2 border-white/30 bg-white px-6 text-center text-base font-bold text-stone-900 transition hover:bg-stone-100"
-              >
-                Experience a Sample MyEMemorial
-              </Link>
-            </div>
           </div>
         </div>
       </section>
@@ -864,22 +847,25 @@ export default function BestMemorialWebsitesPage() {
                 {
                   name: "MyEMemorial",
                   free: "Life story and up to 5 gallery photos",
-                  paid: "From $49.95 one time. Every paid plan includes a Celebration of Life Presentation.",
+                  paid: "From $49.95 one time",
+                  media: "Paid plans add more photos, videos, and a Celebration of Life Presentation.",
                   contributions: "Family and friends can submit memories for approval.",
                 },
                 {
                   name: "ForeverMissed",
                   free: "Biography, tributes, and up to 5 photos",
                   paid: "From $9.95 per month, or $159.95 one time",
+                  media: "Paid plans include music and video galleries.",
                   contributions: "Family and friends can be invited to contribute.",
                 },
                 {
                   name: "Ever Loved",
                   free: "Obituary, photos, and funeral information",
                   paid: "$199.99 one time for Premium",
+                  media: "Visitors can contribute photos and videos.",
                   contributions: "Family and friends can share photos and memories.",
                 },
-              ].map(({ name, free, paid, contributions }) => (
+              ].map(({ name, free, paid, media, contributions }) => (
                 <div key={name} className="rounded-xl border border-stone-200 p-4">
                   <h3 className="text-lg font-semibold text-stone-900">{name}</h3>
                   <dl className="mt-3 space-y-3 text-sm text-stone-700">
@@ -892,6 +878,10 @@ export default function BestMemorialWebsitesPage() {
                       <dd>{paid}</dd>
                     </div>
                     <div>
+                      <dt className="font-semibold">Photos and videos</dt>
+                      <dd>{media}</dd>
+                    </div>
+                    <div>
                       <dt className="font-semibold">Family contributions</dt>
                       <dd>{contributions}</dd>
                     </div>
@@ -899,25 +889,26 @@ export default function BestMemorialWebsitesPage() {
                 </div>
               ))}
             </div>
-          </section>
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-2xl font-bold text-stone-900">
-              From family memories to an online memorial
-            </h2>
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              If you found Love, Maddily while looking for ways to preserve family
-              photos and stories, an online memorial gives you a place to bring
-              those memories together and share them with family and friends.
-              With MyEMemorial, you can start free with your loved one’s life
-              story and a small photo gallery, then choose a paid plan if you
-              want more room for photos or want to add videos and music.
-            </p>
-            <Link
-              href="/memorials"
-              className="mt-4 inline-block font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950"
-            >
-              Start a free online memorial
-            </Link>
+            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <Link
+                href="/create?mode=memorial&plan=free"
+                className="inline-flex min-h-[56px] w-full max-w-[300px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
+              >
+                Start a Free Memorial
+              </Link>
+
+              <Link
+                href="/memorial/daniel-james-whitmore"
+                className="inline-flex min-h-[56px] w-full max-w-[310px] items-center justify-center rounded-full border-2 border-stone-300 bg-white px-6 text-center text-base font-bold text-stone-900 transition hover:bg-stone-100"
+              >
+                View a Sample Memorial
+              </Link>
+            </div>
+            <div className="mt-4 text-center">
+              <a href="#full-comparison" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
+                See the full comparison
+              </a>
+            </div>
           </section>
           <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
             <h2 className="text-3xl font-bold text-stone-900">
@@ -967,54 +958,18 @@ export default function BestMemorialWebsitesPage() {
             </p>
           </section>
 
-          <section className="relative left-1/2 w-[calc(100vw-1rem)] max-w-[1690px] -translate-x-1/2 rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
+          <section
+            id="full-comparison"
+            className="relative left-1/2 w-[calc(100vw-1rem)] max-w-[1690px] -translate-x-1/2 scroll-mt-6 rounded-[2rem] bg-white p-6 shadow-sm md:p-9"
+          >
             <div className="max-w-4xl">
-              <p className="text-base font-bold uppercase tracking-[0.16em] text-blue-900">
-                At a Glance
-              </p>
-              <h2 className="mt-2 text-3xl font-bold text-stone-900">
-                Online Memorial Pages & Website Feature Comparison
+              <h2 className="text-3xl font-bold text-stone-900">
+                Online Memorial Website Feature Comparison
               </h2>
               <p className="mt-4 text-lg leading-8 text-stone-700">
-                The table is intentionally specific. Competitor rows are ordered
-                from the features most commonly matched by other providers to
-                the features least commonly matched. That makes it easier to
-                see where MyEMemorial offers dedicated capabilities that are
-                uncommon elsewhere. On smaller screens, scroll the table
-                horizontally to compare every service.
+                Compare eight providers below. On smaller screens, scroll the
+                table sideways to see every provider.
               </p>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-stone-200 bg-stone-50 p-5">
-              <h3 className="text-xl font-bold text-stone-900">
-                Three questions to ask before choosing a memorial website
-              </h3>
-              <dl className="mt-4 grid gap-4 text-base leading-7 text-stone-700 md:grid-cols-3">
-                <div>
-                  <dt className="font-bold text-stone-900">Can I start free?</dt>
-                  <dd>
-                    MyEMemorial, Ever Loved, and ForeverMissed each offer a free
-                    starting option. Check how many photos you can add and which
-                    features require an upgrade.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-bold text-stone-900">What will I pay over time?</dt>
-                  <dd>
-                    MyEMemorial paid plans start at $49.95 as a one-time purchase.
-                    Ever Loved Premium is $199.99 one time. ForeverMissed offers
-                    monthly, yearly, and one-time lifetime options.
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-bold text-stone-900">Can family and friends contribute?</dt>
-                  <dd>
-                    Check whether relatives can add their own photos and stories
-                    and who approves what gets published. MyEMemorial lets
-                    visitors submit memories and media for the member to review.
-                  </dd>
-                </div>
-              </dl>
             </div>
 
             <div className="mt-6 rounded-2xl border border-stone-200 bg-stone-50 p-4">
@@ -1562,6 +1517,25 @@ export default function BestMemorialWebsitesPage() {
                 </p>
               </Link>
             </div>
+          </section>
+          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
+            <h2 className="text-2xl font-bold text-stone-900">
+              From family memories to an online memorial
+            </h2>
+            <p className="mt-4 text-lg leading-8 text-stone-700">
+              If you found Love, Maddily while looking for ways to preserve family
+              photos and stories, an online memorial gives you a place to bring
+              those memories together and share them with family and friends.
+              With MyEMemorial, you can start free with your loved one’s life
+              story and a small photo gallery, then choose a paid plan if you
+              want more room for photos or want to add videos and music.
+            </p>
+            <Link
+              href="/memorials"
+              className="mt-4 inline-block font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950"
+            >
+              Start a free online memorial
+            </Link>
           </section>
         </div>
       </section>
