@@ -846,46 +846,54 @@ export default function BestMemorialWebsitesPage() {
               {[
                 {
                   name: "MyEMemorial",
-                  free: "Life story and up to 5 gallery photos",
-                  paid: "From $49.95 one time",
-                  media: "Paid plans add more photos, videos, and a Celebration of Life Presentation.",
-                  contributions: "Family and friends can submit memories for approval.",
+                  pros: [
+                    "Start free with a life story. Family and friends can submit memories for approval.",
+                    "One-time paid plans start at $49.95 and include a Celebration of Life Presentation.",
+                  ],
+                  cons: [
+                    "The free plan includes up to five gallery photos.",
+                    "Video requires a paid plan.",
+                  ],
                 },
                 {
                   name: "ForeverMissed",
-                  free: "Biography, tributes, and up to 5 photos",
-                  paid: "From $9.95 per month, or $159.95 one time",
-                  media: "Paid plans include music and video galleries.",
-                  contributions: "Family and friends can be invited to contribute.",
+                  pros: [
+                    "The free plan includes a biography, tributes, and family collaboration.",
+                    "Paid plans include unlimited photos and offer monthly, annual, and lifetime options.",
+                  ],
+                  cons: [
+                    "The free plan includes up to five photos.",
+                    "Premium starts at $9.95 per month. Lifetime access costs $159.95.",
+                  ],
                 },
                 {
                   name: "Ever Loved",
-                  free: "Obituary, photos, and funeral information",
-                  paid: "$199.99 one time for Premium",
-                  media: "Visitors can contribute photos and videos.",
-                  contributions: "Family and friends can share photos and memories.",
+                  pros: [
+                    "The free site includes obituary and funeral information, RSVPs, and donation collection.",
+                    "Family and friends can contribute photos, videos, and messages.",
+                  ],
+                  cons: [
+                    "Password protection and posting controls require Premium.",
+                    "Premium costs $199.99 as a one-time purchase.",
+                  ],
                 },
-              ].map(({ name, free, paid, media, contributions }) => (
+              ].map(({ name, pros, cons }) => (
                 <div key={name} className="rounded-xl border border-stone-200 p-4">
                   <h3 className="text-lg font-semibold text-stone-900">{name}</h3>
-                  <dl className="mt-3 space-y-3 text-sm text-stone-700">
+                  <div className="mt-3 space-y-3 text-sm leading-6 text-stone-700">
                     <div>
-                      <dt className="font-semibold">Free option</dt>
-                      <dd>{free}</dd>
+                      <h4 className="font-semibold text-stone-900">Pros</h4>
+                      <ul className="list-disc space-y-1 pl-5">
+                        {pros.map((pro) => <li key={pro}>{pro}</li>)}
+                      </ul>
                     </div>
                     <div>
-                      <dt className="font-semibold">Paid plans</dt>
-                      <dd>{paid}</dd>
+                      <h4 className="font-semibold text-stone-900">Cons</h4>
+                      <ul className="list-disc space-y-1 pl-5">
+                        {cons.map((con) => <li key={con}>{con}</li>)}
+                      </ul>
                     </div>
-                    <div>
-                      <dt className="font-semibold">Photos and videos</dt>
-                      <dd>{media}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-semibold">Family contributions</dt>
-                      <dd>{contributions}</dd>
-                    </div>
-                  </dl>
+                  </div>
                 </div>
               ))}
             </div>
