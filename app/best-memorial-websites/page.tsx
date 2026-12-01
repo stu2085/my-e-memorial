@@ -847,12 +847,13 @@ export default function BestMemorialWebsitesPage() {
                 {
                   name: "MyEMemorial",
                   pros: [
-                    "Start free with a life story. Family and friends can submit memories for approval.",
+                    "Free, public, shareable memorial with a featured photo, up to five gallery photos, a life story, and basic personal information.",
+                    "Add an obituary, service information, and final resting place details for free.",
+                    "Review shared memories before they’re published and upgrade anytime.",
                     "One-time paid plans start at $49.95 and include a Celebration of Life Presentation.",
                   ],
                   cons: [
-                    "The free plan includes up to five gallery photos.",
-                    "Video requires a paid plan.",
+                    "Uploading more gallery photos or adding videos, music, and other paid features requires a paid plan.",
                   ],
                 },
                 {
@@ -863,7 +864,7 @@ export default function BestMemorialWebsitesPage() {
                   ],
                   cons: [
                     "The free plan includes up to five photos.",
-                    "Premium starts at $9.95 per month. Lifetime access costs $159.95.",
+                    "Premium requires a monthly or annual subscription. The one-time Lifetime plan costs $159.95.",
                   ],
                 },
                 {
@@ -874,7 +875,7 @@ export default function BestMemorialWebsitesPage() {
                   ],
                   cons: [
                     "Password protection and posting controls require Premium.",
-                    "Premium costs $199.99 as a one-time purchase.",
+                    "Premium costs $199.99 one time, compared with $49.95 for MyEMemorial Basic.",
                   ],
                 },
               ].map(({ name, pros, cons }) => (
