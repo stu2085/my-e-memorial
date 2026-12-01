@@ -875,7 +875,7 @@ export default function BestMemorialWebsitesPage() {
                   ],
                   cons: [
                     "Password protection and posting controls require Premium.",
-                    "Premium costs $199.99 one time, compared with $49.95 for MyEMemorial Basic.",
+                    "Premium costs $199.99 one time.",
                   ],
                 },
               ].map(({ name, pros, cons }) => (
