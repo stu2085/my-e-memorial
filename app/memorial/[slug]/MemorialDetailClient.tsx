@@ -1970,30 +1970,18 @@ function showNextPhoto() {
               </p>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                const target = document.getElementById("help-preserve-this-memory");
-
-                if (!target) return;
-
-                const navHost = document.getElementById("public-memorial-nav");
-                const measuredPublicNavHeight =
-                  navHost?.getBoundingClientRect().height ?? publicNavHeight;
-                const stickyOffset =
-                  mainNavHeight + measuredPublicNavHeight + 12;
-                const targetTop =
-                  window.scrollY + target.getBoundingClientRect().top - stickyOffset;
-
-                window.scrollTo({
-                  top: Math.max(0, targetTop),
-                  behavior: "smooth",
-                });
-              }}
-              className="mx-auto mt-6 flex w-fit max-w-full items-center justify-center rounded-full border-2 border-amber-200 bg-amber-400 px-6 py-3 text-base font-bold text-blue-950 shadow-lg transition hover:bg-amber-300 focus:outline-none focus:ring-4 focus:ring-amber-200/60 xl:mx-0"
-            >
-              Upload your Memory, Photo or Video
-            </button>
+            {combinedGalleryPhotos.length > 0 && (
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={handleExperienceTheirLife}
+                  className="inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-lg font-extrabold leading-snug text-[#163a31] shadow-xl ring-1 ring-white/70 transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:w-auto"
+                >
+                  <span aria-hidden="true" className="text-xl leading-none">▶</span>
+                  Click here to experience their life
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -2007,14 +1995,6 @@ function showNextPhoto() {
           )}
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleExperienceTheirLife}
-              className="inline-flex items-center justify-center rounded-full bg-blue-950 px-6 py-3 text-base font-bold text-white shadow-sm transition hover:bg-blue-900 hover:shadow-md"
-            >
-              ▶ Experience Their Life
-            </button>
-
             <button
               type="button"
               onClick={() => handleShare("copy")}

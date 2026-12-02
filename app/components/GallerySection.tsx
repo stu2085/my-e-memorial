@@ -44,6 +44,29 @@ export default function GallerySection({
   const galleryPhotos =
     splitGalleryPhotos?.(form?.galleryPhotos ?? "") ?? [];
 
+  const photoOccurrences = new Map<string, number>();
+  const galleryPhotoIds = galleryPhotos.map((photo) => {
+    const occurrence = photoOccurrences.get(photo) ?? 0;
+    photoOccurrences.set(photo, occurrence + 1);
+    return JSON.stringify([photo, occurrence]);
+  });
+
+  function moveGalleryPhoto(from: number, to: number) {
+    if (isSaving || from < 0 || to < 0 || from === to) return;
+
+    setForm?.((prev: any) => {
+      const photos = splitGalleryPhotos?.(prev.galleryPhotos ?? "") ?? [];
+      if (from >= photos.length || to >= photos.length) return prev;
+
+      const notes = photos.map((_, index) => prev.galleryPhotoNotes?.[index] ?? "");
+      return {
+        ...prev,
+        galleryPhotos: arrayMove(photos, from, to).join(","),
+        galleryPhotoNotes: arrayMove(notes, from, to),
+      };
+    });
+  }
+
   const selectedGalleryFiles = galleryPhotoFiles ?? [];
 
   const selectedGalleryPreviews = useMemo(
@@ -98,58 +121,38 @@ export default function GallerySection({
             Saved Gallery Photos
           </p>
 
+          <p className="mb-3 text-sm text-stone-600">
+            Drag photos or use Move earlier and Move later. Save changes to update the public gallery.
+          </p>
+
           <DndContext
             sensors={galleryDragSensors}
             collisionDetection={closestCenter}
             onDragEnd={(event: DragEndEvent) => {
               const { active, over } = event;
 
-              if (!over || active.id === over.id) return;
-
-              const oldIndex = galleryPhotos.findIndex(
-                (_, index) => `gallery-${index}` === active.id
+              if (!over) return;
+              moveGalleryPhoto(
+                galleryPhotoIds.indexOf(String(active.id)),
+                galleryPhotoIds.indexOf(String(over.id))
               );
-
-              const newIndex = galleryPhotos.findIndex(
-                (_, index) => `gallery-${index}` === over.id
-              );
-
-              if (oldIndex === -1 || newIndex === -1) return;
-
-              const reorderedPhotos = arrayMove(
-                galleryPhotos,
-                oldIndex,
-                newIndex
-              );
-
-              const currentNotes = form?.galleryPhotoNotes ?? [];
-
-              const reorderedNotes =
-                currentNotes.length === galleryPhotos.length
-                  ? arrayMove(currentNotes, oldIndex, newIndex)
-                  : currentNotes;
-
-              setForm?.((prev: any) => ({
-                ...prev,
-                galleryPhotos: reorderedPhotos.join(","),
-                galleryPhotoNotes: reorderedNotes,
-              }));
             }}
           >
             <SortableContext
-              items={galleryPhotos.map(
-                (_, index) => `gallery-${index}`
-              )}
+              items={galleryPhotoIds}
               strategy={rectSortingStrategy}
             >
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {galleryPhotos.map((photo, index) => (
                   <SortableGalleryPhotoCard
-                    key={`gallery-${index}`}
-                    id={`gallery-${index}`}
+                    key={galleryPhotoIds[index]}
+                    id={galleryPhotoIds[index]}
                     photo={photo}
                     index={index}
                     note={form?.galleryPhotoNotes?.[index] ?? ""}
+                    canMoveEarlier={!isSaving && index > 0}
+                    canMoveLater={!isSaving && index < galleryPhotos.length - 1}
+                    onMove={moveGalleryPhoto}
                     onNoteChange={(photoIndex, value) => {
                       setForm?.((prev: any) => {
                         const nextNotes = [

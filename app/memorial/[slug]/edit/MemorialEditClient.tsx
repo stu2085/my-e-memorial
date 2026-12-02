@@ -49,12 +49,14 @@ import {
   DndContext,
   closestCenter,
   PointerSensor,
-  TouchSensor,
+  KeyboardSensor,
 
   useSensor,
   useSensors,
   DragEndEvent,
 } from "@dnd-kit/core";
+
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 
 const PLAN_PRICES = {
   basic: 4995,
@@ -287,13 +289,8 @@ const [form, setForm] = useState<MemorialForm>(emptyForm);
 const savedExtraVideos = Number(form.extraVideoMinutes || 0);
 const paidExtraVideos = savedExtraVideos;
 const galleryDragSensors = useSensors(
-  useSensor(PointerSensor),
-  useSensor(TouchSensor, {
-    activationConstraint: {
-      delay: 150,
-      tolerance: 5,
-    },
-  })
+  useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
 );
   const isPlanLocked = !!form.plan;
   const [memorialId, setMemorialId] = useState<number | null>(null);
@@ -774,7 +771,7 @@ headstonePhoto2Url: data.headstone_photo_2 ?? "",
        galleryPhotos: Array.isArray(data.gallery_photos)
   ? data.gallery_photos.join(", ")
   : (data.gallery_photos ?? ""),
-galleryPhotoNotes: data.gallery_photo_notes ?? [],
+galleryPhotoNotes: data.gallery_photo_captions ?? data.gallery_photo_notes ?? [],
 newspaperArticles: data.newspaper_articles ?? "",
       mapStreet: data.map_street ?? "",
       mapCity: data.map_city ?? "",
@@ -1185,7 +1182,7 @@ featured_photo_url: featuredPhotoUrl,
         headstone_photo_1: headstonePhoto1Url,
         headstone_photo_2: headstonePhoto2Url,
         gallery_photos: galleryPhotos.join(","),
-        gallery_photo_notes: form.galleryPhotoNotes ?? [],
+        gallery_photo_captions: galleryPhotos.map((_, index) => form.galleryPhotoNotes[index] ?? ""),
         newspaper_articles: newspaperArticles.join(","),
         
 video_link_urls: form.videoLinkUrls,

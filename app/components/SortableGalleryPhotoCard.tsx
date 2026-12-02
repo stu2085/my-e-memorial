@@ -8,6 +8,9 @@ type SortableGalleryPhotoCardProps = {
   photo: string;
   index: number;
   note: string;
+  canMoveEarlier: boolean;
+  canMoveLater: boolean;
+  onMove: (from: number, to: number) => void;
   onNoteChange: (index: number, value: string) => void;
   onDelete: (index: number) => void;
 };
@@ -17,6 +20,9 @@ export default function SortableGalleryPhotoCard({
   photo,
   index,
   note,
+  canMoveEarlier,
+  canMoveLater,
+  onMove,
   onNoteChange,
   onDelete,
 }: SortableGalleryPhotoCardProps) {
@@ -24,10 +30,11 @@ export default function SortableGalleryPhotoCard({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
+  } = useSortable({ id, disabled: !canMoveEarlier && !canMoveLater });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -44,11 +51,14 @@ export default function SortableGalleryPhotoCard({
     >
       <button
         type="button"
+        ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
+        disabled={!canMoveEarlier && !canMoveLater}
+        aria-label={`Drag to reorder photo ${index + 1}`}
         className="mb-2 w-full touch-none rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-semibold text-stone-700 active:scale-95"
       >
-        ≡ Hold here to reorder
+        ≡ Drag to reorder
       </button>
 
       <img
@@ -56,6 +66,27 @@ export default function SortableGalleryPhotoCard({
         alt={`Gallery photo ${index + 1}`}
         className="h-36 w-full rounded-2xl object-cover"
       />
+
+      <div className="mt-2 flex flex-wrap gap-1">
+        <button
+          type="button"
+          disabled={!canMoveEarlier}
+          onClick={() => onMove(index, index - 1)}
+          aria-label={`Move earlier: gallery photo ${index + 1}`}
+          className="min-h-11 flex-1 rounded-lg border border-stone-300 px-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+        >
+          Move earlier
+        </button>
+        <button
+          type="button"
+          disabled={!canMoveLater}
+          onClick={() => onMove(index, index + 1)}
+          aria-label={`Move later: gallery photo ${index + 1}`}
+          className="min-h-11 flex-1 rounded-lg border border-stone-300 px-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+        >
+          Move later
+        </button>
+      </div>
 
       <textarea
         maxLength={35}
