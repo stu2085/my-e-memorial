@@ -166,8 +166,9 @@ export default function MemorialsPage({ introduction }: { introduction: string }
 
               <Link
                 href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[68px] w-full max-w-[350px] items-center justify-center rounded-full border-2 border-stone-300 bg-white px-8 text-center text-lg font-bold text-stone-900 shadow-sm transition hover:bg-stone-100"
+                className="inline-flex min-h-[68px] w-full max-w-[350px] items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-center text-lg font-extrabold leading-snug text-[#163a31] shadow-md transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#163a31]"
               >
+                <span aria-hidden="true" className="text-xl leading-none">▶</span>
                 Experience a Sample MyEMemorial
               </Link>
             </div>
