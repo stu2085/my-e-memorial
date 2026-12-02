@@ -27,6 +27,8 @@ const isFreeBuilderReturn = redirectTo.startsWith("/create?") &&
   new URLSearchParams(redirectTo.split("?")[1]).get("plan") === "free";
   const prefilledEmail = searchParams.get("email") || "";
   const isSignupMode = mode === "signup";
+  const isForgotPasswordMode = mode === "forgot-password";
+  const [resetRequested, setResetRequested] = useState(false);
   const accountViewRef = useRef("");
   useEffect(() => {
     if (!["choice", "signup", "login"].includes(mode)) return;
@@ -46,13 +48,13 @@ const [isSubmitting, setIsSubmitting] = useState(false);
     try { sessionStorage.setItem(EMAIL_PREFILL_KEY, email); } catch { /* Prefill is optional. */ }
   }
   useEffect(() => {
-    if (!isSignupMode) return;
+    if (!isSignupMode && !isForgotPasswordMode) return;
     try {
       const saved = sessionStorage.getItem(EMAIL_PREFILL_KEY);
       sessionStorage.removeItem(EMAIL_PREFILL_KEY);
       if (!prefilledEmail && saved) setEmail(saved);
     } catch { /* Signup still works when tab storage is unavailable. */ }
-  }, [isSignupMode, prefilledEmail]);
+  }, [isSignupMode, isForgotPasswordMode, prefilledEmail]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -168,8 +170,8 @@ async function openBackupMemorial(memorial: {
     setIsSubmitting(true);
 
     
-      if (!email || !password) {
-  setMessage("Please enter your email and create a password.");
+      if (!email || (!password && !isForgotPasswordMode)) {
+  setMessage("Please enter your email and password.");
   setIsSubmitting(false);
   return;
 }
@@ -203,6 +205,24 @@ const captchaRes = await fetch("/api/verify-captcha", {
 if (!captchaRes.ok) {
   setMessage("Captcha verification failed. Please try again.");
   setIsSubmitting(false);
+  return;
+}
+if (isForgotPasswordMode) {
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error && (!error.status || error.status >= 500)) {
+      setMessage("We couldn’t process your request right now. Please try again later.");
+    } else {
+      setResetRequested(true);
+    }
+  } catch {
+    setMessage("We couldn’t process your request right now. Please try again later.");
+  } finally {
+    (window as any).turnstile?.reset();
+    setIsSubmitting(false);
+  }
   return;
 }
 if (isSignupMode && password !== confirmPassword) {
@@ -452,7 +472,9 @@ if (isChoiceMode) {
       >
        <AccountWelcome living={funnelContext(redirectTo).memorial_type === "living"} />
         <h1 data-clarity-unmask="true" className="mt-5 text-center text-2xl font-bold text-blue-950">
-  {isSignupMode
+  {isForgotPasswordMode
+    ? "Forgot your password?"
+    : isSignupMode
     ? "Create Account"
     : isBackupMode
       ? "Backup Person Login"
@@ -462,7 +484,9 @@ if (isChoiceMode) {
      
 
 <p data-clarity-unmask="true" className="mt-2 text-base leading-7 text-stone-600">
-  {isSignupMode
+  {isForgotPasswordMode
+    ? "Enter the email address you use for MyEMemorial."
+    : isSignupMode
     ? "Create your account to begin preserving the memories that matter most."
     : isBackupMode
       ? "Enter the email address and password assigned to you by the owner of the Living MyEMemorial."
@@ -504,7 +528,7 @@ if (isChoiceMode) {
     </label>
   )}
 
-  <label className="block">
+  {!isForgotPasswordMode && <label className="block">
     <span data-clarity-unmask="true" className="mb-2 block text-base font-semibold text-stone-700">
       {isSignupMode ? "Create Password" : "Password"}
     </span>
@@ -560,7 +584,7 @@ if (isChoiceMode) {
         )}
       </button>
     </div>
-  </label>
+  </label>}
 
   {isSignupMode && (
     <label className="block">
@@ -638,6 +662,20 @@ if (isChoiceMode) {
   defer
 />
 
+{!isSignupMode && !isBackupMode && !isForgotPasswordMode && (
+  <a
+    onClick={rememberEmailPrefill}
+    href={`/login?mode=forgot-password&redirect=${encodeURIComponent(redirectTo)}`}
+    className="mt-3 inline-block font-medium text-blue-950 underline"
+  >
+    Forgot password?
+  </a>
+)}
+{isForgotPasswordMode && resetRequested && (
+  <p role="status" className="mt-4 text-stone-700">
+    If an account exists for that email, we’ll send you a password reset link.
+  </p>
+)}
 <div ref={turnstileRef} className="mt-4" />
         {message && <p className="mt-4 text-base text-red-600">{message}</p>}
 {isBackupMode &&
@@ -673,10 +711,12 @@ if (isChoiceMode) {
   )}
         <button data-clarity-unmask="true"
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || resetRequested}
          className="mt-6 w-full rounded-full bg-blue-950 px-6 py-3 text-base font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
         >
-         {isSubmitting
+         {isForgotPasswordMode
+  ? isSubmitting ? "Sending…" : "Send reset link"
+  : isSubmitting
   ? isSignupMode
     ? "Creating account..."
     : isBackupMode
@@ -691,7 +731,12 @@ if (isChoiceMode) {
 
         
 
-        {!isSignupMode && !isBackupMode && (
+        {isForgotPasswordMode && (
+          <a href={`/login?mode=login&redirect=${encodeURIComponent(redirectTo)}`} className="mt-3 block text-center text-blue-950 underline">
+            Back to sign in
+          </a>
+        )}
+        {!isSignupMode && !isBackupMode && !isForgotPasswordMode && (
           <a data-clarity-unmask="true" onClick={rememberEmailPrefill} href={`/login?mode=signup&redirect=${encodeURIComponent(redirectTo)}`}
             className="mt-3 block w-full text-center text-base font-medium text-stone-600 hover:text-stone-900">
             Need an account? Create one
