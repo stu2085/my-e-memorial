@@ -58,6 +58,39 @@ const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [resetNotice, setResetNotice] = useState("");
+  const [sendingReset, setSendingReset] = useState(false);
+  const resetRequestPending = useRef(false);
+  async function requestPasswordReset() {
+    if (resetRequestPending.current) return;
+
+    setResetNotice("");
+    const accountEmail = email.trim();
+    if (!accountEmail) {
+      setResetNotice("Enter your account email address first.");
+      return;
+    }
+
+    resetRequestPending.current = true;
+    setSendingReset(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(accountEmail, {
+        redirectTo: new URL("/reset-password", window.location.origin).href,
+      });
+
+      setResetNotice(
+        error
+          ? "We couldn’t request a reset email. Check your email address and try again in a few minutes."
+          : "If an account exists for that email address, you’ll receive a password reset link. Check your inbox and junk folder."
+      );
+    } catch {
+      setResetNotice("We couldn’t request a reset email. Please try again in a few minutes.");
+    } finally {
+      resetRequestPending.current = false;
+      setSendingReset(false);
+    }
+  }
+
   const [backupMemorials, setBackupMemorials] = useState<
   Array<{
     id: number;
@@ -561,6 +594,23 @@ if (isChoiceMode) {
       </button>
     </div>
   </label>
+
+  {!isSignupMode && !isBackupMode && (
+    <div>
+      <button
+        data-clarity-unmask="true"
+        type="button"
+        onClick={requestPasswordReset}
+        disabled={sendingReset}
+        className="text-sm font-semibold text-stone-700 underline underline-offset-4 hover:text-stone-900 disabled:opacity-60"
+      >
+        {sendingReset ? "Requesting reset email…" : "Forgot Password?"}
+      </button>
+      <p data-clarity-unmask="true" role="status" className="mt-2 text-sm text-stone-700 empty:hidden">
+        {resetNotice}
+      </p>
+    </div>
+  )}
 
   {isSignupMode && (
     <label className="block">
