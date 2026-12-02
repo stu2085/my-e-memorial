@@ -18,7 +18,7 @@ const getMemorial = cache(async (slug: string) => {
   const { data, error } = await supabaseServer
     .from("memorials")
     .select(
-      "id, slug, full_name, first_name, middle_name, last_name, birth_date, death_date, obituary, life_story, featured_photo_url, headstone_photo_1, is_published, is_living_preplan"
+      "id, slug, full_name, first_name, middle_name, last_name, birth_date, death_date, obituary, life_story, featured_photo_url, headstone_photo_1, is_published, is_living_preplan, nickname, public_creator_credit, military_service, military_branch, military_years, military_rank, military_deployments, gallery_photos, gallery_photo_captions, favorite_song_url, favorite_song_urls, favorite_song_notes, banner_photo_url, banner_position_x, banner_position_y"
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -171,6 +171,21 @@ export default async function Page({ params }: PageProps) {
           life_story: data.life_story ?? undefined,
           featured_photo_url: data.featured_photo_url ?? undefined,
           headstone_photo_1: data.headstone_photo_1 ?? undefined,
+          nickname: data.nickname ?? undefined,
+          public_creator_credit: data.public_creator_credit ?? undefined,
+          military_service: data.military_service ?? undefined,
+          military_branch: data.military_branch ?? undefined,
+          military_years: data.military_years ?? undefined,
+          military_rank: data.military_rank ?? undefined,
+          military_deployments: data.military_deployments ?? undefined,
+          gallery_photos: data.gallery_photos ?? undefined,
+          gallery_photo_captions: data.gallery_photo_captions ?? undefined,
+          favorite_song_url: data.favorite_song_url ?? undefined,
+          favorite_song_urls: data.favorite_song_urls ?? undefined,
+          favorite_song_notes: data.favorite_song_notes ?? undefined,
+          banner_photo_url: data.banner_photo_url ?? undefined,
+          banner_position_x: data.banner_position_x ?? undefined,
+          banner_position_y: data.banner_position_y ?? undefined,
           is_published: true,
           is_living_preplan: data.is_living_preplan === true,
         }}
