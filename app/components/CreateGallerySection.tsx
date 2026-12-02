@@ -6,6 +6,10 @@ import {
   type SetStateAction,
 } from "react";
 
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import SortableGalleryPhotoCard from "./SortableGalleryPhotoCard";
+
 import { createPhotoFingerprint } from "../../lib/photo-engine/createPhotoFingerprint";
 import {
   createGalleryPhoto,
@@ -55,6 +59,27 @@ galleryPhotos,
 }: CreateGallerySectionProps) {
   const [selectionMessage, setSelectionMessage] = useState("");
   const [isCheckingPhotos, setIsCheckingPhotos] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const occurrences = new Map<string, number>();
+  const savedPhotoIds = savedGalleryPhotoUrls.map((url) => {
+    const occurrence = occurrences.get(url) ?? 0;
+    occurrences.set(url, occurrence + 1);
+    return JSON.stringify([url, occurrence]);
+  });
+
+  function moveSavedPhoto(from: number, to: number) {
+    if (from < 0 || to < 0 || from >= savedPhotoIds.length ||
+        to >= savedPhotoIds.length || from === to) return;
+
+    setSavedGalleryPhotoUrls?.((urls) => arrayMove(urls, from, to));
+    setSavedGalleryPhotoCaptions?.((captions) =>
+      arrayMove(savedPhotoIds.map((_, index) => captions[index] ?? ""), from, to)
+    );
+  }
 
   const selectedPlan = form.plan as PlanKey;
   const planDetails =
@@ -319,134 +344,59 @@ const remainingPhotos = hasFiniteLimit
           </p>
         )}
       </div>
-{savedGalleryPhotoUrls.length > 0 && (
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-    {savedGalleryPhotoUrls.map((url, index) => (
-      <div
-        key={`${url}-${index}`}
-        className="overflow-hidden rounded-xl border border-stone-200 bg-stone-100"
-      >
-        <div className="aspect-square overflow-hidden bg-stone-100">
-          <img
-            src={url}
-            alt={`Saved gallery photo ${index + 1}`}
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        <div className="space-y-2 bg-white p-2">
-          <textarea
-            maxLength={35}
-            rows={5}
-            value={savedGalleryPhotoCaptions[index] ?? ""}
-            onChange={(e) => {
-              const value = e.target.value;
-
-              setSavedGalleryPhotoCaptions?.((currentCaptions) => {
-                const nextCaptions = [...currentCaptions];
-                nextCaptions[index] = value;
-                return nextCaptions;
-              });
+      {savedGalleryPhotoUrls.length > 0 && (
+        <div className="space-y-3">
+          {savedGalleryPhotoUrls.length > 1 && (
+            <p className="text-sm text-stone-600">
+              Drag to reorder saved photos or use Move earlier and Move later. Save the chapter to keep the new order.
+            </p>
+          )}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={({ active, over }) => {
+              if (over) {
+                moveSavedPhoto(
+                  savedPhotoIds.indexOf(String(active.id)),
+                  savedPhotoIds.indexOf(String(over.id))
+                );
+              }
             }}
-            placeholder="Add a caption"
-            className="-mx-2 w-[calc(100%+1rem)] resize-y rounded-xl border border-stone-300 bg-white px-3 py-3 text-base leading-7 text-stone-900"
-          />
-          <p className="mt-1 text-right text-xs text-stone-500">
-            {String(savedGalleryPhotoCaptions[index] ?? "").length} / 35
-          </p>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSavedGalleryPhotoUrls?.((currentUrls) =>
-                currentUrls.filter((_, i) => i !== index)
-              );
-
-              setSavedGalleryPhotoCaptions?.((currentCaptions) =>
-                currentCaptions.filter((_, i) => i !== index)
-              );
-            }}
-            className="w-full rounded-lg border border-red-300 px-2 py-2 text-base font-semibold text-red-600 hover:bg-red-50"
           >
-            Delete
-          </button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={index === 0}
-              onClick={() => {
-                setSavedGalleryPhotoUrls?.((currentUrls) => {
-                  if (index === 0) {
-                    return currentUrls;
-                  }
-
-                  const nextUrls = [...currentUrls];
-
-                  [nextUrls[index - 1], nextUrls[index]] = [
-                    nextUrls[index],
-                    nextUrls[index - 1],
-                  ];
-
-                  return nextUrls;
-                });
-
-                setSavedGalleryPhotoCaptions?.((currentCaptions) => {
-                  const nextCaptions = [...currentCaptions];
-
-                  [nextCaptions[index - 1], nextCaptions[index]] = [
-                    nextCaptions[index] ?? "",
-                    nextCaptions[index - 1] ?? "",
-                  ];
-
-                  return nextCaptions;
-                });
-              }}
-              className="rounded-lg border border-stone-300 px-2 py-2 text-base font-semibold text-stone-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              ← Left
-            </button>
-
-            <button
-              type="button"
-              disabled={index === savedGalleryPhotoUrls.length - 1}
-              onClick={() => {
-                setSavedGalleryPhotoUrls?.((currentUrls) => {
-                  if (index === currentUrls.length - 1) {
-                    return currentUrls;
-                  }
-
-                  const nextUrls = [...currentUrls];
-
-                  [nextUrls[index], nextUrls[index + 1]] = [
-                    nextUrls[index + 1],
-                    nextUrls[index],
-                  ];
-
-                  return nextUrls;
-                });
-
-                setSavedGalleryPhotoCaptions?.((currentCaptions) => {
-                  const nextCaptions = [...currentCaptions];
-
-                  [nextCaptions[index], nextCaptions[index + 1]] = [
-                    nextCaptions[index + 1] ?? "",
-                    nextCaptions[index] ?? "",
-                  ];
-
-                  return nextCaptions;
-                });
-              }}
-              className="rounded-lg border border-stone-300 px-2 py-2 text-base font-semibold text-stone-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Right →
-            </button>
-          </div>
+            <SortableContext items={savedPhotoIds} strategy={rectSortingStrategy}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {savedGalleryPhotoUrls.map((url, index) => (
+                  <SortableGalleryPhotoCard
+                    key={savedPhotoIds[index]}
+                    id={savedPhotoIds[index]}
+                    photo={url}
+                    index={index}
+                    note={savedGalleryPhotoCaptions[index] ?? ""}
+                    canMoveEarlier={index > 0}
+                    canMoveLater={index < savedPhotoIds.length - 1}
+                    onMove={moveSavedPhoto}
+                    onNoteChange={(photoIndex, value) => {
+                      setSavedGalleryPhotoCaptions?.((captions) => {
+                        const nextCaptions = [...captions];
+                        nextCaptions[photoIndex] = value;
+                        return nextCaptions;
+                      });
+                    }}
+                    onDelete={(photoIndex) => {
+                      setSavedGalleryPhotoUrls?.((urls) =>
+                        urls.filter((_, i) => i !== photoIndex)
+                      );
+                      setSavedGalleryPhotoCaptions?.((captions) =>
+                        captions.filter((_, i) => i !== photoIndex)
+                      );
+                    }}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
         </div>
-      </div>
-    ))}
-  </div>
-)}
+      )}
       {galleryPhotos.length > 0 && (
   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
     {galleryPhotos.map((photo) => (
