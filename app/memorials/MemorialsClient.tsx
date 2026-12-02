@@ -156,17 +156,17 @@ export default function MemorialsPage({ introduction }: { introduction: string }
       <section className="px-4 py-4 md:px-8 md:py-6">
         <div className="mx-auto max-w-7xl">
           <div className="overflow-hidden rounded-[2rem] bg-white/90 shadow-sm">
-            <div className="flex flex-col items-center justify-center gap-3 bg-white/90 px-6 py-6 sm:flex-row sm:flex-wrap md:py-7">
+            <div className="grid w-full max-w-[748px] auto-rows-fr grid-cols-1 gap-3 bg-white/90 px-6 py-6 sm:grid-cols-2 md:py-7 mx-auto">
               <Link
                 href="/gift?type=memorial"
-                className="inline-flex min-h-[68px] w-full max-w-[350px] items-center justify-center rounded-full bg-amber-400 px-8 text-center text-lg font-bold text-stone-900 shadow-sm transition hover:bg-amber-300"
+                className="inline-flex min-h-[68px] w-full items-center justify-center rounded-full bg-amber-400 px-6 py-3 text-center text-lg font-bold text-stone-900 shadow-sm transition hover:bg-amber-300"
               >
                 🎁 Gift a MyEMemorial
               </Link>
 
               <Link
                 href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[68px] w-full max-w-[350px] items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-center text-lg font-extrabold leading-snug text-[#163a31] shadow-md transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#163a31]"
+                className="inline-flex min-h-[68px] w-full items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-center text-lg font-extrabold leading-snug text-[#163a31] shadow-md transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#163a31]"
               >
                 <span aria-hidden="true" className="text-xl leading-none">▶</span>
                 Experience a Sample MyEMemorial
