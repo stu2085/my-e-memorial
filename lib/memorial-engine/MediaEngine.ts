@@ -32,7 +32,7 @@ type UploadVideosOptions = {
   videoFiles: File[];
   videoNotes: string[];
   maxVideoSizeBytes?: number;
-  maxVideoDurationSeconds?: number;
+  maxVideoDurationSeconds?: number | null;
   memorialId?: number | null;
 };
 export const MediaEngine = {
@@ -268,7 +268,7 @@ export const MediaEngine = {
       const file = videoFiles[index];
       const duration = await MediaEngine.getVideoDuration(file);
 
-      if (duration > maxVideoDurationSeconds) {
+      if (maxVideoDurationSeconds !== null && duration > maxVideoDurationSeconds) {
         throw new Error(
           `"${file.name}" is longer than 5 minutes. Please remove it before saving.`
         );
