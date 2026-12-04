@@ -1,3 +1,7 @@
+import {
+  PREMIUM_VIDEO_PACK_PRICE_CENTS,
+  PREMIUM_VIDEO_PACK_TYPE,
+} from "../../../lib/premium-video-pack";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
@@ -195,6 +199,28 @@ const canSendCustomerEmail =
 const checkoutType =
   session.metadata?.checkoutType ||
   session.metadata?.type;
+if (checkoutType === PREMIUM_VIDEO_PACK_TYPE) {
+  const memorialId = Number(session.metadata?.memorialId);
+  const attemptId = session.metadata?.attemptId;
+  if (
+    session.mode !== "payment" || session.payment_status !== "paid" ||
+    session.currency !== "usd" || session.amount_subtotal !== PREMIUM_VIDEO_PACK_PRICE_CENTS ||
+    !Number.isSafeInteger(memorialId) || memorialId <= 0 || !attemptId
+  ) {
+    return NextResponse.json({ error: "Invalid Premium video add-on payment." }, { status: 400 });
+  }
+
+  const { error } = await supabase.rpc("fulfill_premium_video_pack", {
+    p_memorial_id: memorialId,
+    p_attempt_id: attemptId,
+    p_stripe_session_id: session.id,
+  });
+  if (error) {
+    console.error("PREMIUM VIDEO PACK FULFILLMENT ERROR:", error);
+    return NextResponse.json({ error: "Could not add purchased video time." }, { status: 500 });
+  }
+  return NextResponse.json({ received: true });
+}
 if (checkoutType === "celebration_presentation") {
   try {
     await activateCelebrationPurchase(stripe, session, event.created);

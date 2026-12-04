@@ -43,6 +43,7 @@ import SchoolsAndAwardsSection from "../components/SchoolsAndAwardsSection";
 import { ChangeEvent, FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import SideAd from "../components/SideAd";
+import PremiumVideoPack from "../components/PremiumVideoPack";
 import { supabase } from "../lib/supabase";
 
 import { famousNames } from "../lib/famousNames";
@@ -2202,7 +2203,9 @@ if (
   );
 
   const savedChapterId =
-  draftData.guided_current_chapter || "basic-information";
+    searchParams.get("video_pack") === "complete" || searchParams.get("video_pack") === "cancelled"
+      ? "video-memories"
+      : draftData.guided_current_chapter || "basic-information";
 
 localStorage.setItem(
   "guidedDraftCurrentChapter",
@@ -7132,6 +7135,15 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
     setVideoLinkThumbnailFiles={setVideoLinkThumbnailFiles}
     setForm={setForm}
   />
+  {process.env.NEXT_PUBLIC_PREMIUM_VIDEO_PACK_ENABLED === "true" &&
+    isPaid && form.plan === "premium" && draftMemorialId && !isBackupAccess && (
+      <PremiumVideoPack
+        key={draftMemorialId}
+        memorialId={draftMemorialId}
+        hasSelectedVideos={videoFiles.length > 0}
+        returnedFromCheckout={searchParams.get("video_pack") === "complete"}
+      />
+    )}
 </PlanLockedSection>
     );
 
