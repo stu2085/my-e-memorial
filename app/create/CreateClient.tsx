@@ -3903,17 +3903,6 @@ if (draftMemorialId) {
 if (form.isLivingPreplan && !isBackupAccess) {
   await saveBackupSettings(completedMemorialId);
 }
-if (videoFiles.length > 0) {
-  const newlyUploadedVideosOnly =
-    combinedUploadedVideos.slice(savedVideoUrls.length);
-
-  if (newlyUploadedVideosOnly.length > 0) {
-    await PersistenceEngine.createMemorialVideos({
-      memorialId: completedMemorialId,
-      videos: newlyUploadedVideosOnly,
-    });
-  }
-}
 if (usingBetaCode && form.betaCode.trim()) {
   await PersistenceEngine.incrementPromoCodeUsage(
     form.betaCode

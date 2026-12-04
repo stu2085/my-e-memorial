@@ -1,3 +1,9 @@
+import {
+  MemorialVideoLimitError,
+  memorialVideoDurationRows,
+  parseVideoUrls,
+  prepareMemorialVideoDurations,
+} from "../../../../lib/memorial-video-metadata";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes, scryptSync } from "crypto";
@@ -506,6 +512,15 @@ if (!hasVerifiedEntitlement && !isDraft) {
       ),
     };
 
+    const playbackIds = parseVideoUrls(insertData.video_urls);
+    const verifiedDurations = await prepareMemorialVideoDurations({
+      playbackIds,
+      previousPlaybackIds: [],
+      knownDurations: new Map(),
+      plan: String(insertData.plan ?? ""),
+      extraMinutes: 0,
+    });
+
     const { data: createdMemorial, error: insertError } =
       await supabase
         .from("memorials")
@@ -530,6 +545,19 @@ if (!hasVerifiedEntitlement && !isDraft) {
         { error: "The memorial was not created." },
         { status: 500 }
       );
+    }
+
+    const durationRows = memorialVideoDurationRows(
+      createdMemorial.id, playbackIds, insertData.video_notes, verifiedDurations,
+    );
+    if (durationRows.length > 0) {
+      const { error } = await supabaseAdmin.from("memorial_videos").insert(durationRows);
+      if (error) {
+        const rollback = await supabaseAdmin.from("memorials")
+          .delete().eq("id", createdMemorial.id).eq("owner_id", user.id);
+        if (rollback.error) console.error("MEMORIAL CREATE ROLLBACK ERROR:", rollback.error);
+        throw error;
+      }
     }
 
     if (verifiedPresentationId) {
@@ -584,6 +612,9 @@ if (!hasVerifiedEntitlement && !isDraft) {
       slug,
     });
   } catch (error) {
+    if (error instanceof MemorialVideoLimitError) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
     console.error(
       "MEMORIAL CREATE API ERROR:",
       error

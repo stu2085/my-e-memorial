@@ -1,3 +1,9 @@
+import {
+  MemorialVideoLimitError,
+  memorialVideoDurationRows,
+  parseVideoUrls,
+  prepareMemorialVideoDurations,
+} from "../../../../lib/memorial-video-metadata";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "crypto";
@@ -143,7 +149,7 @@ if (token) {
     const { data: memorial, error: memorialError } = await supabaseAdmin
       .from("memorials")
       .select(
-  "id, owner_id, is_living_preplan, is_draft, is_published, plan, payment_status, backup_email, full_name"
+  "id, owner_id, is_living_preplan, is_draft, is_published, plan, payment_status, backup_email, full_name, video_urls, extra_video_minutes, updated_at"
 )
       .eq("id", memorialId)
       .single();
@@ -618,6 +624,7 @@ if (!verifiedPlan && memorial.plan === "free") {
   "backup_password",
   "created_at",
   "updated_at",
+  "extra_video_minutes",
 ]);
 
 let safeUpdatePayload: Record<string, unknown> =
@@ -865,20 +872,90 @@ console.log("MEMORIAL UPDATE REQUEST:", {
   guided_current_chapter:
     safeUpdatePayload.guided_current_chapter,
 });
-const { error: updateError } = await supabaseAdmin
+const previousVideoIds = parseVideoUrls(memorial.video_urls);
+const changesVideos = Object.hasOwn(safeUpdatePayload, "video_urls");
+const playbackIds = changesVideos
+  ? parseVideoUrls(safeUpdatePayload.video_urls as string[] | string | null)
+  : previousVideoIds;
+const addsVideos = playbackIds.some((id) => !previousVideoIds.includes(id));
+let verifiedDurations = new Map<string, number>();
+let existingVideoIds = new Set<string>();
+
+if (addsVideos) {
+  const { data: rows, error } = await supabaseAdmin
+    .from("memorial_videos")
+    .select("playback_id, duration_seconds")
+    .eq("memorial_id", memorialId);
+  if (error) throw error;
+
+  existingVideoIds = new Set(rows.map((row) => row.playback_id));
+  verifiedDurations = await prepareMemorialVideoDurations({
+    playbackIds,
+    previousPlaybackIds: previousVideoIds,
+    knownDurations: new Map(rows.map((row) => [row.playback_id, Number(row.duration_seconds)])),
+    plan: String(verifiedFinalizationFields.plan ?? memorial.plan ?? ""),
+    extraMinutes: Number(memorial.extra_video_minutes || 0),
+  });
+}
+
+let updateQuery = supabaseAdmin
   .from("memorials")
   .update({
-  ...safeUpdatePayload,
-  ...verifiedFinalizationFields,
-  updated_at: new Date().toISOString(),
-})
+    ...safeUpdatePayload,
+    ...verifiedFinalizationFields,
+    updated_at: new Date().toISOString(),
+  })
   .eq("id", memorialId);
 
-    if (updateError) {
+if (changesVideos) {
+  updateQuery = memorial.updated_at == null
+    ? updateQuery.is("updated_at", null)
+    : updateQuery.eq("updated_at", memorial.updated_at);
+}
+
+const { data: updatedMemorial, error: updateError } = await updateQuery
+  .select("id")
+  .maybeSingle();
+
+if (updateError) {
+  return NextResponse.json({ error: updateError.message }, { status: 500 });
+}
+
+if (!updatedMemorial) {
   return NextResponse.json(
-    { error: updateError.message },
-    { status: 500 }
+    { error: "This memorial changed while you were saving. Reopen it before adding more videos." },
+    { status: 409 },
   );
+}
+
+let videoDurationWarning: string | null = null;
+const removedPlaybackIds = previousVideoIds.filter((id) => !playbackIds.includes(id));
+if (removedPlaybackIds.length > 0) {
+  const { error } = await supabaseAdmin
+    .from("memorial_videos")
+    .delete()
+    .eq("memorial_id", memorialId)
+    .in("playback_id", removedPlaybackIds);
+  if (error) {
+    console.error("MEMORIAL VIDEO METADATA DELETE ERROR:", error);
+    videoDurationWarning = "The memorial saved, but some removed videos could still appear.";
+  }
+}
+
+for (const row of memorialVideoDurationRows(
+  memorialId, playbackIds, safeUpdatePayload.video_notes, verifiedDurations,
+)) {
+  const result = existingVideoIds.has(row.playback_id)
+    ? await supabaseAdmin.from("memorial_videos")
+        .update({ duration_seconds: row.duration_seconds })
+        .eq("memorial_id", row.memorial_id)
+        .eq("playback_id", row.playback_id)
+    : await supabaseAdmin.from("memorial_videos").insert(row);
+
+  if (result.error) {
+    console.error("MEMORIAL VIDEO DURATION SAVE ERROR:", result.error);
+    videoDurationWarning ??= "The memorial was saved, but some video durations could not be stored.";
+  }
 }
 
 if (
@@ -1065,9 +1142,12 @@ if (shouldSendBackupPersonEmail) {
 return NextResponse.json({
   success: true,
   backupPersonEmailStatus,
-  warning: backupPersonEmailWarning,
+  warning: [videoDurationWarning, backupPersonEmailWarning].filter(Boolean).join(" ") || null,
 });
   } catch (err) {
+    if (err instanceof MemorialVideoLimitError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
     console.error("MEMORIAL UPDATE API ERROR:", err);
     return NextResponse.json(
       { error: "Server error." },
