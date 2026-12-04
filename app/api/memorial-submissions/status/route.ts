@@ -1,3 +1,4 @@
+import { getBaseVideoMinutes, getMuxVideoDurationSeconds, parseVideoUrls } from "../../../../lib/memorial-video-metadata";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -17,46 +18,6 @@ type MemorialRow = {
   full_name?: string | null;
 };
 
-function parseVideoUrls(
-  value: string[] | string | null | undefined
-): string[] {
-  if (Array.isArray(value)) {
-    return value.filter(Boolean);
-  }
-
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-
-      if (Array.isArray(parsed)) {
-        return parsed.filter(Boolean);
-      }
-    } catch {
-      return value
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
-    }
-  }
-
-  return [];
-}
-
-function getBaseVideoMinutes(
-  plan: string | null | undefined
-) {
-  switch ((plan || "").trim().toLowerCase()) {
-    case "basic":
-      return 15;
-    case "plus":
-      return 30;
-    case "premium":
-      return 60;
-    default:
-      return 0;
-  }
-}
-
 function uniquePlaybackIds(values: string[]) {
   return Array.from(
     new Set(
@@ -74,101 +35,6 @@ function formatVideoMinutes(seconds: number) {
   return Number.isInteger(rounded)
     ? String(rounded)
     : rounded.toFixed(1);
-}
-
-async function getMuxVideoDurationSeconds(
-  playbackId: string
-) {
-  const tokenId = process.env.MUX_TOKEN_ID || "";
-  const tokenSecret =
-    process.env.MUX_TOKEN_SECRET || "";
-
-  if (!tokenId || !tokenSecret) {
-    throw new Error(
-      "Mux is not configured, so video duration could not be verified."
-    );
-  }
-
-  const authorization =
-    "Basic " +
-    Buffer.from(
-      `${tokenId}:${tokenSecret}`
-    ).toString("base64");
-
-  const playbackLookupResponse = await fetch(
-    `https://api.mux.com/video/v1/playback-ids/${encodeURIComponent(
-      playbackId
-    )}`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: authorization,
-        "Content-Type": "application/json",
-      },
-      cache: "no-store",
-    }
-  );
-
-  const playbackLookupResult =
-    await playbackLookupResponse.json();
-
-  if (!playbackLookupResponse.ok) {
-    throw new Error(
-      `Could not look up Mux playback ID ${playbackId}.`
-    );
-  }
-
-  const assetId =
-    playbackLookupResult?.data?.object?.type ===
-    "asset"
-      ? String(
-          playbackLookupResult?.data?.object?.id ||
-            ""
-        ).trim()
-      : "";
-
-  if (!assetId) {
-    throw new Error(
-      `Mux playback ID ${playbackId} is not associated with a video asset.`
-    );
-  }
-
-  const assetResponse = await fetch(
-    `https://api.mux.com/video/v1/assets/${encodeURIComponent(
-      assetId
-    )}`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: authorization,
-        "Content-Type": "application/json",
-      },
-      cache: "no-store",
-    }
-  );
-
-  const assetResult = await assetResponse.json();
-
-  if (!assetResponse.ok) {
-    throw new Error(
-      `Could not retrieve the Mux asset for playback ID ${playbackId}.`
-    );
-  }
-
-  const durationSeconds = Number(
-    assetResult?.data?.duration || 0
-  );
-
-  if (
-    !Number.isFinite(durationSeconds) ||
-    durationSeconds <= 0
-  ) {
-    throw new Error(
-      `Mux did not return a valid duration for playback ID ${playbackId}.`
-    );
-  }
-
-  return durationSeconds;
 }
 
 async function getAuthenticatedUser(req: Request) {

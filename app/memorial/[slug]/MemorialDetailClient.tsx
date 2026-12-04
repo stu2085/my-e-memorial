@@ -813,28 +813,31 @@ const legacyVideoUrls = useMemo(
 // Merge both sources and de-duplicate by playback ID so every saved owner video
 // is available on the public memorial regardless of which save path created it.
 const publicMemorialVideos = useMemo<MemorialVideo[]>(() => {
-  const structuredVideos = memorialVideos;
-  const seenPlaybackIds = new Set(
-    structuredVideos.map((video) => video.playback_id).filter(Boolean)
+  const structuredByPlaybackId = new Map(
+    memorialVideos.map((video) => [video.playback_id, video])
   );
 
-  const legacyVideos = legacyVideoUrls
-    .map((playbackId, originalIndex) => ({ playbackId, originalIndex }))
-    .filter(({ playbackId }) => !seenPlaybackIds.has(playbackId))
-    .map(({ playbackId, originalIndex }, publicIndex) => ({
-      id: -(publicIndex + 1),
+  const orderedVideos = legacyVideoUrls.map((playbackId, index) => {
+    const metadata = structuredByPlaybackId.get(playbackId);
+    return {
+      id: metadata?.id ?? -(index + 1),
       memorial_id: data?.id ?? 0,
       playback_id: playbackId,
-      duration_seconds: 0,
-      note: data?.video_notes?.[originalIndex] ?? null,
-      sort_order: structuredVideos.length + publicIndex,
-      original_filename: null,
-      file_size: null,
-      processing_status: "ready",
-      created_at: data?.updated_at ?? "",
-    }));
+      duration_seconds: metadata?.duration_seconds ?? 0,
+      note: data?.video_notes?.[index] ?? metadata?.note ?? null,
+      sort_order: index,
+      original_filename: metadata?.original_filename ?? null,
+      file_size: metadata?.file_size ?? null,
+      processing_status: metadata?.processing_status ?? "ready",
+      created_at: metadata?.created_at ?? data?.updated_at ?? "",
+    };
+  });
 
-  return [...structuredVideos, ...legacyVideos];
+  const listedIds = new Set(legacyVideoUrls);
+  return [
+    ...orderedVideos,
+    ...memorialVideos.filter((video) => !listedIds.has(video.playback_id)),
+  ];
 }, [
   memorialVideos,
   legacyVideoUrls,
