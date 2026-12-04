@@ -162,10 +162,6 @@ export async function prepareMemorialVideoDurations({
     }
 
     const duration = await getMuxVideoDurationSeconds(playbackId);
-    if (!isExisting && duration > 300) {
-      throw new MemorialVideoLimitError("Each uploaded video may be up to 5 minutes.");
-    }
-
     const savedSeconds = Math.ceil(duration);
     verifiedDurations.set(playbackId, savedSeconds);
     usedSeconds += savedSeconds;

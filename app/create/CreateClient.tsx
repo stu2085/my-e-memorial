@@ -3212,13 +3212,6 @@ async function addVideoFiles(
       const duration =
         await getVideoDurationWithRetry(file);
 
-      if (duration > 300) {
-        setVideoError(
-          `"${file.name}" is longer than 5 minutes. Maximum video length is 5 minutes.`
-        );
-        return false;
-      }
-
       newVideoSeconds += duration;
       newDurationEntries.push([getVideoFileKey(file), duration]);
     }
@@ -3717,6 +3710,7 @@ if (videoFiles.length > 0) {
     await MediaEngine.uploadVideos({
       videoFiles,
       videoNotes: videoNotesForSave,
+      maxVideoDurationSeconds: null,
     });
 
   combinedUploadedVideos = [
@@ -5526,6 +5520,7 @@ if (videoFiles.length > 0) {
     await MediaEngine.uploadVideos({
       videoFiles,
       videoNotes: videoNotesForSave,
+      maxVideoDurationSeconds: null,
     });
 
   combinedUploadedVideos = [

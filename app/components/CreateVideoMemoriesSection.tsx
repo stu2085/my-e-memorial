@@ -92,9 +92,8 @@ setForm,
 
       <p className="mt-2 text-base text-stone-600">
         Basic includes 15 minutes of Video Memories, Plus includes 30 minutes,
-        and Premium includes 60 minutes. Each individual video must be 5 minutes
-        or less. There is no limit on the number of videos as long as their
-        combined duration stays within your available minutes.
+        and Premium includes 60 minutes. You can upload any number of files
+        as long as their combined duration fits your available time.
       </p>
 
       {isPaid && videoMinutesAllowed > 0 && (
