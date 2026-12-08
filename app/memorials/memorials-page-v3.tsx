@@ -1,5 +1,7 @@
 "use client";
 
+import { getVisitorZip } from "../../lib/visitor-zip";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import SideAd from "../components/SideAd";
@@ -48,16 +50,9 @@ export default function MemorialsPage() {
 
   useEffect(() => {
     async function loadVisitorZip() {
-      try {
-        const response = await fetch("/api/ip-lookup");
-        const data = await response.json();
-
-        if (data.zip) {
-          setVisitorZip(data.zip);
-        }
-      } catch (error) {
-        console.error("VISITOR ZIP ERROR:", error);
-      }
+      const zip = await getVisitorZip();
+      if (!zip) return;
+      setVisitorZip(zip);
     }
 
     void loadVisitorZip();

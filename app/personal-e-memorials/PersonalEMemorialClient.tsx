@@ -1,5 +1,7 @@
 "use client";
 
+import { getVisitorZip } from "../../lib/visitor-zip";
+
 import { trackFunnel } from "../../lib/funnel-tracking";
 
 import Link from "next/link";
@@ -50,18 +52,10 @@ function PersonalEMemorialPageContent({
 
   useEffect(() => {
     async function loadVisitorZip() {
-      try {
-        const res = await fetch("/api/ip-lookup");
-        const data = await res.json();
-
-        if (data.zip) {
-          const detectedZip = String(data.zip).slice(0, 5);
-          setResourceZip(detectedZip);
-          setZipInput(detectedZip);
-        }
-      } catch (err) {
-        console.error("VISITOR ZIP ERROR:", err);
-      }
+      const zip = await getVisitorZip();
+      if (!zip) return;
+      setResourceZip(zip);
+      setZipInput(zip);
     }
 
     loadVisitorZip();
