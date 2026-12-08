@@ -1,5 +1,7 @@
 "use client";
 
+import { getVisitorZip } from "../../lib/visitor-zip";
+
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SideAd from "../components/SideAd";
@@ -183,16 +185,9 @@ export default function SearchClient({
   award.trim() !== "";
 useEffect(() => {
   async function loadVisitorZip() {
-    try {
-      const res = await fetch("/api/ip-lookup");
-      const data = await res.json();
-
-      if (data.zip) {
-        setVisitorZip(data.zip);
-      }
-    } catch (err) {
-      console.error("VISITOR ZIP ERROR:", err);
-    }
+    const zip = await getVisitorZip();
+    if (!zip) return;
+    setVisitorZip(zip);
   }
 
   loadVisitorZip();

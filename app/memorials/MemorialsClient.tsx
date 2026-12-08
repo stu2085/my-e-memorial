@@ -1,5 +1,7 @@
 "use client";
 
+import { getVisitorZip } from "../../lib/visitor-zip";
+
 import { trackFunnel } from "../../lib/funnel-tracking";
 import PlanArtwork from "../components/PlanArtwork";
 import Link from "next/link";
@@ -47,18 +49,10 @@ export default function MemorialsPage({ introduction }: { introduction: string }
 
   useEffect(() => {
     async function loadVisitorZip() {
-      try {
-        const response = await fetch("/api/ip-lookup");
-        const data = await response.json();
-
-        if (data.zip) {
-          const detectedZip = String(data.zip).slice(0, 5);
-          setResourceZip(detectedZip);
-          setZipInput(detectedZip);
-        }
-      } catch (error) {
-        console.error("VISITOR ZIP ERROR:", error);
-      }
+      const zip = await getVisitorZip();
+      if (!zip) return;
+      setResourceZip(zip);
+      setZipInput(zip);
     }
 
     void loadVisitorZip();

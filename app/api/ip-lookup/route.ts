@@ -1,38 +1,19 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
-  try {
-    const forwardedFor =
-      req.headers.get("x-forwarded-for") || "";
+  const country = req.headers.get("x-vercel-ip-country");
+  const postalCode = req.headers.get("x-vercel-ip-postal-code");
 
-    let ip = forwardedFor.split(",")[0].trim();
+  const match = postalCode?.trim().match(/^(\d{5})(?:-\d{4})?$/);
 
-if (!ip || ip === "::1" || ip === "127.0.0.1") {
-  ip = "173.70.95.1";
-}
+  const zip = country === "US" && match ? match[1] : null;
 
-    if (!ip) {
-      return NextResponse.json({
-        zip: null,
-      });
+  return NextResponse.json(
+    { zip },
+    {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
     }
-
-    const response = await fetch(`http://ip-api.com/json/${ip}`);
-
-    const data = await response.json();
-
-    return NextResponse.json({
-  ip,
-  zip: data.zip || null,
-  city: data.city || null,
-  region: data.regionName || null,
-  raw: data,
-});
-  } catch (error) {
-    console.error("IP LOOKUP ERROR:", error);
-
-    return NextResponse.json({
-      zip: null,
-    });
-  }
+  );
 }
