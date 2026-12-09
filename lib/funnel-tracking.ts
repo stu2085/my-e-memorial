@@ -9,7 +9,7 @@ export function funnelContext(path: string) {
     memorial_type: ["personal", "preplan"].includes(params.get("mode") || "") ? "living" : "departed",
   };
 }
-export function trackFunnel(event: string, context: Record<string, string> = {}) {
+function queueFunnelEvent(event: string, context: Record<string, unknown> = {}) {
   if (!isProductionTrackingAllowed()) return;
   const target = window as typeof window & { dataLayer?: unknown[] };
   target.dataLayer = target.dataLayer || [];
@@ -18,4 +18,40 @@ export function trackFunnel(event: string, context: Record<string, string> = {})
   // eslint-disable-next-line prefer-rest-params, @typescript-eslint/no-unused-vars
   const command = function (..._args: unknown[]) { target.dataLayer!.push(arguments); };
   command("event", event, { ...context, transport_type: "beacon" });
+}
+
+export function trackFunnel(event: string, context: Record<string, string> = {}) {
+  queueFunnelEvent(event, context);
+}
+
+export function trackFunnelBeforeNavigation(
+  event: string,
+  context: Record<string, string>,
+  navigate: () => void
+) {
+  if (!isProductionTrackingAllowed()) {
+    navigate();
+    return;
+  }
+
+  let completed = false;
+  const finish = () => {
+    if (completed) return;
+    completed = true;
+    window.clearTimeout(timeout);
+    navigate();
+  };
+
+  const timeout = window.setTimeout(finish, 400);
+
+  try {
+    queueFunnelEvent(event, {
+      ...context,
+      send_to: "G-SLX50BGDQK",
+      event_callback: finish,
+      event_timeout: 400,
+    });
+  } catch {
+    finish();
+  }
 }

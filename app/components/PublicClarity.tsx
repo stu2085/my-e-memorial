@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 import { isProductionTrackingAllowed } from "../../lib/tracking-environment";
-import { funnelContext, trackFunnel } from "../../lib/funnel-tracking";
+import { funnelContext, trackFunnel, trackFunnelBeforeNavigation } from "../../lib/funnel-tracking";
 
 const PROJECT_ID = "yws1foa6kg";
 const PUBLIC_PAGES = new Set([
@@ -161,7 +161,27 @@ export default function PublicClarity() {
             (!link.target || link.target === "_self") && !link.hasAttribute("download")) {
           event.preventDefault();
           event.stopImmediatePropagation();
-          window.location.assign(destination.href);
+          const trackingEvent = link.dataset.ga4Event;
+          const entryPage = link.dataset.ga4EntryPage;
+          const navigate = () => window.location.assign(destination.href);
+
+          if (
+            (trackingEvent === "sample_memorial_clicked" ||
+             trackingEvent === "homepage_memorial_clicked" ||
+             trackingEvent === "homepage_browse_memorials_clicked") &&
+            (entryPage === "home" || entryPage === "memorials")
+          ) {
+            const context: Record<string, string> = {
+              entry_page: entryPage,
+            };
+            const position = link.dataset.ga4CarouselPosition;
+            if (position && /^\d+$/.test(position)) {
+              context.carousel_position = position;
+            }
+            trackFunnelBeforeNavigation(trackingEvent, context, navigate);
+          } else {
+            navigate();
+          }
         }
       } else if (!event.ctrlKey && !event.metaKey && !event.shiftKey &&
                  !event.altKey && event.button === 0 &&
