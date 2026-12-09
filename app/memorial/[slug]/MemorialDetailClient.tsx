@@ -2130,8 +2130,8 @@ function showNextPhoto() {
         />
       </div>
 
-      <div className="mx-auto grid w-full max-w-[1800px] grid-cols-1 gap-6 pl-4 pr-7 py-6 sm:pl-6 sm:pr-9 lg:grid-cols-[345px_minmax(0,1fr)] lg:px-6">
-        <aside className="hidden lg:block">
+      <div className="mx-auto grid w-full max-w-[1800px] grid-cols-1 gap-6 pl-4 pr-7 py-6 sm:pl-6 sm:pr-9 lg:flex lg:justify-center lg:px-6">
+        <aside className="hidden lg:block lg:w-[345px] lg:shrink-0 [&:not(:has(a))]:hidden">
           <div
             className="sticky"
             style={{ top: `${mainNavHeight + publicNavHeight + 16}px` }}
@@ -2145,8 +2145,8 @@ function showNextPhoto() {
           </div>
         </aside>
 
-        <div className="space-y-10">
-<div className="lg:hidden">
+        <div className="mx-auto w-full min-w-0 max-w-[1400px] space-y-10 lg:flex-1">
+<div className="lg:hidden [&:not(:has(a))]:hidden">
   <MobileAd memorialZip={data.map_zip} pageType="memorial" />
 </div>
 

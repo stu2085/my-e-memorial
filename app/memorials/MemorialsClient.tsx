@@ -120,14 +120,35 @@ export default function MemorialsPage({ introduction }: { introduction: string }
         <p className="mx-auto mt-3 max-w-3xl text-lg leading-8 text-stone-700">
           {introduction}
         </p>
+        <div className="mx-auto mt-4 max-w-3xl space-y-1 text-center">
+          <p className="text-xl font-bold text-[#163a31]">
+            Create Your MyEMemorial for Free
+          </p>
+          <p className="text-base text-stone-700">
+            No payment required to get started. Upgrade anytime if you want additional features.
+          </p>
+        </div>
+
         <div id="begin-memorial" className="scroll-mt-24">
-  <MemorialStartForm source="memorials" />
-</div>
+          <MemorialStartForm source="memorials" />
+        </div>
+
+        <div className="mx-auto mt-5 max-w-3xl space-y-1 text-center">
+          <p className="text-lg font-bold text-stone-900">
+            Optional Paid Plans From $49.95
+          </p>
+          <p className="text-base text-stone-700">
+            One-time payment. No recurring subscription fees.
+          </p>
+          <p className="text-base font-semibold text-stone-700">
+            Celebration of Life Presentation included with every paid plan.
+          </p>
+        </div>
         <Link
           href="/best-memorial-websites"
           className="mt-4 inline-block text-sm font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950"
         >
-          Compare memorial websites and pricing
+          Compare the Best Memorial Websites
         </Link>
 
 <div className="mx-auto mt-6 max-w-2xl text-center">
@@ -160,6 +181,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
 
               <Link
                 href="/memorial/daniel-james-whitmore"
+                onClick={() => trackFunnel("sample_memorial_clicked", { entry_page: "memorials" })}
                 className="inline-flex min-h-[68px] w-full items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-center text-lg font-extrabold leading-snug text-[#163a31] shadow-md transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#163a31]"
               >
                 <span aria-hidden="true" className="text-xl leading-none">▶</span>
@@ -285,7 +307,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
 
               <div
                 ref={adGroupRef}
-                className="sticky mt-6 space-y-4"
+                className="sticky mt-6 space-y-4 [&:not(:has(a))]:hidden"
                 style={{ top: `${adStickyTop}px` }}
               >
                 <SideAd
@@ -316,7 +338,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                   </p>
 
                   <h2 ref={pricingHeadingRef} className="mt-2 text-3xl font-bold text-stone-900">
-                    Start Free or Choose the Plan That Fits Their Story
+                    Memorial Website Plans and Pricing
                   </h2>
 
                   <p className="mx-auto mt-3 max-w-3xl text-lg leading-8 text-stone-600">
@@ -464,7 +486,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                       Looking specifically for a funeral or memorial slideshow?{" "}
                       <Link
                         href="/memorial-slideshow-maker"
-                        className="font-bold text-amber-300 underline underline-offset-4 hover:text-amber-200"
+                        className="font-bold text-amber-200 underline underline-offset-4 hover:text-amber-100"
                       >
                         Learn about our Memorial Slideshow Maker
                       </Link>
@@ -534,7 +556,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                     More Than an Obituary
                   </p>
                   <h2 className="mt-2 text-2xl font-bold text-stone-900 md:text-3xl">
-                    Remember the Life, Not Just the Facts
+                    An Online Memorial Is More Than an Obituary
                   </h2>
                   <span className="mt-2 block text-base font-semibold text-blue-900 group-open:hidden">
                     View why a MyEMemorial is more than an obituary
@@ -581,14 +603,14 @@ export default function MemorialsPage({ introduction }: { introduction: string }
               </details>
 
               {/* HOW IT WORKS */}
-              <details className="group rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-8">
+              <details className="group rounded-[2rem] bg-[#eee7dc] p-6 text-stone-900 shadow-sm md:p-8">
                 <summary className="cursor-pointer text-center marker:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-900">
-                  <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
+                  <p className="text-base font-bold uppercase tracking-[0.18em] text-[#75420e]">
                     How It Works
                   </p>
 
                   <h2 className="mt-2 text-3xl font-bold text-stone-900">
-                    Three Simple Steps
+                    Create an Online Memorial in Three Simple Steps
                   </h2>
                   <span className="mt-2 block text-base font-semibold text-blue-900 group-open:hidden">
                     View the steps
@@ -716,6 +738,17 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                     <p className="mt-2 text-base leading-7 text-stone-600">
                       Follow a practical step-by-step guide for gathering memories and
                       building a memorial website for someone you love.
+                    </p>
+                  </Link>
+                  <Link
+                    href="/free-online-memorial"
+                    className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
+                  >
+                    <h3 className="text-xl font-bold text-stone-900">
+                      Create a Free Online Memorial
+                    </h3>
+                    <p className="mt-2 text-base leading-7 text-stone-700">
+                      Learn what is included in our free plan and how to get started.
                     </p>
                   </Link>
 

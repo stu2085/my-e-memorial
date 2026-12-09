@@ -3,12 +3,20 @@
 import { getVisitorZip } from "../lib/visitor-zip";
 
 import Link from "next/link";
+import { trackFunnel } from "../lib/funnel-tracking";
 import { useEffect, useState } from "react";
 import SideAd from "./components/SideAd";
 import MobileAd from "./components/MobileAd";
 import MemorialStartForm from "./components/MemorialStartForm";
+import RecentMemorialCarousel, {
+  type RecentMemorial,
+} from "./components/RecentMemorialCarousel";
 
-export default function HomePage() {
+export default function HomePage({
+  recentMemorials = [],
+}: {
+  recentMemorials?: RecentMemorial[];
+}) {
   const [visitorZip, setVisitorZip] = useState<string | null>(null);
 
 useEffect(() => {
@@ -25,16 +33,41 @@ useEffect(() => {
       <section className="px-4 py-7 text-center md:px-8 md:py-9">
         <div className="mx-auto max-w-5xl rounded-3xl bg-white/90 p-5 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-stone-900 md:text-5xl">
-            Create an Online Memorial Website for Your Loved One
+            Create a Lasting Online Memorial for Your Loved One
           </h1>
           <p className="mx-auto mt-3 max-w-4xl text-lg leading-8 text-stone-700 md:text-xl">
             Share their life story,
             photos, videos, and music, and give family and friends a place to
             cherish their memories together.
           </p>
+          <div className="mx-auto mt-4 max-w-3xl space-y-1 text-center">
+            <p className="text-xl font-bold text-[#163a31]">
+              Create Your MyEMemorial for Free
+            </p>
+            <p className="text-base text-stone-700">
+              No payment required to get started. Upgrade anytime if you want additional features.
+            </p>
+          </div>
+
           <MemorialStartForm source="home" />
+
+          <div className="mx-auto mt-5 max-w-3xl space-y-1 text-center">
+            <Link
+              href="/memorials#pricing"
+              className="inline-block text-lg font-bold text-blue-900 underline underline-offset-4 hover:text-blue-700"
+            >
+              Optional Paid Plans From $49.95
+            </Link>
+            <p className="text-base text-stone-700">
+              One-time payment. No recurring subscription fees.
+            </p>
+            <p className="text-base font-semibold text-stone-700">
+              Celebration of Life Presentation included with every paid plan.
+            </p>
+          </div>
           <Link
             href="/memorial/daniel-james-whitmore"
+            onClick={() => trackFunnel("sample_memorial_clicked", { entry_page: "home" })}
             className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-lg font-extrabold leading-snug text-[#163a31] shadow-md transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#163a31] sm:w-auto"
           >
             <span aria-hidden="true" className="text-xl leading-none">▶</span>
@@ -51,8 +84,8 @@ useEffect(() => {
           ends before "Built for families", so those ads naturally unstick
           when the visitor reaches that section.
         */}
-        <div className="grid items-stretch gap-6 lg:grid-cols-[240px_minmax(0,1fr)_240px]">
-          <aside className="hidden self-stretch lg:block">
+        <div className="grid items-stretch gap-6 lg:flex lg:justify-center">
+          <aside className="hidden self-stretch lg:block lg:w-[240px] lg:shrink-0 [&:not(:has(a))]:hidden">
             <div className="sticky top-28">
               <SideAd
                 pageType="home"
@@ -62,7 +95,8 @@ useEffect(() => {
             </div>
           </aside>
 
-          <div className="min-w-0 space-y-6">
+          <div className="w-full min-w-0 space-y-6 lg:max-w-[1280px] lg:flex-1">
+            <RecentMemorialCarousel memorials={recentMemorials} />
 <section className="rounded-[1.5rem] bg-white/95 p-6 shadow-sm md:p-8">
   <div className="mx-auto max-w-6xl">
     <div className="text-center">
@@ -117,7 +151,7 @@ useEffect(() => {
             href="/memorials"
             className="inline-flex min-h-[64px] w-full max-w-[390px] items-center justify-center rounded-full bg-white px-4 py-3 text-center text-base font-bold leading-tight text-stone-900 transition hover:bg-stone-200"
           >
-            Explore MyEMemorials & Pricing
+            Explore MyEMemorial Websites & Pricing
           </Link>
         </div>
       </div>
@@ -187,7 +221,7 @@ useEffect(() => {
 
           </div>
 
-          <aside className="hidden self-stretch lg:block">
+          <aside className="hidden self-stretch lg:block lg:w-[240px] lg:shrink-0 [&:not(:has(a))]:hidden">
             <div className="sticky top-28">
               <SideAd
                 pageType="home"
@@ -198,7 +232,7 @@ useEffect(() => {
           </aside>
         </div>
 
-<div className="lg:hidden space-y-4">
+<div className="lg:hidden space-y-4 [&:not(:has(a))]:hidden">
  <MobileAd
   pageType="home"
   memorialZip={visitorZip}
@@ -217,8 +251,8 @@ useEffect(() => {
           gives the lower advertisers their own sticky exposure instead of
           leaving the first pair fixed beside the entire page.
         */}
-        <div className="mt-6 grid items-stretch gap-6 lg:grid-cols-[240px_minmax(0,1fr)_240px]">
-          <aside className="hidden self-stretch lg:block">
+        <div className="mt-6 grid items-stretch gap-6 lg:flex lg:justify-center">
+          <aside className="hidden self-stretch lg:block lg:w-[240px] lg:shrink-0 [&:not(:has(a))]:hidden">
             <div className="sticky top-28">
               <SideAd
                 pageType="home"
@@ -228,7 +262,7 @@ useEffect(() => {
             </div>
           </aside>
 
-          <div className="min-w-0 space-y-6">
+          <div className="w-full min-w-0 space-y-6 lg:max-w-[1280px] lg:flex-1">
 <details className="mx-auto w-full max-w-2xl rounded-[1.5rem] bg-white/95 p-6 shadow-sm md:p-8">
   <summary className="cursor-pointer py-2 text-xl font-bold text-stone-900">How your family stays in control</summary>
   <div className="mx-auto max-w-6xl">
@@ -238,7 +272,7 @@ useEffect(() => {
       </p>
 
       <h2 className="mt-2 text-xl font-bold text-stone-900 md:text-2xl">
-        A Memorial Page Your Family Controls
+        An Online Memorial Your Family Controls
       </h2>
 
       <p className="mx-auto mt-3 max-w-2xl text-lg leading-7 text-stone-700">
@@ -326,7 +360,7 @@ useEffect(() => {
             href="/best-memorial-websites"
             className="text-lg font-semibold text-blue-950 underline decoration-stone-300 underline-offset-4 hover:decoration-blue-950"
           >
-            Compare memorial websites and pricing
+            Compare the Best Memorial Websites
           </Link>
           <Link
             href="/what-is-an-online-memorial"
@@ -339,6 +373,12 @@ useEffect(() => {
             className="text-lg font-semibold text-blue-950 underline decoration-stone-300 underline-offset-4 hover:decoration-blue-950"
           >
             How to Create an Online Memorial
+          </Link>
+          <Link
+            href="/free-online-memorial"
+            className="text-lg font-semibold text-blue-950 underline decoration-stone-300 underline-offset-4 hover:decoration-blue-950"
+          >
+            How to Create a Free Online Memorial
           </Link>
           <Link
             href="/online-memorial-vs-obituary"
@@ -613,7 +653,7 @@ useEffect(() => {
 </section>
           </div>
 
-          <aside className="hidden self-stretch lg:block">
+          <aside className="hidden self-stretch lg:block lg:w-[240px] lg:shrink-0 [&:not(:has(a))]:hidden">
             <div className="sticky top-28">
               <SideAd
                 pageType="home"

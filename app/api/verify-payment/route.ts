@@ -345,6 +345,15 @@ export async function POST(req: Request) {
         return NextResponse.json({
           paid: true,
           checkoutType: "upgrade",
+          livemode: session.livemode,
+          ga4Owner: session.metadata?.ga4_owner === "server" ? "server" : "browser",
+          fromPlan,
+          memorialType: session.metadata?.memorial_type || null,
+          transactionId: session.id,
+          conversionValue: Math.max(0,
+            Number(session.amount_total || 0) -
+            Number(session.total_details?.amount_tax || 0)) / 100,
+          conversionCurrency: String(session.currency || "usd").toUpperCase(),
           memorialId,
           plan: toPlan,
           alreadyApplied: true,
@@ -442,6 +451,15 @@ export async function POST(req: Request) {
           return NextResponse.json({
             paid: true,
             checkoutType: "upgrade",
+          livemode: session.livemode,
+          ga4Owner: session.metadata?.ga4_owner === "server" ? "server" : "browser",
+          fromPlan,
+          memorialType: session.metadata?.memorial_type || null,
+          transactionId: session.id,
+          conversionValue: Math.max(0,
+            Number(session.amount_total || 0) -
+            Number(session.total_details?.amount_tax || 0)) / 100,
+          conversionCurrency: String(session.currency || "usd").toUpperCase(),
             memorialId,
             plan: toPlan,
             alreadyApplied: true,
@@ -462,6 +480,15 @@ export async function POST(req: Request) {
       return NextResponse.json({
         paid: true,
         checkoutType: "upgrade",
+          livemode: session.livemode,
+          ga4Owner: session.metadata?.ga4_owner === "server" ? "server" : "browser",
+          fromPlan,
+          memorialType: session.metadata?.memorial_type || null,
+          transactionId: session.id,
+          conversionValue: Math.max(0,
+            Number(session.amount_total || 0) -
+            Number(session.total_details?.amount_tax || 0)) / 100,
+          conversionCurrency: String(session.currency || "usd").toUpperCase(),
         memorialId,
         plan: upgradedMemorial.plan,
         alreadyApplied: false,

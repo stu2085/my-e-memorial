@@ -103,7 +103,7 @@ export default function MemorialStartForm({ source }: { source: "home" | "memori
       <form
         onSubmit={submit}
         className="mx-auto mt-6 max-w-2xl rounded-3xl border border-[#d6ded3] bg-[#edf2e9] p-5 text-left sm:p-6"
-        aria-label="Begin a MyEMemorial"
+        aria-label="Begin a Free MyEMemorial"
       >
         <p data-clarity-unmask="true" className="mb-4 text-center text-lg font-semibold text-stone-900">
           Begin with your loved one’s name
@@ -146,10 +146,10 @@ export default function MemorialStartForm({ source }: { source: "home" | "memori
           disabled={busy}
           className="mt-5 min-h-12 w-full rounded-full bg-blue-950 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-900 disabled:opacity-60"
         >
-          {busy ? "Continuing…" : "Begin Their MyEMemorial"}
+          {busy ? "Continuing…" : "Begin Their Free MyEMemorial"}
         </button>
         <p data-clarity-unmask="true" className="mt-3 text-center text-base leading-6 text-stone-700">
-          Start free, sign in or create an account to save your progress. Add their story and memories at your own pace.
+          No payment required. Sign in or create a free account to save your progress and add their story and memories at your own pace.
         </p>
       </form>
 

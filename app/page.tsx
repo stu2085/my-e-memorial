@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import HomePageClient from "./HomePageClient";
+import { createClient } from "@supabase/supabase-js";
+import type { RecentMemorial } from "./components/RecentMemorialCarousel";
+
+export const dynamic = "force-dynamic";
 
 const homepageTitle =
-  "Create an Online Memorial Website | MyEMemorial";
+  "Create an Online Memorial for Your Loved One | MyEMemorial";
 
 const homepageDescription =
-  "Create a MyEMemorial for someone who has passed or a Living MyEMemorial to preserve and share life stories, photos, videos, music, family history, and memories.";
+  "Honor and remember your loved one with an online memorial, or preserve your own life story. Share photos, videos, family history and cherished memories.";
 
 export const metadata: Metadata = {
   title: {
@@ -38,6 +42,39 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
-  return <HomePageClient />;
+async function loadRecentMemorials(): Promise<RecentMemorial[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) return [];
+
+  try {
+    const supabase = createClient(url, key, {
+      auth: {
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        persistSession: false,
+      },
+    });
+
+    const { data, error } = await supabase
+      .rpc("homepage_recent_memorials")
+      .abortSignal(AbortSignal.timeout(3000));
+
+    if (error) {
+      console.error("Homepage memorial carousel:", error.message);
+      return [];
+    }
+
+    return (data ?? []) as RecentMemorial[];
+  } catch (error) {
+    console.error("Homepage memorial carousel:", error);
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  const recentMemorials = await loadRecentMemorials();
+
+  return <HomePageClient recentMemorials={recentMemorials} />;
 }

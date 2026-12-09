@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     absolute: "Best Memorial Websites to Honor a Loved One | MyEMemorial",
   },
   description:
-    "Are you looking for the best way to remember and honor your loved one? Let us show you why MyEMemorial is the right place to tell their story.",
+    "Are you looking for the best memorial website to honor your loved one? Compare features, pricing and ways to preserve their life story with MyEMemorial.",
   keywords: [
     "online memorial pages",
     "best online memorial pages",
@@ -690,6 +690,7 @@ const faqItems = [
   },
   {
     question: "Which memorial websites have one-time paid plans?",
+    excludeFromSnippet: true,
     answer:
       "MyEMemorial, CreateMemorial, Ever Loved, ForeverMissed, Keeper, and Kudoboard currently list at least one one-time paid option. Scan2Remember offers monthly digital plans plus a separately priced one-time QR plaque, while Willowise lists annual hosting renewal for its Premium Memorial Website.",
   },
@@ -745,7 +746,7 @@ const breadcrumbJsonLd = {
 const articleJsonLd = {
   "@context": "https://schema.org",
   "@type": "Article",
-  headline: "Best Memorial Websites 2026 | Honor Their Life",
+  headline: "Best Memorial Websites in 2026: Side-by-Side Comparison",
   description:
     "Every loved one has a story worth remembering. A comparison of memorial websites, with pricing, photos, video, family contributions, privacy and living memorial options.",
   keywords: [
@@ -755,14 +756,16 @@ const articleJsonLd = {
     "online memorial website comparison",
   ],
   datePublished: "2026-09-09",
-  dateModified: "2026-10-30",
+  dateModified: "2026-12-08",
   author: {
     "@type": "Organization",
+    "@id": "https://www.myememorial.com/#organization",
     name: "MyEMemorial",
     url: "https://www.myememorial.com",
   },
   publisher: {
     "@type": "Organization",
+    "@id": "https://www.myememorial.com/#organization",
     name: "MyEMemorial",
     url: "https://www.myememorial.com",
     logo: {
@@ -820,9 +823,10 @@ export default function BestMemorialWebsitesPage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-4xl text-xl font-semibold leading-8 text-amber-200">
-              Compare free options, paid plans, and ways family and friends can
-              contribute to an online memorial. MyEMemorial paid plans start at
-              $49.95 one time and include a Celebration of Life Presentation.
+              Are you looking for the best memorial website to honor your loved one?
+              Compare free options, pricing, features and ways family and friends
+              can contribute. MyEMemorial paid plans start at $49.95 with a
+              one-time payment and include a Celebration of Life Presentation.
             </p>
 
           </div>
@@ -1168,14 +1172,14 @@ export default function BestMemorialWebsitesPage() {
                   key={item}
                   className="flex items-start gap-3 rounded-xl bg-white/10 px-4 py-3 text-base font-semibold leading-7"
                 >
-                  <span className="font-bold text-amber-300">✓</span>
+                  <span className="font-bold text-amber-200">✓</span>
                   <span>{item}</span>
                 </div>
               ))}
             </div>
 
             <div className="mt-7 rounded-2xl border border-amber-300/40 bg-white/10 p-5">
-              <h3 className="text-2xl font-bold text-amber-300">
+              <h3 className="text-2xl font-bold text-amber-200">
                 Celebration of Life Presentation — Free With Every Paid Plan
               </h3>
               <p className="mt-3 text-lg leading-8 text-stone-100">
@@ -1192,7 +1196,7 @@ export default function BestMemorialWebsitesPage() {
                 Looking for a dedicated funeral or memorial slideshow tool?{" "}
                 <Link
                   href="/memorial-slideshow-maker"
-                  className="font-bold text-amber-300 underline underline-offset-4 hover:text-amber-200"
+                  className="font-bold text-amber-200 underline underline-offset-4 hover:text-amber-100"
                 >
                   Learn about our Memorial Slideshow Maker
                 </Link>
@@ -1398,7 +1402,7 @@ export default function BestMemorialWebsitesPage() {
             </div>
 
             <p className="mt-5 text-base leading-7 text-stone-600">
-              Last reviewed September 10, 2026. Prices and features may change.
+              Article updated December 8, 2026. Provider information last reviewed September 10, 2026. Prices and features may change.
             </p>
           </section>
 
@@ -1446,7 +1450,7 @@ export default function BestMemorialWebsitesPage() {
                 href="/memorials"
                 className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-6 text-center text-base font-bold text-white transition hover:bg-blue-900"
               >
-                Explore MyEMemorial Plans
+                View MyEMemorial Plans & Pricing
               </Link>
 
               <Link
@@ -1483,6 +1487,17 @@ export default function BestMemorialWebsitesPage() {
                   may matter most to your family.
                 </p>
               </Link>
+              <Link
+                href="/what-is-an-online-memorial"
+                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
+              >
+                <h3 className="text-xl font-bold text-stone-900">
+                  What Is an Online Memorial?
+                </h3>
+                <p className="mt-2 text-base leading-7 text-stone-700">
+                  Learn how an online memorial helps families preserve a life story.
+                </p>
+              </Link>
 
               <Link
                 href="/create-an-online-memorial"
@@ -1494,6 +1509,17 @@ export default function BestMemorialWebsitesPage() {
                 <p className="mt-2 text-base leading-7 text-stone-600">
                   Follow a practical guide to gathering memories and building
                   a memorial website.
+                </p>
+              </Link>
+              <Link
+                href="/free-online-memorial"
+                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
+              >
+                <h3 className="text-xl font-bold text-stone-900">
+                  Free Online Memorials
+                </h3>
+                <p className="mt-2 text-base leading-7 text-stone-700">
+                  Discover what you can include in a free MyEMemorial.
                 </p>
               </Link>
 

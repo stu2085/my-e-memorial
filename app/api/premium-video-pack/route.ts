@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { checkoutGa4Metadata } from "../../../lib/ga4-server-config";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -146,6 +147,25 @@ export async function POST(request: Request) {
     if (saveError || !saved || !session.url) {
       throw saveError || new Error("Could not save the Stripe checkout session.");
     }
+    // Attach analytics separately to preserve checkout idempotency.
+    try {
+      const analytics = checkoutGa4Metadata(request, body.ga4Context);
+      if (
+        session.livemode &&
+        session.status === "open" &&
+        session.metadata?.ga4_owner !== "server" &&
+        analytics.ga4_owner === "server"
+      ) {
+        await stripe.checkout.sessions.update(
+          session.id,
+          { metadata: analytics },
+          { timeout: 1500, maxNetworkRetries: 0 }
+        );
+      }
+    } catch {
+      // Analytics must never prevent checkout.
+    }
+
     return NextResponse.json({ url: session.url });
   } catch (error) {
     return checkoutFailure(error);

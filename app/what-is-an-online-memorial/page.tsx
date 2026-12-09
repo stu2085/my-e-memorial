@@ -164,6 +164,12 @@ export default function WhatIsAnOnlineMemorialPage() {
               >
                 Memorial Website Guide
               </Link>
+              <Link
+                href="/best-memorial-websites"
+                className="inline-flex min-h-[56px] w-full max-w-[300px] items-center justify-center rounded-full border-2 border-white/30 bg-white px-6 text-center text-base font-bold text-stone-900 transition hover:bg-stone-100"
+              >
+                Compare the Best Memorial Websites
+              </Link>
             </div>
           </div>
         </div>

@@ -24,7 +24,7 @@ export default function CheckoutAnalyticsContext() {
     const wrapped: typeof window.fetch = async (input, init) => {
       try {
         const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, window.location.href);
-        const checkout = url.pathname === '/api/checkout' || /^\/api\/celebration-presentations\/[^/]+\/checkout$/.test(url.pathname);
+        const checkout = url.pathname === '/api/checkout' || url.pathname === '/api/gift-checkout' || url.pathname === '/api/premium-video-pack' || /^\/api\/celebration-presentations\/[^/]+\/checkout$/.test(url.pathname);
         if (url.origin === window.location.origin && checkout && init?.method?.toUpperCase() === 'POST') {
           const context = await readContext();
           if (context && (init.body == null || typeof init.body === 'string')) {

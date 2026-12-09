@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { checkoutGa4Metadata } from "../../../lib/ga4-server-config";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
                   personalMessage,
       plan,
       giftType,
+      ga4Context,
     } = await req.json();
 
     const cleanPurchaserName =
@@ -122,6 +124,7 @@ description:
       ],
 
       metadata: {
+  ...checkoutGa4Metadata(req, ga4Context),
   checkoutType: "gift",
   giftId: gift.id,
   plan: cleanPlan,

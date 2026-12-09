@@ -246,8 +246,13 @@ function PersonalEMemorialPageContent({
   return (
     <main className="min-h-screen bg-[#f7f3ec]">
       <h1 className="px-4 pt-8 text-center text-3xl font-bold leading-tight text-stone-900 md:px-8 md:pt-10 md:text-4xl">
-  Living MyEMemorials — For Those Still Here Who Want to Tell Their Own Story
+  Preserve Your Life Story With a Living MyEMemorial
 </h1>
+      <p className="mx-auto mt-4 max-w-4xl px-4 text-center text-lg leading-8 text-stone-700">
+        Tell your life story in your own words. Preserve your voice,
+        photographs, videos, family history and treasured memories
+        so future generations can truly know you.
+      </p>
       <section className="px-4 py-8 md:px-8 md:py-12">
         <div className="mx-auto max-w-7xl">
           <div className="overflow-hidden rounded-[2rem] bg-white shadow-sm">
@@ -394,7 +399,7 @@ function PersonalEMemorialPageContent({
 
               <div
                 ref={adGroupRef}
-                className="sticky mt-6 space-y-4"
+                className="sticky mt-6 space-y-4 [&:not(:has(a))]:hidden"
                 style={{ top: `${adStickyTop}px` }}
               >
                 <SideAd
@@ -668,7 +673,7 @@ function PersonalEMemorialPageContent({
                   <h2 className="mt-2 text-3xl font-bold text-stone-900">
                     {isUpgradeFlow
                       ? "Choose Your Upgrade Plan"
-                      : "Start Free or Choose the Plan That Fits Your Story"}
+                      : "Living MyEMemorial Plans and Pricing"}
                   </h2>
 
                   <p className="mx-auto mt-3 max-w-3xl text-lg leading-7 text-stone-600">

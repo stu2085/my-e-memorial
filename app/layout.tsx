@@ -166,7 +166,7 @@ export default function RootLayout({
               href="/memorials"
               className="whitespace-nowrap font-medium text-stone-600 hover:text-stone-900"
             >
-              Online Memorials
+              Memorial Websites &mdash; Plans &amp; Pricing
             </Link>
 
             <Link
@@ -192,7 +192,7 @@ export default function RootLayout({
               href="/memorial-websites"
               className="whitespace-nowrap font-medium text-stone-600 hover:text-stone-900"
             >
-              Memorial Websites
+              What Is a Memorial Website?
             </Link>
             <Link
               href="/best-memorial-websites"

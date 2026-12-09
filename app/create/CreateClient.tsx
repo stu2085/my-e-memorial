@@ -1679,6 +1679,15 @@ if (params.get("success") === "false") {
         );
       }
 
+      try {
+        rememberVerifiedPurchase(
+          verifyResult,
+          verifyResult.memorialType === "living" ? "living" : "departed"
+        );
+      } catch {
+        // Analytics must never interrupt a successful plan upgrade.
+      }
+
       verifiedExistingUpgrade = true;
       setIsPaid(true);
       setSuccessMessage("Payment Successful");
