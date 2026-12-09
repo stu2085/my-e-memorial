@@ -1,6 +1,6 @@
 "use client";
 
-import { funnelContext, trackFunnel } from "../../lib/funnel-tracking";
+import { funnelContext, trackFunnel, trackPaidCheckoutStart } from "../../lib/funnel-tracking";
 import { rememberVerifiedPurchase } from "../../lib/purchase-tracking";
 import { readNameEntry } from "../../lib/name-entry";
 import MuxPlayer from "@mux/mux-player-react";
@@ -1536,7 +1536,6 @@ useEffect(() => {
         entryCheckoutRequestRef.current = {
           key: requestKey,
           promise: (async () => {
-            trackFunnel("begin_checkout", { plan, memorial_type: entryMode === "personal" ? "living" : "departed" });
             const response = await fetch("/api/checkout", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -1551,6 +1550,10 @@ useEffect(() => {
             if (!response.ok || typeof result.url !== "string" || !result.url) {
               throw new Error(result.error || "Checkout could not be started. Please try again.");
             }
+            await trackPaidCheckoutStart({
+              plan,
+              memorial_type: entryMode === "personal" ? "living" : "departed",
+            });
             return result.url;
           })(),
         };
