@@ -80,7 +80,7 @@ export default function MemorialBuilderPageFrame({
         <div className="flex items-start gap-6">
           {leftRail ? (
             <div
-              className="sticky z-20 hidden shrink-0 self-start lg:block"
+              className="sticky z-20 hidden shrink-0 self-start lg:block [&:empty]:hidden"
               style={{ top: `${sideRailStickyTop}px` }}
             >
               {leftRail}
@@ -91,7 +91,7 @@ export default function MemorialBuilderPageFrame({
 
           {rightRail ? (
             <div
-              className="sticky z-20 hidden shrink-0 self-start lg:block"
+              className="sticky z-20 hidden shrink-0 self-start lg:block [&:empty]:hidden"
               style={{ top: `${sideRailStickyTop}px` }}
             >
               {rightRail}

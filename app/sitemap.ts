@@ -15,16 +15,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: BASE_URL,
+      lastModified: "2026-12-08",
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: `${BASE_URL}/personal-e-memorials`,
+      lastModified: "2026-12-08",
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${BASE_URL}/memorials`,
+      lastModified: "2026-12-08",
       changeFrequency: "weekly",
       priority: 0.9,
     },
@@ -60,16 +63,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 },
     {
       url: `${BASE_URL}/best-memorial-websites`,
+      lastModified: "2026-12-08",
       changeFrequency: "monthly",
       priority: 0.9,
     },
     {
       url: `${BASE_URL}/memorial-websites`,
+      lastModified: "2026-12-08",
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${BASE_URL}/what-is-an-online-memorial`,
+      lastModified: "2026-12-08",
       changeFrequency: "monthly",
       priority: 0.8,
     },

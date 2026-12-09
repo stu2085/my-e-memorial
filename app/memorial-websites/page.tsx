@@ -353,6 +353,12 @@ export default function MemorialWebsitesPage() {
             >
               Compare Memorial Plans
             </Link>
+            <Link
+              href="/free-online-memorial"
+              className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-full bg-stone-900 px-6 text-base font-bold text-white transition hover:bg-stone-700"
+            >
+              Explore the Free Memorial Plan
+            </Link>
           </section>
 
           <section className="rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-9">

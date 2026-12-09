@@ -1493,9 +1493,9 @@ async function handlePublishMemorial() {
       â† Back to My Memorials
     </Link>
   </div>
-  <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-8 px-4 lg:grid-cols-[180px_minmax(0,900px)_180px] lg:justify-center"></div>
-<div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-8 px-4 lg:grid-cols-[180px_minmax(0,900px)_180px] lg:justify-center">
-  <div className="hidden lg:block lg:-translate-x-6">
+  <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-8 px-4 lg:flex lg:justify-center"></div>
+<div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-8 px-4 lg:flex lg:justify-center">
+  <div className="hidden lg:block lg:w-[200px] lg:shrink-0 [&:not(:has(a))]:hidden">
   <div className="sticky top-24">
     <SideAd
       pageType="edit"
@@ -1505,7 +1505,7 @@ async function handlePublishMemorial() {
   </div>
 </div>
 
-    <div className="mx-auto w-full max-w-[900px] space-y-8">
+    <div className="mx-auto w-full min-w-0 max-w-[900px] space-y-8 lg:flex-1">
         {authChecked && !(isOwner || isBackupUnlocked) ? (
   <section className="rounded-[2rem] border border-stone-200/80 bg-white p-8 shadow-[0_10px_30px_rgba(0,0,0,0.05)]">
     <h1 className="text-3xl font-bold text-stone-900">
@@ -1841,7 +1841,7 @@ async function handlePublishMemorial() {
         )}
       </div>
 
-     <div className="hidden lg:block">
+     <div className="hidden lg:block lg:w-[200px] lg:shrink-0 [&:not(:has(a))]:hidden">
   <div className="sticky top-24">
     <SideAd
       pageType="edit"

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import MemorialsClient from "./MemorialsClient";
+import { memorialServiceSchema } from "../lib/memorial-service-schema";
 
 const memorialSearchMessage =
-  "Are you looking for the best way to remember and honor your loved one? Let us show you why MyEMemorial is the right place to tell their story.";
+  "Are you looking for the best way to remember and honor your loved one? Create an online memorial and preserve their life story with MyEMemorial.";
 
 export const metadata: Metadata = {
   title: {
@@ -45,5 +46,22 @@ export const metadata: Metadata = {
 };
 
 export default function MemorialsPage() {
-  return <MemorialsClient introduction={memorialSearchMessage} />;
+  const serviceJsonLd = memorialServiceSchema(
+    "MyEMemorial",
+    "Create an online memorial to honor a loved one and preserve their life story, photos, videos and cherished memories.",
+    "/memorials",
+    true
+  );
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(serviceJsonLd),
+        }}
+      />
+      <MemorialsClient introduction={memorialSearchMessage} />
+    </>
+  );
 }

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import PersonalEMemorialClient from "./PersonalEMemorialClient";
+import { memorialServiceSchema } from "../lib/memorial-service-schema";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Living MyEMemorials | Tell Your Own Life Story",
+    absolute: "Preserve Your Own Life Story | Living MyEMemorial",
   },
   description:
-    "Create a Living MyEMemorial while you are living to tell your own story. Preserve your life story, photos, videos, family history, memories, and legacy for future generations.",
+    "Tell your life story in your own words. Create a Living MyEMemorial to preserve your photos, videos, family history and memories for future generations.",
   keywords: [
     "Living MyEMemorial",
     "living memorial",
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     canonical: "/personal-e-memorials",
   },
   openGraph: {
-    title: "Living MyEMemorials | Tell Your Own Life Story",
+    title: "Preserve Your Own Life Story | Living MyEMemorial",
     description:
       "Tell your story in your own words and preserve your memories, photos, videos, family history, and legacy for future generations.",
     url: "/personal-e-memorials",
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Living MyEMemorials | Tell Your Own Life Story",
+    title: "Preserve Your Own Life Story | Living MyEMemorial",
     description:
       "Tell your story in your own words and preserve your memories, photos, videos, family history, and legacy for future generations.",
   },
@@ -49,5 +50,22 @@ export default async function PersonalEMemorialPage({
     : resolvedSearchParams.upgrade;
   const upgradeMemorialId = Number(rawUpgrade || 0);
 
-  return <PersonalEMemorialClient upgradeMemorialId={upgradeMemorialId} />;
+  const serviceJsonLd = memorialServiceSchema(
+    "Living MyEMemorial",
+    "Preserve your own life story, photographs, videos, family history and treasured memories for future generations.",
+    "/personal-e-memorials",
+    !(Number.isInteger(upgradeMemorialId) && upgradeMemorialId > 0)
+  );
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(serviceJsonLd),
+        }}
+      />
+      <PersonalEMemorialClient upgradeMemorialId={upgradeMemorialId} />
+    </>
+  );
 }

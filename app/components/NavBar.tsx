@@ -294,10 +294,10 @@ export default function NavBar() {
       <header className="border-b border-[#e3d9c5] bg-[#fffcf5] px-4 py-3 sm:px-8" aria-label="MyEMemorial">
         <Link href="/" className="mx-auto flex w-fit max-w-[1600px] items-center" aria-label="MyEMemorial home">
           <Image
-            src="/Images/myememorial-logo-navbar.png"
+            src="/Images/myememorial-logo-navbar.webp"
             alt="MyEMemorial"
-            width={972}
-            height={287}
+            width={1007}
+            height={390}
             sizes="(max-width: 639px) 210px, 260px"
             loading="eager"
             className="h-16 w-auto max-w-[210px] object-contain sm:h-20 sm:max-w-[260px]"
@@ -318,10 +318,10 @@ export default function NavBar() {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <Image
-              src="/Images/myememorial-logo-navbar.png"
+              src="/Images/myememorial-logo-navbar.webp"
               alt="MyEMemorial"
-              width={972}
-              height={287}
+              width={1007}
+              height={390}
               sizes="(max-width: 639px) 217px, (max-width: 1379px) 271px, (max-width: 1535px) 298px, 325px"
               loading="eager"
               className="h-16 w-auto max-w-[225px] object-contain sm:h-20 sm:max-w-none min-[1380px]:h-[88px] 2xl:h-24"

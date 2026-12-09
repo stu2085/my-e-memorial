@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
+// Set to true to restore unsold advertising placeholders.
+const SHOW_AD_PLACEHOLDERS = false;
+
 type Advertiser = {
   id: number;
   business_name: string;
@@ -31,10 +34,13 @@ export default function SideAd({
   compact?: boolean;
 }) {
   const [ad, setAd] = useState<Advertiser | null>(null);
+
+
   const displayCategory = categorySlot || forcedCategory;
 
   useEffect(() => {
     async function fetchAd() {
+
       
 
       const today = new Date().toISOString();
@@ -136,6 +142,10 @@ setAd(ads[0] || null);
 
     fetchAd();
   }, [memorialZip, pageType, forcedCategory, categorySlot]);
+
+  if (!ad && !SHOW_AD_PLACEHOLDERS) {
+    return null;
+  }
 
   if (!ad) {
     return (

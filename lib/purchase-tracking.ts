@@ -5,8 +5,11 @@ const PENDING_PREFIX = 'myememorial:pending-purchase:';
 const SENT_PREFIX = 'myememorial:processed-purchase:';
 export const PURCHASE_READY_EVENT = 'myememorial:verified-purchase';
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
-type Channel = 'ga4' | 'google-ads' | 'microsoft' | 'meta';
+type Channel = 'ga4' | 'ga4-new-paid' | 'google-ads' | 'microsoft' | 'meta';
 type Purchase = {
+  ga4Only?: boolean;
+  newPaidMemorial?: boolean;
+  purchaseCategory?: string;
   transactionId: string; value: number; currency: string;
   plan: 'basic' | 'plus' | 'premium' | 'celebration_presentation'; memorialType: 'living' | 'departed'; createdAt: number;
 };
@@ -59,8 +62,21 @@ function validPurchase(value: unknown): value is Purchase {
     Number.isFinite(p.createdAt) && p.createdAt <= Date.now() && Date.now() - p.createdAt < MAX_AGE;
 }
 export function rememberVerifiedPurchase(result: Record<string, unknown>, memorialType: 'living' | 'departed') {
-  if (!isProductionTrackingAllowed() || result.paid !== true || result.livemode !== true || !['standard', 'celebration_presentation'].includes(String(result.checkoutType))) return;
+  if (!isProductionTrackingAllowed() || result.paid !== true || result.livemode !== true || !['standard', 'celebration_presentation', 'upgrade'].includes(String(result.checkoutType))) return;
+  const isUpgrade = result.checkoutType === "upgrade";
+  if (isUpgrade) {
+    if (result.ga4Owner === "server") return;
+    if (!["living", "departed"].includes(String(result.memorialType))) return;
+    if (!["free:basic", "free:plus", "free:premium", "basic:plus", "basic:premium", "plus:premium"].includes(`${result.fromPlan}:${result.plan}`)) return;
+    memorialType = result.memorialType === "living" ? "living" : "departed";
+  }
   const purchase = {
+    ga4Only: isUpgrade,
+    newPaidMemorial: result.ga4Owner !== "server" &&
+      (isUpgrade ? result.fromPlan === "free" : result.checkoutType === "standard"),
+    purchaseCategory: isUpgrade
+      ? result.fromPlan === "free" ? "new_paid_memorial" : "paid_plan_upgrade"
+      : undefined,
     transactionId: result.transactionId, value: Number(result.conversionValue),
     currency: String(result.conversionCurrency || '').toUpperCase(), plan: result.checkoutType === 'celebration_presentation' ? 'celebration_presentation' : result.plan,
     memorialType, createdAt: Date.now(),
@@ -68,15 +84,20 @@ export function rememberVerifiedPurchase(result: Record<string, unknown>, memori
   if (!validPurchase(purchase)) return;
   const key = PENDING_PREFIX + purchase.transactionId;
   const existing = read(key);
+  let previouslyEligible = pending.get(purchase.transactionId)?.newPaidMemorial === true;
   if (existing) {
-    try { const value: unknown = JSON.parse(existing); if (validPurchase(value)) purchase.createdAt = value.createdAt; } catch { /* Replace invalid pending data. */ }
+    try { const value: unknown = JSON.parse(existing); if (validPurchase(value)) {
+        purchase.createdAt = value.createdAt;
+        previouslyEligible ||= value.newPaidMemorial === true;
+      } } catch { /* Replace invalid pending data. */ }
   }
+  if (done(purchase, "ga4") && !previouslyEligible) purchase.newPaidMemorial = false;
   if (result.ga4Owner === "server") mark(purchase, "ga4");
   pending.set(purchase.transactionId, purchase);
   write(key, JSON.stringify(purchase));
   window.dispatchEvent(new Event(PURCHASE_READY_EVENT));
 }
-function googleEvent(purchase: Purchase, channel: 'ga4' | 'google-ads', event: string, params: Record<string, unknown>) {
+function googleEvent(purchase: Purchase, channel: 'ga4' | 'ga4-new-paid' | 'google-ads', event: string, params: Record<string, unknown>) {
   if (!isProductionTrackingAllowed()) return;
   const key = channelKey(purchase, channel);
   if (done(purchase, channel) || queued.has(key)) return;
@@ -122,8 +143,26 @@ export function flushPendingPurchases() {
     const context = { plan: purchase.plan, memorial_type: purchase.memorialType };
     googleEvent(purchase, 'ga4', 'purchase', {
       ...context, transaction_id: purchase.transactionId, value: purchase.value, currency: purchase.currency,
+      purchase_category: purchase.ga4Only ? purchase.purchaseCategory : purchase.plan === "celebration_presentation"
+        ? "standalone_presentation" : "new_paid_memorial",
+      product_type: purchase.plan === "celebration_presentation"
+        ? "celebration_presentation" : "memorial",
       items: [{ item_id: purchase.plan, item_name: purchase.plan === 'celebration_presentation' ? 'Celebration of Life Presentation' : `${purchase.plan} MyEMemorial`, price: purchase.value, quantity: 1 }],
     });
+    if (purchase.newPaidMemorial === true) {
+      googleEvent(purchase, 'ga4-new-paid', 'new_paid_memorial_purchase', {
+        ...context,
+        transaction_id: purchase.transactionId,
+        send_to: 'G-SLX50BGDQK'
+      });
+    }
+    if (purchase.ga4Only) {
+      if (done(purchase, 'ga4') && (!purchase.newPaidMemorial || done(purchase, 'ga4-new-paid'))) {
+        pending.delete(purchase.transactionId);
+        remove(PENDING_PREFIX + purchase.transactionId);
+      }
+      continue;
+    }
     googleEvent(purchase, 'google-ads', 'conversion', {
       send_to: 'AW-18425931513/S-_aCO006-wcEPnNldJE', transaction_id: purchase.transactionId,
       value: purchase.value, currency: purchase.currency,
@@ -142,7 +181,7 @@ export function flushPendingPurchases() {
         mark(purchase, 'meta');
       } catch { /* Retry when the runtime is available. */ }
     }
-    if (done(purchase, 'ga4') && done(purchase, 'google-ads') && done(purchase, 'microsoft') && (!needsMeta || done(purchase, 'meta'))) {
+    if (done(purchase, 'ga4') && (!purchase.newPaidMemorial || done(purchase, 'ga4-new-paid')) && done(purchase, 'google-ads') && done(purchase, 'microsoft') && (!needsMeta || done(purchase, 'meta'))) {
       pending.delete(purchase.transactionId); remove(PENDING_PREFIX + purchase.transactionId);
     }
   }

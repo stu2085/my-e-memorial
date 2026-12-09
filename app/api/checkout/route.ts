@@ -29,6 +29,7 @@ export async function POST(req: Request) {
   } = body;
 
   let verifiedFromPlan = fromPlan;
+  let verifiedMemorialType: "living" | "departed" | null = null;
 
   if (checkoutType === "upgrade") {
 
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
   const { data: memorial, error: memorialError } =
     await supabaseAdmin
       .from("memorials")
-      .select("id, owner_id, plan")
+      .select("id, owner_id, plan, is_living_preplan")
       .eq("id", memorialId)
       .single();
 
@@ -84,6 +85,12 @@ export async function POST(req: Request) {
   }
 
   verifiedFromPlan = memorial.plan;
+  verifiedMemorialType =
+    memorial.is_living_preplan === true
+      ? "living"
+      : memorial.is_living_preplan === false
+        ? "departed"
+        : null;
 
   if (verifiedFromPlan === "free") {
     const { data: linked, error: linkedError } = await supabaseAdmin
@@ -393,6 +400,9 @@ const memorialProductDescription =
       ? "extra_videos"
       : "standard",
 fromPlan: verifiedFromPlan || "",
+memorial_type: checkoutType === "upgrade"
+  ? verifiedMemorialType || ""
+  : isPersonalCheckout ? "living" : "departed",
 toPlan: toPlan || "",
       },
 

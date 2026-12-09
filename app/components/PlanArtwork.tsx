@@ -5,7 +5,7 @@ export default function PlanArtwork({ plan }: { plan: string }) {
   if (plan === "free") return (
     <div className="relative mx-auto mb-3 h-44 w-44 overflow-hidden">
       <Image
-        src="/Images/plans/free-heart.png"
+        src="/Images/plans/free-heart.webp"
         alt="Free MyEMemorial plan illustration"
         fill
         sizes="176px"
@@ -29,7 +29,7 @@ export default function PlanArtwork({ plan }: { plan: string }) {
         style={{ left: `${-index * 100}%` }}
       >
         <Image
-          src="/Images/plans/paid-hearts.png"
+          src="/Images/plans/paid-hearts.webp"
           alt={altText}
           fill
           sizes="528px"
