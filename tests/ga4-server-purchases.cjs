@@ -61,7 +61,72 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
  });
  await test('presentations supported',()=>{const p=build(session({amount_total:2995,total_details:{amount_tax:0},metadata:{checkoutType:'celebration_presentation',ga4_owner:'server',ga4_client_id:'123.456'}}),now);assert.equal(p.payload.events[0].params.items[0].item_id,'celebration_presentation');assert.equal(p.payload.events[0].params.value,29.95)});
  await test('missing and PII-like identifiers rejected',()=>{assert.equal(parse({clientId:'customer@example.com'}),null);assert.equal(build(session({metadata:{checkoutType:'standard',plan:'plus'}}),now).payload,null)});
- await test('handoff only with production flag and live HTTPS origin',()=>{Object.assign(process.env,{STRIPE_ANALYTICS_WEBHOOK_SECRET:'whsec_mock',GA4_API_SECRET:'mock',GA4_SERVER_PURCHASES_ENABLED:'true',VERCEL_ENV:'production'});assert.equal(metadata(new Request('https://www.myememorial.com/api/checkout'),{clientId:'123.456'}).ga4_owner,'server');assert.deepEqual(metadata(new Request('http://localhost:3000/api/checkout'),{clientId:'123.456'}),{});process.env.VERCEL_ENV='preview';assert.deepEqual(metadata(new Request('https://www.myememorial.com/api/checkout'),{clientId:'123.456'}),{})});
+
+ await test('handoff only with production flag and live HTTPS origin',()=>{
+   Object.assign(process.env,{
+     STRIPE_ANALYTICS_WEBHOOK_SECRET:'whsec_mock',
+     GA4_API_SECRET:'mock',
+     GA4_SERVER_PURCHASES_ENABLED:'true',
+     VERCEL_ENV:'production'
+   });
+
+   const options = {
+     headers: {cookie:'myem_analytics=granted'}
+   };
+
+   const context = {clientId:'123.456'};
+
+   assert.equal(metadata(
+     new Request('https://www.myememorial.com/api/checkout',options),
+     context
+   ).ga4_owner,'server');
+
+   assert.deepEqual(metadata(
+     new Request('http://localhost:3000/api/checkout',options),
+     context
+   ),{});
+
+   process.env.VERCEL_ENV='preview';
+
+   assert.deepEqual(metadata(
+     new Request('https://www.myememorial.com/api/checkout',options),
+     context
+   ),{});
+ });
+
+ for (const [name, headers, defaultAllowed, expected] of [
+   ['explicit permission', {cookie:'myem_analytics=granted'}, false, true],
+   ['explicit decline', {cookie:'myem_analytics=denied','x-vercel-ip-country':'US'}, true, false],
+   ['US default enabled', {'x-vercel-ip-country':'US'}, true, true],
+   ['US default disabled', {'x-vercel-ip-country':'US'}, false, false],
+   ['unknown country', {}, true, false],
+   ['European default denied', {'x-vercel-ip-country':'DE'}, true, false],
+   ['Global Privacy Control', {cookie:'myem_analytics=granted','sec-gpc':'1'}, true, false],
+   ['Do Not Track', {cookie:'myem_analytics=granted','dnt':'1'}, true, false]
+ ]) {
+   await test('purchase privacy: '+name,()=>{
+     process.env.VERCEL_ENV='production';
+     process.env.MYEM_US_ANALYTICS_DEFAULT=String(defaultAllowed);
+
+     const result=metadata(
+       new Request(
+         'https://www.myememorial.com/api/checkout',
+         {headers}
+       ),
+       {clientId:'123.456'}
+     );
+
+     if(expected) {
+       assert.equal(result.ga4_owner,'server');
+     } else {
+       assert.deepEqual(result,{});
+     }
+   });
+ }
+
+ delete process.env.MYEM_US_ANALYTICS_DEFAULT;
+ process.env.VERCEL_ENV='preview';
+
  await test('analytics webhook disabled outside production',async()=>assert.equal((await POST(new Request('http://localhost/api',{method:'POST'}))).status,503));
  await test('local webhook excluded even with production-like environment',async()=>{process.env.VERCEL_ENV='production';assert.equal((await POST(new Request('http://localhost:3000/api',{method:'POST'}))).status,503)});
  await test('invalid Stripe signature rejected before database',async()=>{Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_ANALYTICS_WEBHOOK_SECRET:'whsec_mock',STRIPE_SECRET_KEY:'sk_test_mock',NEXT_PUBLIC_SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'mock'});assert.equal((await POST(new Request('https://www.myememorial.com/api',{method:'POST',headers:{'stripe-signature':'bad'},body:'{}'}))).status,400)});
@@ -73,7 +138,7 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
  await test('database failure sends nothing',async()=>{const db=new DB();db.fail=true;let count=0;await assert.rejects(deliver(db,session(),'evt_1',now,'mock',async()=>{count++;return ok()}));assert.equal(count,0)});
  await test('legacy purchase logged but not resent',async()=>{const db=new DB();assert.equal(await deliver(db,session({metadata:{checkoutType:'standard',plan:'plus'}}),'evt',now,'mock',()=>{throw Error('must not send')}),'skipped')});
  await test('old retries expire instead of reporting as new sales',async()=>{assert.equal(await deliver(new DB(),session(),'evt',now-49*3600,'mock',()=>{throw Error('must not send')}),'expired')});
- await test('browser handoff suppresses GA4 but preserves Google Ads',()=>{const map=new Map(),store={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),key:i=>[...map.keys()][i],get length(){return map.size}};const calls=[];global.window={location:{protocol:'https:',hostname:'www.myememorial.com'},localStorage:store,sessionStorage:store,dispatchEvent(){},dataLayer:[{0:'config',1:'G-SLX50BGDQK'}],gtag:(...a)=>{calls.push(a);a[2].event_callback()}};process.env.NODE_ENV='production';const h=require('../lib/purchase-tracking.ts');h.rememberVerifiedPurchase({paid:true,livemode:true,checkoutType:'standard',ga4Owner:'server',transactionId:'cs_live_handoff',conversionValue:69.95,conversionCurrency:'USD',plan:'plus'},'departed');h.flushPendingPurchases();assert.equal(calls.filter(a=>a[1]==='purchase').length,0);assert.equal(calls.filter(a=>a[1]==='conversion').length,1);delete global.window});
+ await test('browser handoff suppresses GA4 but preserves Google Ads',()=>{const map=new Map(),store={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),key:i=>[...map.keys()][i],get length(){return map.size}};const calls=[];global.window={__myemTrackingPreferences:{analytics:true,advertising:true},location:{protocol:'https:',hostname:'www.myememorial.com'},localStorage:store,sessionStorage:store,dispatchEvent(){},dataLayer:[{0:'config',1:'G-SLX50BGDQK'}],gtag:(...a)=>{calls.push(a);a[2].event_callback()}};process.env.NODE_ENV='production';const h=require('../lib/purchase-tracking.ts');h.rememberVerifiedPurchase({paid:true,livemode:true,checkoutType:'standard',ga4Owner:'server',transactionId:'cs_live_handoff',conversionValue:69.95,conversionCurrency:'USD',plan:'plus'},'departed');h.flushPendingPurchases();assert.equal(calls.filter(a=>a[1]==='purchase').length,0);assert.equal(calls.filter(a=>a[1]==='conversion').length,1);delete global.window});
  await test('browser upgrade tracking and duplicate prevention',()=>{
    const map=new Map();
    const calls=[];
@@ -84,8 +149,7 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
      key:i=>[...map.keys()][i],
      get length(){return map.size}
    };
-   global.window={
-     location:{protocol:'https:',hostname:'www.myememorial.com'},
+   global.window={__myemTrackingPreferences:{analytics:true,advertising:true},location:{protocol:'https:',hostname:'www.myememorial.com'},
      localStorage:store,
      sessionStorage:store,
      dispatchEvent(){},
@@ -132,5 +196,229 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
    assert.equal(calls.filter(a=>a[1]==='conversion').length,0);
    delete global.window;
  });
+
+ for (const [name, preferences, ga4, ads, later] of [
+   ['both allowed', {analytics:true,advertising:true}, true, true],
+   ['analytics only', {analytics:true,advertising:false}, true, false],
+   ['advertising only', {analytics:false,advertising:true}, false, true],
+   ['both declined', {analytics:false,advertising:false}, false, false],
+   ['preferences unavailable', undefined, false, false],
+   ['delayed analytics permission', undefined, false, false, {analytics:true,advertising:false}],
+   ['delayed advertising permission', undefined, false, false, {analytics:false,advertising:true}],
+   ['delayed denial prevents replay', undefined, false, false, {analytics:false,advertising:false}]
+ ]) {
+   await test('browser purchase permissions: '+name,()=>{
+     const map=new Map();
+     const calls=[];
+     const microsoft=[];
+     const meta=[];
+
+     const store={
+       getItem:k=>map.get(k)??null,
+       setItem:(k,v)=>map.set(k,v),
+       removeItem:k=>map.delete(k),
+       key:i=>[...map.keys()][i],
+       get length(){return map.size}
+     };
+
+     const fbq=(...args)=>meta.push(args);
+     fbq.callMethod=()=>{};
+
+     global.window={
+       __myemTrackingPreferences:preferences,
+       location:{
+         protocol:'https:',
+         hostname:'www.myememorial.com'
+       },
+       localStorage:store,
+       sessionStorage:store,
+       dispatchEvent(){},
+       dataLayer:[{0:'config',1:'G-SLX50BGDQK'}],
+       gtag:(...args)=>{
+         calls.push(args);
+         args[2].event_callback();
+       },
+       uetq:{push:(...args)=>microsoft.push(args)},
+       fbq
+     };
+
+     process.env.NODE_ENV='production';
+
+     const previousPixel=process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;
+     process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID='mock';
+
+     const path=require.resolve('../lib/purchase-tracking.ts');
+     delete require.cache[path];
+
+     try {
+       const h=require(path);
+
+       h.rememberVerifiedPurchase({
+         paid:true,
+         livemode:true,
+         checkoutType:'standard',
+         ga4Owner:'browser',
+         transactionId:'cs_live_privacy_test',
+         conversionValue:69.95,
+         conversionCurrency:'USD',
+         plan:'plus'
+       },'departed');
+
+       h.flushPendingPurchases();
+
+       assert.equal(
+         calls.filter(a=>a[1]==='purchase').length,
+         ga4?1:0
+       );
+
+       assert.equal(
+         calls.filter(a=>a[1]==='new_paid_memorial_purchase').length,
+         ga4?1:0
+       );
+
+       assert.equal(
+         calls.filter(a=>a[1]==='conversion').length,
+         ads?1:0
+       );
+
+       assert.equal(microsoft.length,ads?1:0);
+       assert.equal(meta.length,ads?1:0);
+
+       if (!preferences ||
+           (!preferences.analytics && !preferences.advertising)) {
+         assert.equal(map.size,0);
+       }
+
+       if (later) {
+         global.window.__myemTrackingPreferences=later;
+         h.flushPendingPurchases();
+
+         assert.equal(
+           calls.filter(a=>a[1]==='purchase').length,
+           later.analytics?1:0
+         );
+
+         assert.equal(
+           calls.filter(a=>a[1]==='new_paid_memorial_purchase').length,
+           later.analytics?1:0
+         );
+
+         assert.equal(
+           calls.filter(a=>a[1]==='conversion').length,
+           later.advertising?1:0
+         );
+
+         assert.equal(microsoft.length,later.advertising?1:0);
+         assert.equal(meta.length,later.advertising?1:0);
+
+         if (!later.analytics && !later.advertising) {
+           assert.equal(map.size,0);
+
+           global.window.__myemTrackingPreferences={
+             analytics:true,
+             advertising:true
+           };
+
+           h.flushPendingPurchases();
+
+           assert.equal(calls.length,0);
+           assert.equal(microsoft.length,0);
+           assert.equal(meta.length,0);
+           assert.equal(map.size,0);
+         }
+       }
+
+     } finally {
+       delete global.window;
+       delete require.cache[path];
+
+       if(previousPixel===undefined) {
+         delete process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;
+       } else {
+         process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID=previousPixel;
+       }
+     }
+   });
+ }
+
+
+ for (const [name, preferences] of [
+   ['stored purchase cleanup', {analytics:true,advertising:true}],
+   ['temporary purchase cleanup', undefined]
+ ]) {
+   await test(name,()=>{
+     const map=new Map([['unrelated-setting','preserve']]);
+     const calls=[];
+
+     const store={
+       getItem:k=>map.get(k)??null,
+       setItem:(k,v)=>map.set(k,v),
+       removeItem:k=>map.delete(k),
+       key:i=>[...map.keys()][i],
+       get length(){return map.size}
+     };
+
+     global.window={
+       __myemTrackingPreferences:preferences,
+       location:{
+         protocol:'https:',
+         hostname:'www.myememorial.com'
+       },
+       localStorage:store,
+       sessionStorage:store,
+       dispatchEvent(){},
+       dataLayer:[]
+     };
+
+     process.env.NODE_ENV='production';
+
+     const path=require.resolve('../lib/purchase-tracking.ts');
+     delete require.cache[path];
+
+     try {
+       const h=require(path);
+
+       h.rememberVerifiedPurchase({
+         paid:true,
+         livemode:true,
+         checkoutType:'standard',
+         ga4Owner:'browser',
+         transactionId:'cs_live_cleanup_test',
+         conversionValue:69.95,
+         conversionCurrency:'USD',
+         plan:'plus'
+       },'departed');
+
+       assert.equal(
+         map.has('myememorial:pending-purchase:cs_live_cleanup_test'),
+         Boolean(preferences)
+       );
+
+       h.clearPendingPurchaseTracking();
+
+       global.window.__myemTrackingPreferences={
+         analytics:true,
+         advertising:true
+       };
+
+       global.window.dataLayer=[
+         {0:'config',1:'G-SLX50BGDQK'}
+       ];
+
+       global.window.gtag=(...args)=>calls.push(args);
+
+       h.flushPendingPurchases();
+
+       assert.equal(calls.length,0);
+       assert.equal(map.size,1);
+       assert.equal(map.get('unrelated-setting'),'preserve');
+
+     } finally {
+       delete global.window;
+       delete require.cache[path];
+     }
+   });
+ }
+
  console.log(n+' tests passed. All analytics HTTP mocked; no live data sent.');
 })().catch(e=>{console.error(e);process.exitCode=1});

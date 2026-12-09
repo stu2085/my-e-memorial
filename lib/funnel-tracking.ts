@@ -9,6 +9,37 @@ export function funnelContext(path: string) {
     memorial_type: ["personal", "preplan"].includes(params.get("mode") || "") ? "living" : "departed",
   };
 }
+declare global {
+  interface Window {
+    __myemTrackingPreferences?: {
+      analytics: boolean;
+      advertising: boolean;
+    };
+  }
+}
+
+function permittedDestinations(
+  destinations: string | string[]
+): string | string[] | null {
+  const preferences = window.__myemTrackingPreferences;
+  if (!preferences) return null;
+
+  const allowed = (
+    Array.isArray(destinations)
+      ? destinations
+      : [destinations]
+  ).filter(destination =>
+    (destination === "G-SLX50BGDQK" &&
+      preferences.analytics) ||
+    (destination === "AW-18425931513" &&
+      preferences.advertising)
+  );
+
+  if (!allowed.length) return null;
+
+  return allowed.length === 1 ? allowed[0] : allowed;
+}
+
 function queueFunnelEvent(event: string, context: Record<string, unknown> = {}) {
   if (!isProductionTrackingAllowed()) return;
   const target = window as typeof window & { dataLayer?: unknown[] };
@@ -17,7 +48,18 @@ function queueFunnelEvent(event: string, context: Record<string, unknown> = {}) 
   // Match the Google tag command queue, which expects an Arguments object.
   // eslint-disable-next-line prefer-rest-params, @typescript-eslint/no-unused-vars
   const command = function (..._args: unknown[]) { target.dataLayer!.push(arguments); };
-  command("event", event, { ...context, transport_type: "beacon" });
+  const destinations = permittedDestinations(
+    (context.send_to as string | string[] | undefined)
+      || "G-SLX50BGDQK"
+  );
+
+  if (!destinations) return;
+
+  command("event", event, {
+    ...context,
+    send_to: destinations,
+    transport_type: "beacon"
+  });
 }
 
 export function trackFunnel(event: string, context: Record<string, string> = {}) {
@@ -36,6 +78,13 @@ export function trackFunnelBeforeNavigation(
     return;
   }
 
+  const allowed = permittedDestinations(destinations);
+
+  if (!allowed) {
+    navigate();
+    return;
+  }
+
   let completed = false;
   const finish = () => {
     if (completed) return;
@@ -49,7 +98,7 @@ export function trackFunnelBeforeNavigation(
   try {
     queueFunnelEvent(event, {
       ...context,
-      send_to: destinations,
+      send_to: allowed,
       event_callback: finish,
       event_timeout: timeoutMs,
     });
@@ -58,13 +107,18 @@ export function trackFunnelBeforeNavigation(
   }
 }
 
-export function trackPaidCheckoutStart(context: Record<string, string>) {
+export function trackPaidCheckoutStart(
+  context: Record<string, string>,
+  ga4CheckoutOwner: unknown = "browser"
+) {
   return new Promise<void>((resolve) => {
     trackFunnelBeforeNavigation(
       "begin_checkout",
       context,
       resolve,
-      ["G-SLX50BGDQK", "AW-18425931513"],
+      ga4CheckoutOwner === "server"
+        ? "AW-18425931513"
+        : ["G-SLX50BGDQK", "AW-18425931513"],
       1000
     );
   });

@@ -58,6 +58,11 @@ async function setup(browser, mode = "callback", local = false) {
       sessionStorage.setItem("ga4-test", JSON.stringify(events));
     };
 
+    window.__myemTrackingPreferences = {
+      analytics: true,
+      advertising: true
+    };
+
     window.dataLayer = [];
     window.dataLayer.push = function (...items) {
       if (mode === "throw") throw new Error("Mock blocked analytics");

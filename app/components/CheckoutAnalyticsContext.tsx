@@ -26,8 +26,15 @@ export default function CheckoutAnalyticsContext() {
         const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, window.location.href);
         const checkout = url.pathname === '/api/checkout' || url.pathname === '/api/gift-checkout' || url.pathname === '/api/premium-video-pack' || /^\/api\/celebration-presentations\/[^/]+\/checkout$/.test(url.pathname);
         if (url.origin === window.location.origin && checkout && init?.method?.toUpperCase() === 'POST') {
-          const context = await readContext();
-          if (context && (init.body == null || typeof init.body === 'string')) {
+          const context =
+            window.__myemTrackingPreferences?.analytics
+              ? await readContext()
+              : null;
+          if (
+            context &&
+            window.__myemTrackingPreferences?.analytics &&
+            (init.body == null || typeof init.body === 'string')
+          ) {
             const body = init.body ? JSON.parse(init.body as string) : {};
             if (body && typeof body === 'object' && !Array.isArray(body)) {
               const headers = new Headers(init.headers); headers.set('Content-Type', 'application/json');

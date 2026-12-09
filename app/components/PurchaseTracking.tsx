@@ -9,6 +9,14 @@ export default function PurchaseTracking() {
     const flush = () => flushPendingPurchases();
     const scriptLoaded = () => { queueMicrotask(flush); };
     flush();
+
+    const preferences = window.__myemTrackingPreferences;
+
+    if (!preferences ||
+        (!preferences.analytics && !preferences.advertising)) {
+      return;
+    }
+
     const interval = window.setInterval(flush, 500);
     const timeout = window.setTimeout(() => window.clearInterval(interval), 120000);
     window.addEventListener(PURCHASE_READY_EVENT, flush);

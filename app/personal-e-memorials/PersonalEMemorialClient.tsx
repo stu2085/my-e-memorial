@@ -159,7 +159,7 @@ function PersonalEMemorialPageContent({
       await trackPaidCheckoutStart({
         plan,
         memorial_type: "living",
-      });
+      }, result.ga4CheckoutOwner);
 
       if (
         typeof window !== "undefined" &&

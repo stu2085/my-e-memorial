@@ -1553,7 +1553,7 @@ useEffect(() => {
             await trackPaidCheckoutStart({
               plan,
               memorial_type: entryMode === "personal" ? "living" : "departed",
-            });
+            }, result.ga4CheckoutOwner);
             return result.url;
           })(),
         };

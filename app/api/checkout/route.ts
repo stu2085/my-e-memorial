@@ -1,5 +1,12 @@
 import { checkoutGa4Metadata } from "../../../lib/ga4-server-config";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { requestTrackingPreferences } from "../../../lib/privacy-preferences";
+import { parseGa4Context } from "../../../lib/ga4-purchase";
+import {
+  canReportServerCheckout,
+  buildGa4Checkout,
+  deliverGa4Checkout,
+} from "../../../lib/ga4-checkout";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 
@@ -413,7 +420,53 @@ cancel_url:
   safeCancelUrl,
     });
 
-    return NextResponse.json({ url: session.url });
+    let ga4CheckoutOwner: "browser" | "server" = "browser";
+
+    try {
+      const secret = process.env.GA4_API_SECRET;
+      const preferences = requestTrackingPreferences(req);
+      const context = parseGa4Context(body.ga4Context);
+
+      const analyticsSession = {
+        ...session,
+        metadata: {
+          ...session.metadata,
+          ga4_client_id: context?.clientId || "",
+          ga4_session_id: context?.sessionId || ""
+        }
+      };
+
+      if (
+        session.url &&
+        secret &&
+        canReportServerCheckout(
+          req,
+          preferences.analytics
+        ) &&
+        buildGa4Checkout(analyticsSession)
+      ) {
+        after(async () => {
+          try {
+            await deliverGa4Checkout(
+              supabaseAdmin,
+              analyticsSession,
+              secret
+            );
+          } catch {
+            console.error("GA4 checkout delivery failed.");
+          }
+        });
+
+        ga4CheckoutOwner = "server";
+      }
+    } catch {
+      console.error("GA4 checkout scheduling failed.");
+    }
+
+    return NextResponse.json({
+      url: session.url,
+      ga4CheckoutOwner
+    });
   } catch (err) {
     console.error("Stripe checkout error:", err);
     return NextResponse.json(
