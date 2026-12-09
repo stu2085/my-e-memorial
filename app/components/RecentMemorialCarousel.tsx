@@ -62,7 +62,9 @@ export default function RecentMemorialCarousel({
       aria-label="Recently Published MyEMemorials"
       aria-roledescription="carousel"
       className="rounded-3xl border border-[#d6ded3] bg-white/95 px-4 py-4 text-center shadow-sm"
-      onFocusCapture={() => setFocused(true)}
+      onFocusCapture={(event) => {
+        setFocused(event.target.matches(":focus-visible"));
+      }}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           setFocused(false);
@@ -187,7 +189,10 @@ export default function RecentMemorialCarousel({
             <button
               type="button"
               className={controlStyle}
-              onClick={() => setPaused((current) => !current)}
+              onClick={() => {
+                if (paused) setFocused(false);
+                setPaused(!paused);
+              }}
             >
               {paused ? "Play" : "Pause"}
             </button>
