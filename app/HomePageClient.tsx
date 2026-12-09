@@ -67,6 +67,8 @@ useEffect(() => {
           </div>
           <Link
             href="/memorial/daniel-james-whitmore"
+            data-ga4-event="sample_memorial_clicked"
+            data-ga4-entry-page="home"
             onClick={() => trackFunnel("sample_memorial_clicked", { entry_page: "home" })}
             className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full border-2 border-[#163a31] bg-[#f5cf77] px-6 py-3 text-lg font-extrabold leading-snug text-[#163a31] shadow-md transition hover:bg-[#ffde95] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#163a31] sm:w-auto"
           >

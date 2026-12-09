@@ -62,8 +62,6 @@ export default function RecentMemorialCarousel({
       aria-label="Recently Published MyEMemorials"
       aria-roledescription="carousel"
       className="rounded-3xl border border-[#d6ded3] bg-white/95 px-4 py-4 text-center shadow-sm"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -95,10 +93,20 @@ export default function RecentMemorialCarousel({
                   width={160}
                   height={160}
                   loading="lazy"
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHovered(true);
+                  }}
+                  onPointerLeave={() => setHovered(false)}
                   className="h-28 w-28 shrink-0 rounded-xl object-contain sm:h-40 sm:w-40"
                 />
 
-                <div className="min-w-0 text-left">
+                <div
+                  className="min-w-0 text-left"
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHovered(true);
+                  }}
+                  onPointerLeave={() => setHovered(false)}
+                >
                   <h3 className="break-words text-xl font-extrabold text-stone-900 md:text-2xl">
                     {memorial.display_name}
                   </h3>
@@ -113,6 +121,9 @@ export default function RecentMemorialCarousel({
 
                   <Link
                     href={`/memorial/${encodeURIComponent(memorial.slug)}`}
+                    data-ga4-event="homepage_memorial_clicked"
+                    data-ga4-entry-page="home"
+                    data-ga4-carousel-position={String(position + 1)}
                     onClick={() => trackFunnel("homepage_memorial_clicked", {
                       entry_page: "home",
                       carousel_position: String(position + 1)
@@ -185,6 +196,8 @@ export default function RecentMemorialCarousel({
 
         <Link
           href="/search"
+          data-ga4-event="homepage_browse_memorials_clicked"
+          data-ga4-entry-page="home"
           onClick={() => trackFunnel("homepage_browse_memorials_clicked", {
             entry_page: "home"
           })}
