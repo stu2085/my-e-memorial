@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         </h1>
 
         <p className="mt-2 text-base text-stone-500">
-          Last updated: August 12, 2026
+          Last updated: December 9, 2026
         </p>
 
         <div className="mt-6 space-y-6 text-base leading-relaxed text-stone-700">
@@ -315,17 +315,47 @@ export default function PrivacyPage() {
             </p>
 
             <p className="mt-2">
-              We use analytics tools such as Google Analytics and may use Meta
-              advertising technologies such as the Meta Pixel. These services
-              may receive information about your browser, device, IP address,
-              pages visited, actions taken on the site, and advertising or
-              referral information.
+              We use analytics and advertising measurement services such as
+              Google Analytics, Google Ads, Microsoft Clarity, Microsoft
+              Advertising, and Meta Pixel. These services may receive
+              information about your browser, device, IP address, pages
+              visited, website interactions, and referral information.
+            </p>
+
+            <p className="mt-2">
+              We may also report checkout and purchase events directly from
+              our servers to Google Analytics. These events may include
+              analytics identifiers, plan information, transaction values,
+              and currency. Payment card details and memorial contents are
+              not included in these server-side analytics events.
             </p>
 
             <p className="mt-2">
               Advertising and analytics providers may use cookies or similar
               technologies according to their own privacy policies and
               settings.
+            </p>
+
+            <p className="mt-2">
+              You can manage optional website analytics and advertising
+              measurement through our{" "}
+              <a
+                href="/privacy-preferences"
+                className="text-blue-900 underline"
+              >
+                Privacy Preferences
+              </a>
+              {" "}page, also available in the website footer.
+              Your preferences are saved in your browser and may be
+              changed at any time. Declining optional tracking does not
+              prevent you from creating a memorial, accessing your
+              account, or completing a purchase.
+            </p>
+
+            <p className="mt-2">
+              Changing your preferences does not retract information
+              previously transmitted to analytics or advertising
+              providers.
             </p>
           </section>
 

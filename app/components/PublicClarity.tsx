@@ -118,6 +118,11 @@ export default function PublicClarity() {
       queue.q = [];
       window.clarity = queue;
     }
+    window.clarity?.("consentv2", {
+      ad_Storage: "denied",
+      analytics_Storage: "granted"
+    });
+
     window.__myemClarityStarted = true;
     const script = document.createElement("script");
     script.id = "myem-public-clarity";

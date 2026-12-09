@@ -75,7 +75,11 @@ export function buildGa4Purchase(session: PaidCheckout, paidAtSeconds: number) {
     transactionId: session.id,
     owner: m.ga4_owner === 'server' ? 'server' : 'browser',
     context,
-    payload: context ? { client_id: context.clientId, timestamp_micros: paidAtSeconds * 1000000, events: [
+    payload: context ? { client_id: context.clientId,
+      consent: {
+        ad_user_data: "DENIED",
+        ad_personalization: "DENIED"
+      } as const, timestamp_micros: paidAtSeconds * 1000000, events: [
       { name: 'purchase', params },
       ...(purchaseCategory === 'new_paid_memorial' ? [{
         name: 'new_paid_memorial_purchase',

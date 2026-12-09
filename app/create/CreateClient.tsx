@@ -1536,11 +1536,6 @@ useEffect(() => {
         entryCheckoutRequestRef.current = {
           key: requestKey,
           promise: (async () => {
-            const checkoutTracking = trackPaidCheckoutStart({
-              plan,
-              memorial_type: entryMode === "personal" ? "living" : "departed",
-            });
-
             const response = await fetch("/api/checkout", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -1555,7 +1550,10 @@ useEffect(() => {
             if (!response.ok || typeof result.url !== "string" || !result.url) {
               throw new Error(result.error || "Checkout could not be started. Please try again.");
             }
-            await checkoutTracking;
+            await trackPaidCheckoutStart({
+              plan,
+              memorial_type: entryMode === "personal" ? "living" : "departed",
+            }, result.ga4CheckoutOwner);
             return result.url;
           })(),
         };

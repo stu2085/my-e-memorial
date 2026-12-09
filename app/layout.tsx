@@ -1,6 +1,8 @@
+import PrivacyNotice from "./components/PrivacyNotice";
 import { Suspense } from "react";
 import ProductionTracking from "./components/ProductionTracking";
 import Link from "next/link";
+import Script from "next/script";
 import NavBar from "./components/NavBar";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -108,6 +110,19 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
+
+        <Script id="myem-google-consent" strategy="beforeInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){window.dataLayer.push(arguments);}
+            gtag('consent', 'default', {
+              analytics_storage: 'denied',
+              ad_storage: 'denied',
+              ad_user_data: 'denied',
+              ad_personalization: 'denied'
+            });
+          `}
+        </Script>
 
         <ProductionTracking />
         <script
@@ -222,6 +237,12 @@ export default function RootLayout({
               Privacy Policy
             </Link>
             <Link
+              href="/privacy-preferences"
+              className="whitespace-nowrap hover:text-stone-800"
+            >
+              Privacy Preferences
+            </Link>
+            <Link
               href="/terms"
               className="whitespace-nowrap hover:text-stone-800"
             >
@@ -273,6 +294,7 @@ export default function RootLayout({
           </p>
         </footer>
 
+        <PrivacyNotice />
       </body>
     </html>
   );

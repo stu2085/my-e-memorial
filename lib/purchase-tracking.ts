@@ -20,6 +20,11 @@ type TrackingWindow = Window & {
   fbq?: ((...args: unknown[]) => void) & { callMethod?: unknown };
 };
 const pending = new Map<string, Purchase>();
+
+const awaitingPreferences = new Map<string, {
+  purchase: Purchase;
+  serverOwned: boolean;
+}>();
 const queued = new Set<string>();
 const completed = new Set<string>();
 let googleConfigured = false;
@@ -82,6 +87,34 @@ export function rememberVerifiedPurchase(result: Record<string, unknown>, memori
     memorialType, createdAt: Date.now(),
   };
   if (!validPurchase(purchase)) return;
+
+  const serverOwned = result.ga4Owner === "server";
+  const preferences = window.__myemTrackingPreferences;
+
+  if (!preferences) {
+    awaitingPreferences.set(purchase.transactionId, {
+      purchase,
+      serverOwned
+    });
+    return;
+  }
+
+  if (persistPermittedPurchase(purchase, serverOwned)) {
+    window.dispatchEvent(new Event(PURCHASE_READY_EVENT));
+  }
+}
+
+function persistPermittedPurchase(
+  purchase: Purchase,
+  serverOwned: boolean
+): boolean {
+  const preferences = window.__myemTrackingPreferences;
+
+  if (!preferences ||
+      (!preferences.analytics && !preferences.advertising) ||
+      (purchase.ga4Only && !preferences.analytics) ||
+      !validPurchase(purchase)) return false;
+
   const key = PENDING_PREFIX + purchase.transactionId;
   const existing = read(key);
   let previouslyEligible = pending.get(purchase.transactionId)?.newPaidMemorial === true;
@@ -92,13 +125,21 @@ export function rememberVerifiedPurchase(result: Record<string, unknown>, memori
       } } catch { /* Replace invalid pending data. */ }
   }
   if (done(purchase, "ga4") && !previouslyEligible) purchase.newPaidMemorial = false;
-  if (result.ga4Owner === "server") mark(purchase, "ga4");
+  if (serverOwned) mark(purchase, "ga4");
   pending.set(purchase.transactionId, purchase);
   write(key, JSON.stringify(purchase));
-  window.dispatchEvent(new Event(PURCHASE_READY_EVENT));
+  return true;
 }
 function googleEvent(purchase: Purchase, channel: 'ga4' | 'ga4-new-paid' | 'google-ads', event: string, params: Record<string, unknown>) {
   if (!isProductionTrackingAllowed()) return;
+  const preferences = window.__myemTrackingPreferences;
+
+  if (!preferences) return;
+
+  if (channel === "google-ads"
+    ? !preferences.advertising
+    : !preferences.analytics) return;
+
   const key = channelKey(purchase, channel);
   if (done(purchase, channel) || queued.has(key)) return;
   const target = window as TrackingWindow;
@@ -122,8 +163,42 @@ function googleEvent(purchase: Purchase, channel: 'ga4' | 'ga4-new-paid' | 'goog
     }
   } catch { queued.delete(key); }
 }
+export function clearPendingPurchaseTracking() {
+  pending.clear();
+  awaitingPreferences.clear();
+
+  for (const storage of stores()) {
+    try {
+      for (let i = storage.length - 1; i >= 0; i--) {
+        const key = storage.key(i);
+
+        if (key?.startsWith(PENDING_PREFIX)) {
+          storage.removeItem(key);
+        }
+      }
+    } catch {
+      // Optional browser storage may be unavailable.
+    }
+  }
+}
+
 export function flushPendingPurchases() {
   if (!isProductionTrackingAllowed()) return;
+
+  const preferences = window.__myemTrackingPreferences;
+
+  if (!preferences) return;
+
+  for (const [id, entry] of awaitingPreferences) {
+    awaitingPreferences.delete(id);
+    persistPermittedPurchase(
+      entry.purchase,
+      entry.serverOwned
+    );
+  }
+
+  if (!preferences.analytics &&
+      !preferences.advertising) return;
   for (const storage of stores()) {
     try {
       for (let i = storage.length - 1; i >= 0; i--) {
@@ -142,6 +217,7 @@ export function flushPendingPurchases() {
     if (Date.now() - purchase.createdAt >= MAX_AGE) { pending.delete(purchase.transactionId); remove(PENDING_PREFIX + purchase.transactionId); continue; }
     const context = { plan: purchase.plan, memorial_type: purchase.memorialType };
     googleEvent(purchase, 'ga4', 'purchase', {
+      send_to: 'G-SLX50BGDQK',
       ...context, transaction_id: purchase.transactionId, value: purchase.value, currency: purchase.currency,
       purchase_category: purchase.ga4Only ? purchase.purchaseCategory : purchase.plan === "celebration_presentation"
         ? "standalone_presentation" : "new_paid_memorial",
@@ -168,14 +244,14 @@ export function flushPendingPurchases() {
       value: purchase.value, currency: purchase.currency,
     });
     // An Array is only the pre-load queue. Wait for the UET runtime before marking it processed.
-    if (!done(purchase, 'microsoft') && target.uetq && !Array.isArray(target.uetq) && typeof target.uetq.push === 'function') {
+    if (preferences.advertising && !done(purchase, 'microsoft') && target.uetq && !Array.isArray(target.uetq) && typeof target.uetq.push === 'function') {
       try {
         target.uetq.push('event', 'purchase', { revenue_value: purchase.value, currency: purchase.currency });
         mark(purchase, 'microsoft');
       } catch { /* Retain pending data for the next attempt. */ }
     }
     const needsMeta = Boolean(process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID);
-    if (needsMeta && !done(purchase, 'meta') && typeof target.fbq === 'function' && typeof target.fbq.callMethod === 'function') {
+    if (preferences.advertising && needsMeta && !done(purchase, 'meta') && typeof target.fbq === 'function' && typeof target.fbq.callMethod === 'function') {
       try {
         target.fbq('track', 'Purchase', { value: purchase.value, currency: purchase.currency, content_name: purchase.plan }, { eventID: `memorial_${purchase.transactionId}` });
         mark(purchase, 'meta');
