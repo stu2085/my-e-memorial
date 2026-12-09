@@ -27,7 +27,9 @@ export function trackFunnel(event: string, context: Record<string, string> = {})
 export function trackFunnelBeforeNavigation(
   event: string,
   context: Record<string, string>,
-  navigate: () => void
+  navigate: () => void,
+  destinations: string | string[] = "G-SLX50BGDQK",
+  timeoutMs = 400
 ) {
   if (!isProductionTrackingAllowed()) {
     navigate();
@@ -42,16 +44,28 @@ export function trackFunnelBeforeNavigation(
     navigate();
   };
 
-  const timeout = window.setTimeout(finish, 400);
+  const timeout = window.setTimeout(finish, timeoutMs);
 
   try {
     queueFunnelEvent(event, {
       ...context,
-      send_to: "G-SLX50BGDQK",
+      send_to: destinations,
       event_callback: finish,
-      event_timeout: 400,
+      event_timeout: timeoutMs,
     });
   } catch {
     finish();
   }
+}
+
+export function trackPaidCheckoutStart(context: Record<string, string>) {
+  return new Promise<void>((resolve) => {
+    trackFunnelBeforeNavigation(
+      "begin_checkout",
+      context,
+      resolve,
+      ["G-SLX50BGDQK", "AW-18425931513"],
+      1000
+    );
+  });
 }

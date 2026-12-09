@@ -2,7 +2,7 @@
 
 import { getVisitorZip } from "../../lib/visitor-zip";
 
-import { trackFunnel } from "../../lib/funnel-tracking";
+import { trackFunnel, trackPaidCheckoutStart } from "../../lib/funnel-tracking";
 
 import Link from "next/link";
 import PlanArtwork from "../components/PlanArtwork";
@@ -131,7 +131,6 @@ function PersonalEMemorialPageContent({
 
     try {
       trackFunnel("plan_selected", { plan, memorial_type: "living" });
-      trackFunnel("begin_checkout", { plan, memorial_type: "living" });
 
       const response = await fetch("/api/checkout", {
         method: "POST",
@@ -156,6 +155,11 @@ function PersonalEMemorialPageContent({
         );
         return;
       }
+
+      await trackPaidCheckoutStart({
+        plan,
+        memorial_type: "living",
+      });
 
       if (
         typeof window !== "undefined" &&
