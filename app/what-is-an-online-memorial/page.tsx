@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     absolute: "What Is an Online Memorial? | MyEMemorial",
   },
   description:
-    "Learn what an online memorial is, what it can include, how families use memorial websites, and how an online memorial differs from an obituary or social media tribute.",
+    "Learn what an online memorial is, what families can include, and how memorial websites differ from obituaries and social media tributes.",
   keywords: [
     "what is an online memorial",
     "online memorial",
