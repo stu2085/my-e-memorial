@@ -132,6 +132,11 @@ function PersonalEMemorialPageContent({
     try {
       trackFunnel("plan_selected", { plan, memorial_type: "living" });
 
+      const checkoutTracking = trackPaidCheckoutStart({
+        plan,
+        memorial_type: "living",
+      });
+
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: {
@@ -156,10 +161,7 @@ function PersonalEMemorialPageContent({
         return;
       }
 
-      await trackPaidCheckoutStart({
-        plan,
-        memorial_type: "living",
-      });
+      await checkoutTracking;
 
       if (
         typeof window !== "undefined" &&
