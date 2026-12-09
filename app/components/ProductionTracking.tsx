@@ -113,6 +113,7 @@ export default function ProductionTracking() {
     }
 
     window.addEventListener("storage", onStorage);
+    window.addEventListener("myem:privacy-changed", suspendTracking);
     window.addEventListener("focus", checkPreferences);
     document.addEventListener(
       "visibilitychange",
@@ -193,6 +194,7 @@ export default function ProductionTracking() {
       controller.abort();
       window.clearInterval(preferenceTimer);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("myem:privacy-changed", suspendTracking);
       window.removeEventListener("focus", checkPreferences);
       document.removeEventListener(
         "visibilitychange",

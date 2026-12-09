@@ -3,47 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-type Preference = "granted" | "denied" | "unset";
-
-function readPreference(name: string): Preference {
-  const matches = document.cookie
-    .split(";")
-    .map(value => value.trim())
-    .filter(value => value.startsWith(name + "="));
-
-  if (matches.length !== 1) return "unset";
-  if (matches[0] === name + "=granted") return "granted";
-  if (matches[0] === name + "=denied") return "denied";
-  return "unset";
-}
-
-function savePreference(
-  name: string,
-  value: "granted" | "denied"
-) {
-  document.cookie =
-    name + "=" + value +
-    "; Path=/; Max-Age=15552000; SameSite=Lax" +
-    (location.protocol === "https:" ? "; Secure" : "");
-}
-
-function clearPendingTrackingRecords() {
-  for (const name of ["localStorage", "sessionStorage"] as const) {
-    try {
-      const storage = window[name];
-
-      for (let i = storage.length - 1; i >= 0; i--) {
-        const key = storage.key(i);
-
-        if (key?.startsWith("myememorial:pending-purchase:")) {
-          storage.removeItem(key);
-        }
-      }
-    } catch {
-      // Browser storage may be unavailable.
-    }
-  }
-}
+import {
+  readPreference,
+  savePrivacyChoices,
+  type Preference,
+  type PreferenceName
+} from "../../lib/browser-privacy-preferences";
 
 export default function PrivacyPreferencesPage() {
   const [analytics, setAnalytics] =
@@ -60,52 +25,29 @@ export default function PrivacyPreferencesPage() {
   }, []);
 
   function update(
-    name: string,
+    name: PreferenceName,
     value: "granted" | "denied"
   ) {
-    savePreference(name, value);
-
-    if (readPreference(name) !== value) {
+    if (!savePrivacyChoices({ [name]: value })) {
+      setAnalytics(readPreference("myem_analytics"));
+      setAdvertising(readPreference("myem_advertising"));
       setMessage("Your preference could not be saved.");
       return;
     }
 
-    if (name === "myem_analytics") {
-      setAnalytics(value);
-    } else {
-      setAdvertising(value);
-    }
-
-    clearPendingTrackingRecords();
-
-    window.__myemTrackingPreferences = {
-      analytics: false,
-      advertising: false
-    };
-
-    try {
-      localStorage.setItem(
-        "myememorial:privacy-changed",
-        String(Date.now())
-      );
-    } catch {
-      // Browser storage may be unavailable.
-    }
-
-    setMessage("Your preference has been saved.");
     window.location.reload();
   }
 
   const groups = [
     {
-      name: "myem_analytics",
+      name: "myem_analytics" as const,
       title: "Website Analytics",
       description:
-        "Helps us understand how visitors use MyEMemorial and improve the website. Includes Google Analytics and Microsoft Clarity.",
+        "Helps us understand how visitors use MyEMemorial and improve the website. Includes Google Analytics and Microsoft Clarity, including session recordings of website interactions.",
       value: analytics
     },
     {
-      name: "myem_advertising",
+      name: "myem_advertising" as const,
       title: "Advertising Measurement",
       description:
         "Helps us evaluate advertising campaigns. Includes Google Ads, Microsoft Ads and Meta Pixel.",
@@ -177,7 +119,7 @@ export default function PrivacyPreferencesPage() {
         <p className="mt-4 text-sm text-stone-600">
           Preferences are saved in this browser. This page
           will reload after you change a preference.
-          You may return at any time to change your choices.
+          You may return at any time to change your choices. Browser privacy signals override these preferences.
         </p>
 
         <Link

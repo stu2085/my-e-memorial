@@ -1,3 +1,4 @@
+import PrivacyNotice from "./components/PrivacyNotice";
 import { Suspense } from "react";
 import ProductionTracking from "./components/ProductionTracking";
 import Link from "next/link";
@@ -293,6 +294,7 @@ export default function RootLayout({
           </p>
         </footer>
 
+        <PrivacyNotice />
       </body>
     </html>
   );
