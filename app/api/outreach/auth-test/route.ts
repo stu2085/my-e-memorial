@@ -5,7 +5,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET?.trim();
+  const secret = process.env.OUTREACH_AUTH_TEST_SECRET?.trim();
 
   if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -51,3 +51,4 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
