@@ -1,0 +1,51 @@
+import { setTimeout as wait } from 'node:timers/promises';
+import { validateWebsiteUrl } from './network-security';
+import { checkCrawlPermission } from './crawl-permission';
+import { downloadWebsite } from './download';
+import { extractWebsiteContent } from './html';
+
+export async function researchWebsite(pageUrl: string) {
+  const url = validateWebsiteUrl(pageUrl);
+
+  const permission = await checkCrawlPermission(url.href);
+
+  if (!permission.allowed) {
+    return {
+      status: 'skipped' as const,
+      reason: permission.reason,
+    };
+  }
+
+  if (!Number.isFinite(permission.crawlDelaySeconds) ||
+      permission.crawlDelaySeconds > 60) {
+    return {
+      status: 'skipped' as const,
+      reason: 'crawl_delay_requires_review',
+    };
+  }
+
+  const delay = Math.max(
+    3,
+    permission.crawlDelaySeconds
+  );
+
+  await wait(delay * 1000);
+
+  const page = await downloadWebsite(url.href);
+
+  const content = extractWebsiteContent(
+    page.html,
+    page.url
+  );
+
+  return {
+    status: 'researched' as const,
+    url: page.url,
+    bytes: page.bytes,
+    crawlDelaySeconds: delay,
+    title: content.title,
+    text: content.text,
+    links: content.links,
+    mailtoLinks: content.mailtoLinks,
+  };
+}

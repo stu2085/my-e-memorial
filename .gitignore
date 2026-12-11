@@ -45,3 +45,8 @@ next-env.d.ts
 
 /playwright-report/
 /test-results/
+
+# Outreach temporary development files
+.outreach-test-*/
+__pycache__/
+*.pyc
