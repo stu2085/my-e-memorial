@@ -1,4 +1,4 @@
-﻿import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DiscoveryBatch } from './types';
 
 export interface DiscoveryStorageResult {
@@ -27,6 +27,10 @@ export async function saveDiscoveryBatch(
     zip: org.zip,
     phone: org.phone,
     country: org.country,
+    website_url: org.websiteUrl ?? null,
+    source_category: org.sourceCategory ?? null,
+    source_release: org.sourceRelease ?? null,
+    source_provenance: org.sourceProvenance ?? null,
   }));
 
   const { data, error } = await db.rpc(

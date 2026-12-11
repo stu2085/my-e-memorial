@@ -1,8 +1,9 @@
-﻿import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DiscoveredOrganization } from './types';
 import type { OfficialWebsiteEvidence } from './ownership';
 import { validateWebsiteUrl } from './network-security';
 import { researchWebsite } from './website';
+import type { ResearchPermissionCheck } from './website';
 import { assessOutreachCandidate } from './qualification';
 
 export async function researchOutreachCandidate(
@@ -10,6 +11,7 @@ export async function researchOutreachCandidate(
   organization: DiscoveredOrganization,
   websiteUrl: string,
   permittedPageUrls: string[],
+  revalidatePermission: ResearchPermissionCheck,
   evidence?: OfficialWebsiteEvidence
 ) {
   const website = validateWebsiteUrl(websiteUrl);
@@ -24,19 +26,19 @@ export async function researchOutreachCandidate(
     return {
       status: 'needs_review' as const,
       reason: 'website_permission_unconfirmed',
-      sendingAuthorized: false
+      requiresApproval: true as const,
+      sendingAuthorized: false as const
     };
   }
 
-  const homepage = await researchWebsite(
-    website.href
-  );
+  const homepage = await researchWebsite(website.href, revalidatePermission);
 
   if (homepage.status !== 'researched') {
     return {
       status: 'needs_review' as const,
       reason: homepage.reason,
-      sendingAuthorized: false
+      requiresApproval: true as const,
+      sendingAuthorized: false as const
     };
   }
 
@@ -54,9 +56,7 @@ export async function researchOutreachCandidate(
         opportunity.resourcePageUrl
       )) continue;
 
-      const page = await researchWebsite(
-        opportunity.resourcePageUrl
-      );
+      const page = await researchWebsite(opportunity.resourcePageUrl, revalidatePermission);
 
       if (page.status === 'researched') {
         additionalPages.push(page);

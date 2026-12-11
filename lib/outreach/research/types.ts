@@ -1,4 +1,4 @@
-﻿export type OrganizationType =
+export type OrganizationType =
   | 'funeral_home'
   | 'hospice'
   | 'grief_support'
@@ -18,6 +18,10 @@ export interface DiscoveredOrganization {
   country: string;
   discoverySourceUrl: string;
   discoveryMethod: string;
+  websiteUrl?: string | null;
+  sourceCategory?: string | null;
+  sourceRelease?: string | null;
+  sourceProvenance?: unknown;
 }
 
 export interface DiscoveryBatch {

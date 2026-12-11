@@ -1,13 +1,16 @@
-﻿import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { assessOutreachCandidate } from './qualification';
+import type { researchOutreachCandidate } from './workflow';
 
 type QualificationResult =
-  ReturnType<typeof assessOutreachCandidate>;
+  ReturnType<typeof assessOutreachCandidate> |
+  Awaited<ReturnType<typeof researchOutreachCandidate>>;
 
 export async function saveQualificationResult(
   db: SupabaseClient,
   candidateId: string,
-  result: QualificationResult
+  result: QualificationResult,
+  expectedCandidate?: Record<string, string | null>
 ) {
   if (
     result.requiresApproval !== true ||
@@ -16,7 +19,7 @@ export async function saveQualificationResult(
     throw new Error('Unsafe qualification result');
   }
 
-  const { data, error } = await db
+  let query = db
     .from('outreach_research_candidates')
     .update({
       qualification_result: result,
@@ -25,7 +28,17 @@ export async function saveQualificationResult(
       status: 'needs_review'
     })
     .eq('id', candidateId)
-    .eq('status', 'pending')
+    .eq('status', 'pending');
+
+  if (expectedCandidate) {
+    for (const [column, value] of Object.entries(expectedCandidate)) {
+      query = value === null
+        ? query.is(column, null)
+        : query.eq(column, value);
+    }
+  }
+
+  const { data, error } = await query
     .select('id, status, qualification_assessed_at')
     .single();
 

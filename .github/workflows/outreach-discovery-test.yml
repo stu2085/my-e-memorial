@@ -1,0 +1,68 @@
+﻿name: Outreach Discovery Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/automated-outreach
+    paths:
+      - '.github/workflows/outreach-discovery-test.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: outreach-discovery-test
+  cancel-in-progress: false
+
+jobs:
+  discovery-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install DuckDB
+        run: |
+          python -m pip install duckdb==2.0.1
+          python -c "import duckdb; duckdb.connect().execute('INSTALL httpfs')"
+
+      - name: Test Overture discovery
+        run: |
+          python scripts/outreach/overture_discovery.py \
+            PA funeral_home \
+            --bounds -80.6 39.7 -74.6 42.6 \
+            --limit 25 \
+            --offset 25 \
+            --json > /tmp/discovery.json
+
+      - name: Validate discovery results
+        run: |
+          python - <<'PY'
+          import json
+
+          with open('/tmp/discovery.json') as f:
+              records = json.load(f)
+
+          assert isinstance(records, list)
+          assert len(records) == 25
+          assert len({r['sourceId'] for r in records}) == 25
+          assert all(r['state'] == 'PA' for r in records)
+          assert all(r['organizationType'] == 'funeral_home' for r in records)
+
+          print('Records received:', len(records))
+          print('Unique source IDs:', len({r['sourceId'] for r in records}))
+          print('With websites:', sum(bool(r.get('websiteUrl')) for r in records))
+          print('With phones:', sum(bool(r.get('phone')) for r in records))
+          print('With provenance:', sum(bool(r.get('provenance')) for r in records))
+          print('GitHub Actions discovery test: PASS')
+          PY

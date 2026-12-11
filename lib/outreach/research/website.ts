@@ -1,18 +1,31 @@
-import { setTimeout as wait } from 'node:timers/promises';
+﻿import { setTimeout as wait } from 'node:timers/promises';
 import { validateWebsiteUrl } from './network-security';
 import { checkCrawlPermission } from './crawl-permission';
 import { downloadWebsite } from './download';
 import { extractWebsiteContent } from './html';
 
-export async function researchWebsite(pageUrl: string) {
+export type ResearchPermissionCheck =
+  (pageUrl: string) => Promise<boolean>;
+
+export async function researchWebsite(
+  pageUrl: string,
+  revalidatePermission: ResearchPermissionCheck
+) {
   const url = validateWebsiteUrl(pageUrl);
+
+  if (!(await revalidatePermission(url.href))) {
+    return {
+      status: 'skipped' as const,
+      reason: 'website_permission_unconfirmed'
+    };
+  }
 
   const permission = await checkCrawlPermission(url.href);
 
   if (!permission.allowed) {
     return {
       status: 'skipped' as const,
-      reason: permission.reason,
+      reason: permission.reason
     };
   }
 
@@ -20,7 +33,7 @@ export async function researchWebsite(pageUrl: string) {
       permission.crawlDelaySeconds > 60) {
     return {
       status: 'skipped' as const,
-      reason: 'crawl_delay_requires_review',
+      reason: 'crawl_delay_requires_review'
     };
   }
 
@@ -30,6 +43,13 @@ export async function researchWebsite(pageUrl: string) {
   );
 
   await wait(delay * 1000);
+
+  if (!(await revalidatePermission(url.href))) {
+    return {
+      status: 'skipped' as const,
+      reason: 'website_permission_expired_or_revoked'
+    };
+  }
 
   const page = await downloadWebsite(url.href);
 
@@ -46,6 +66,6 @@ export async function researchWebsite(pageUrl: string) {
     title: content.title,
     text: content.text,
     links: content.links,
-    mailtoLinks: content.mailtoLinks,
+    mailtoLinks: content.mailtoLinks
   };
 }

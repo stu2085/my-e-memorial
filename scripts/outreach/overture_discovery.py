@@ -116,12 +116,23 @@ if __name__ == "__main__":
 
     parser.add_argument('--offset', type=int, default=0)
 
+    parser.add_argument('--json', action='store_true')
+
     args = parser.parse_args()
 
     records = discover(
         args.state, args.bounds,
         args.category, args.limit, args.offset
     )
+
+    if args.json:
+        for record in records:
+            provenance = record.get("provenance")
+            if isinstance(provenance, str):
+                record["provenance"] = json.loads(provenance)
+
+        print(json.dumps(records, default=str))
+        raise SystemExit(0)
 
     print(json.dumps(records[:3], indent=2, default=str))
 
