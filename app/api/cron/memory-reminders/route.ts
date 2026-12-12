@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const db = createClient(url, key, { auth: { persistSession: false } });
   const now = Date.now(); let lastId = 0, sent = 0, failed = 0;
   for (;;) {
-    const batch = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review').eq('is_living_preplan', false).lte('created_at', new Date(now - 30 * 86400000).toISOString()).gt('id', lastId).order('id').limit(100);
+    const batch = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review').is('moderation_removed_at', null).eq('is_living_preplan', false).lte('created_at', new Date(now - 30 * 86400000).toISOString()).gt('id', lastId).order('id').limit(100);
     if (batch.error) return NextResponse.json({ error: 'Could not load memorials', sent, failed }, { status: 500 });
     const rows = (batch.data || []) as Candidate[];
     if (!rows.length) break;
@@ -30,6 +30,9 @@ export async function GET(req: NextRequest) {
       // Missing names do not create a delivery claim; the next run can retry.
       const owner = await db.auth.admin.getUserById(m.owner_id!);
       if (owner.error || !owner.data.user?.email) { failed++; continue; }
+      if (owner.data.user.banned_until &&
+          Date.parse(owner.data.user.banned_until) > Date.now()) continue;
+
       const ownerName = cleanReminderName(owner.data.user.user_metadata?.first_name);
       if (!ownerName) continue;
       const claim = await db.from('memory_reminder_deliveries').insert({ memorial_id: m.id, stage, status: 'sending' });
@@ -39,7 +42,7 @@ export async function GET(req: NextRequest) {
         if (result.error) throw new Error('Could not update reminder status');
       };
       try {
-        const fresh = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review,first_name,full_name').eq('id', m.id).maybeSingle();
+        const fresh = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review,first_name,full_name').eq('id', m.id).is('moderation_removed_at', null).maybeSingle();
         if (fresh.error) throw new Error('Could not recheck memorial');
         if (!fresh.data || !eligible(fresh.data as Candidate, now) || fresh.data.owner_id !== m.owner_id) { await finish('skipped'); continue; }
         const content = reminderMessage(ownerName, cleanReminderName(fresh.data.first_name) || cleanReminderName(fresh.data.full_name));

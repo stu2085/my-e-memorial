@@ -20,6 +20,9 @@ export async function GET(
     .from("memorials")
     .select("featured_photo_url, headstone_photo_1, is_published")
     .eq("slug", slug)
+    .eq("is_published", true)
+    .eq("is_draft", false)
+    .is("moderation_removed_at", null)
     .maybeSingle();
 
   if (error) return new Response("Sharing image unavailable", { status: 503 });

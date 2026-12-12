@@ -330,13 +330,14 @@ export async function POST(
       error: memorialError,
     } = await supabaseAdmin
       .from("memorials")
-      .select("id, slug")
+      .select("id, slug, moderation_removed_at")
       .eq("id", memorialId)
       .maybeSingle();
 
     if (
       memorialError ||
-      !memorial
+      !memorial ||
+      memorial.moderation_removed_at
     ) {
       return NextResponse.json(
         {
@@ -433,6 +434,8 @@ export async function GET(
           favorite_song_urls,
           funeral_presentation_music_source,
           is_published,
+          is_draft,
+          moderation_removed_at,
           is_living_preplan
         `
       )
@@ -441,7 +444,8 @@ export async function GET(
 
     if (
       memorialError ||
-      !memorial
+      !memorial ||
+      memorial.moderation_removed_at
     ) {
       return NextResponse.json(
         {
@@ -453,6 +457,7 @@ export async function GET(
 
     const isPublicMemorial =
       memorial.is_published === true &&
+      memorial.is_draft === false &&
       memorial.is_living_preplan !== true;
 
     let authorized =

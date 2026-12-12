@@ -198,7 +198,7 @@ existingIsPublished = null,
       form.funeralPresentationMusicSource === "funeral_home"
         ? "funeral_home"
         : "favorite_songs",
-    is_draft: isDraft,
+    is_draft: existingIsPublished === true ? false : isDraft,
 guided_current_chapter: guidedCurrentChapter,
     is_published:
       existingIsPublished === true
@@ -397,14 +397,28 @@ promotion_category: usingBetaCode
   memorialId: number;
   memorialData: MemorialInsertData;
 }): Promise<void> {
-  const { error } = await supabase
-    .from("memorials")
-    .update(memorialData)
-    .eq("id", memorialId);
+  const { data: { session } } = await supabase.auth.getSession();
 
-  if (error) {
-    console.error("SUPABASE UPDATE ERROR:", error);
-    throw new Error(error.message);
+  if (!session?.access_token) {
+    throw new Error("Please sign in before saving.");
+  }
+
+  const response = await fetch("/api/memorials/update", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify({
+      memorialId,
+      updatePayload: memorialData
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Unable to save memorial.");
   }
 }
   static async createMemorialVideos({

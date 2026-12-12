@@ -1,3 +1,6 @@
+import { verifyScreenedPhotographs } from "../../../lib/memorial-photo-moderation";
+import { screenMemorialText } from "../../../lib/memorial-moderation";
+import { createModerationReviewSession } from "../../../lib/memorial-moderation-reviews";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { transporter } from "../../lib/email";
@@ -102,14 +105,64 @@ if (cleanVideoUrls.length > 10) {
 }
     const { data: memorial, error: memorialError } = await supabaseAdmin
       .from("memorials")
-      .select("id, slug, full_name, owner_id, backup_email")
+      .select("id, slug, full_name, owner_id, backup_email, is_published, is_draft, moderation_removed_at")
       .eq("id", memorialId)
       .maybeSingle();
 
-    if (memorialError || !memorial) {
+    if (memorialError || !memorial || !memorial.is_published || memorial.is_draft !== false || memorial.moderation_removed_at || memorial.slug !== memorialSlug || !memorial.owner_id) {
       return NextResponse.json(
         { error: "Memorial not found." },
         { status: 404 }
+      );
+    }
+
+    const review = await createModerationReviewSession(
+      memorial.owner_id,
+      `submission:${memorial.id}`
+    );
+
+    const screening = await screenMemorialText(
+      {
+        full_name: String(submitterName || ""),
+        life_story: String(message || "")
+      },
+      {},
+      review
+    );
+
+    if (screening) {
+      return NextResponse.json(
+        { error: screening.error },
+        { status: screening.status }
+      );
+    }
+
+    const photoPrefix = new URL(
+      `/storage/v1/object/public/memorial-photos/visitor-${memorial.id}/`,
+      process.env.NEXT_PUBLIC_SUPABASE_URL!
+    ).href;
+
+    if (cleanPhotoUrls.some(url =>
+      !url.startsWith(photoPrefix) ||
+      !/^[0-9a-f-]{36}\.jpg$/i.test(url.slice(photoPrefix.length))
+    )) {
+      return NextResponse.json(
+        { error: "Please upload your photographs through the memorial contribution form." },
+        { status: 422 }
+      );
+    }
+
+    const photoVerification = await verifyScreenedPhotographs(
+      cleanPhotoUrls,
+      memorial.owner_id,
+      `visitor-${memorial.id}`,
+      ["visitor"]
+    );
+
+    if (photoVerification) {
+      return NextResponse.json(
+        { error: photoVerification.error },
+        { status: photoVerification.status }
       );
     }
 

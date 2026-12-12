@@ -1,3 +1,6 @@
+import { createModerationReviewSession } from "../../../../lib/memorial-moderation-reviews";
+import { screenMemorialPhotos } from "../../../../lib/memorial-photo-moderation";
+import { screenMemorialText } from "../../../../lib/memorial-moderation";
 import {
   MemorialVideoLimitError,
   memorialVideoDurationRows,
@@ -117,6 +120,28 @@ if (token) {
     error: userError,
   } = await supabaseAdmin.auth.getUser(token);
 
+  if (authenticatedUser && !userError) {
+    const { data: currentAccount, error: accountError } =
+      await supabaseAdmin.auth.admin.getUserById(authenticatedUser.id);
+
+    if (accountError || !currentAccount.user) {
+      return NextResponse.json(
+        { error: "Your account status could not be verified." },
+        { status: 503 }
+      );
+    }
+
+    if (
+      currentAccount.user.banned_until &&
+      Date.parse(currentAccount.user.banned_until) > Date.now()
+    ) {
+      return NextResponse.json(
+        { error: "Your account has been banned from MyEMemorial. Contact help@myememorial.com for assistance." },
+        { status: 403 }
+      );
+    }
+  }
+
   if (userError || !authenticatedUser) {
     return NextResponse.json(
       {
@@ -149,7 +174,7 @@ if (token) {
     const { data: memorial, error: memorialError } = await supabaseAdmin
       .from("memorials")
       .select(
-  "id, owner_id, is_living_preplan, is_draft, is_published, plan, payment_status, backup_email, full_name, video_urls, extra_video_minutes, updated_at"
+  "*"
 )
       .eq("id", memorialId)
       .single();
@@ -253,6 +278,13 @@ if (!isOwner && hasBackupAccess) {
     );
   }
 }
+if (memorial.moderation_removed_at) {
+  return NextResponse.json(
+    { error: "This memorial has been administratively removed and cannot be edited." },
+    { status: 403 }
+  );
+}
+
 const isFinalizingDraft =
   memorial.is_draft === true &&
   updatePayload.is_draft === false;
@@ -611,6 +643,7 @@ if (!verifiedPlan && memorial.plan === "free") {
   }
 }
     const protectedFields = new Set([
+  "moderation_removed_at",
   "id",
   "owner_id",
   "plan",
@@ -748,6 +781,38 @@ for (const [field, maxLength] of [
     );
   }
   safeUpdatePayload[field] = value || null;
+}
+
+const review = await createModerationReviewSession(
+  memorial.owner_id,
+  `memorial:${memorialId}`
+);
+
+const screening = await screenMemorialText(
+  safeUpdatePayload,
+  memorial,
+  review
+);
+
+if (screening) {
+  return NextResponse.json(
+    { error: screening.error },
+    { status: screening.status }
+  );
+}
+
+const photoScreening = await screenMemorialPhotos(
+  safeUpdatePayload,
+  memorial,
+  memorial.owner_id,
+  String(safeUpdatePayload.slug ?? memorial.slug)
+);
+
+if (photoScreening) {
+  return NextResponse.json(
+    { error: photoScreening.error },
+    { status: photoScreening.status }
+  );
 }
 
 const oldBackupEmail =
@@ -898,6 +963,10 @@ if (addsVideos) {
   });
 }
 
+if (memorial.is_published === true) {
+  safeUpdatePayload.is_draft = false;
+}
+
 let updateQuery = supabaseAdmin
   .from("memorials")
   .update({
@@ -907,7 +976,7 @@ let updateQuery = supabaseAdmin
   })
   .eq("id", memorialId);
 
-if (changesVideos) {
+if (true) {
   updateQuery = memorial.updated_at == null
     ? updateQuery.is("updated_at", null)
     : updateQuery.eq("updated_at", memorial.updated_at);
@@ -923,7 +992,7 @@ if (updateError) {
 
 if (!updatedMemorial) {
   return NextResponse.json(
-    { error: "This memorial changed while you were saving. Reopen it before adding more videos." },
+    { error: "This memorial changed while you were saving. Reopen it and try again." },
     { status: 409 },
   );
 }

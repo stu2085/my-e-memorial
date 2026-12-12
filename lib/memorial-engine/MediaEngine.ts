@@ -110,11 +110,12 @@ export const MediaEngine = {
       );
 
       if (failedUploads.length > 0) {
-        throw new Error(
-          `${failedUploads.length} gallery photo${
-            failedUploads.length === 1 ? "" : "s"
-          } could not be uploaded. Please try again.`
+        const reasons = failedUploads.map(
+          (item) =>
+            `Photo ${item.index + 1}: ${item.error || "Upload failed. Please try again."}`
         );
+
+        throw new Error(reasons.join("\n\n"));
       }
 
       const uploadedUrls = uploadResults.map((item) => item.url);

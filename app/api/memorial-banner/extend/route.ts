@@ -52,6 +52,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { data: account, error: accountError } =
+      await supabaseAdmin.auth.admin.getUserById(user.id);
+
+    if (accountError || !account.user ||
+        (account.user.banned_until &&
+         Date.parse(account.user.banned_until) > Date.now())) {
+      return NextResponse.json(
+        { error: "Your account cannot generate banner photographs." },
+        { status: 403 }
+      );
+    }
+
     const openAiApiKey =
       process.env.OPENAI_API_KEY || "";
 

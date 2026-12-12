@@ -63,12 +63,12 @@ export async function POST(req: NextRequest) {
       await supabaseAdmin
         .from("memorials")
         .select(
-          "id, slug, is_living_preplan, is_published, death_date"
+          "id, slug, is_living_preplan, is_published, death_date, moderation_removed_at"
         )
         .eq("id", memorialId)
         .single();
 
-    if (memorialError || !memorial) {
+    if (memorialError || !memorial || memorial.moderation_removed_at) {
       return NextResponse.json(
         { error: "Memorial not found." },
         { status: 404 }

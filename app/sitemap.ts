@@ -174,6 +174,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from("memorials")
     .select("slug, updated_at")
     .eq("is_published", true)
+    .eq("is_draft", false)
+    .is("moderation_removed_at", null)
     .not("slug", "is", null)
     .neq("slug", "");
 

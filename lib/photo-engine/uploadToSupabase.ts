@@ -66,7 +66,7 @@ async function uploadWithBackupPersonAccess({
 
   const { data: uploadData, error: uploadError } =
     await supabase.storage
-      .from(bucket)
+      .from(ticketResult.bucket)
       .uploadToSignedUrl(
         ticketResult.path,
         ticketResult.token,
@@ -82,14 +82,29 @@ async function uploadWithBackupPersonAccess({
     throw new Error(uploadError.message);
   }
 
-  const uploadedPath =
-    uploadData?.path || ticketResult.path;
+  const releaseResponse = await fetch("/api/backup-media-upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      action: "release",
+      memorialId,
+      folder,
+      bucket,
+      fileName: file.name,
+      contentType: file.type || "application/octet-stream",
+      fileSize: file.size,
+      path: ticketResult.path
+    })
+  });
 
-  const { data } = supabase.storage
-    .from(bucket)
-    .getPublicUrl(uploadedPath);
+  const result = await releaseResponse.json();
 
-  return data.publicUrl;
+  if (!releaseResponse.ok || !result.publicUrl) {
+    throw new Error(result.error || "Photograph could not be accepted.");
+  }
+
+  return result.publicUrl;
 }
 
 export async function uploadToSupabase({
@@ -118,6 +133,60 @@ export async function uploadToSupabase({
       folder,
       bucket,
     });
+  }
+
+  if (bucket === "memorial-photos") {
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`
+    };
+
+    const metadata = {
+      folder,
+      contentType: file.type || "application/octet-stream",
+      fileSize: file.size
+    };
+
+    const ticketResponse = await fetch("/api/memorial-photo-upload", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(metadata)
+    });
+
+    const ticket = await ticketResponse.json();
+
+    if (!ticketResponse.ok || !ticket.path || !ticket.token) {
+      throw new Error(ticket.error || "Unable to prepare photograph upload.");
+    }
+
+    const { error: uploadError } = await supabase.storage
+      .from(ticket.bucket)
+      .uploadToSignedUrl(ticket.path, ticket.token, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (uploadError) {
+      throw new Error(uploadError.message);
+    }
+
+    const releaseResponse = await fetch("/api/memorial-photo-upload", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        ...metadata,
+        action: "release",
+        path: ticket.path
+      })
+    });
+
+    const result = await releaseResponse.json();
+
+    if (!releaseResponse.ok || !result.publicUrl) {
+      throw new Error(result.error || "Photograph could not be accepted.");
+    }
+
+    return result.publicUrl;
   }
 
   const fileExt = file.name.split(".").pop() || "jpg";

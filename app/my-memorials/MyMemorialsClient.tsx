@@ -14,6 +14,7 @@ type Memorial = {
   guided_current_chapter: string | null;
   plan: string | null;
   created_at: string | null;
+  moderation_removed_at: string | null;
 };
 
 function getPlanLabel(plan: string | null) {
@@ -58,7 +59,7 @@ export default function MyMemorialsClient() {
     const { data, error } = await supabase
       .from("memorials")
       .select(
-        "id, slug, full_name, is_published, is_living_preplan, is_draft, guided_current_chapter, plan, created_at"
+        "id, slug, full_name, is_published, is_living_preplan, is_draft, guided_current_chapter, plan, created_at, moderation_removed_at"
       )
       .eq("owner_id", userId)
       .order("created_at", { ascending: false });
@@ -174,7 +175,11 @@ export default function MyMemorialsClient() {
                       </span>
                     )}
 
-                    {memorial.is_draft ? (
+                    {memorial.moderation_removed_at ? (
+  <span className="rounded-full bg-red-100 px-3 py-1 text-red-800">
+    Administratively Removed
+  </span>
+) : memorial.is_draft ? (
   <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-700">
     Draft
   </span>
@@ -189,7 +194,28 @@ export default function MyMemorialsClient() {
 )}
                   </div>
 
-                  {getPlanMediaSummary(memorial.plan) && (
+                  {memorial.moderation_removed_at && (
+                    <section className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+                      <p className="font-semibold">
+                        Notice of MyEMemorial Removal
+                      </p>
+                      <p className="mt-2">
+                        Your MyEMemorial has been removed because it appears to contain content that violates our Terms of Service.
+                      </p>
+                      <p className="mt-2">
+                        Please be advised that repeated violations of our Terms of Service, including the creation or recreation of prohibited memorials, may result in your account being permanently banned from MyEMemorial.
+                      </p>
+                      <p className="mt-2">
+                        If you believe your MyEMemorial was removed in error, please contact{" "}
+                        <a href="mailto:help@myememorial.com" className="font-semibold underline">
+                          help@myememorial.com
+                        </a>{" "}
+                        for assistance.
+                      </p>
+                    </section>
+                  )}
+
+                  {!memorial.moderation_removed_at && getPlanMediaSummary(memorial.plan) && (
                     <p className="mt-3 text-base text-stone-600">
                       {getPlanMediaSummary(memorial.plan)}
                     </p>
@@ -203,7 +229,7 @@ export default function MyMemorialsClient() {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-  {memorial.is_draft ? (
+  {memorial.moderation_removed_at ? null : memorial.is_draft ? (
     <>
       <Link
         href={`/create?draft=${memorial.id}`}

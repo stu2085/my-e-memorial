@@ -699,7 +699,10 @@ const isOwnerUser =
 
 setIsOwner(isOwnerUser);
 
-if (memorialData?.is_published === false && !isOwnerUser) {
+if (memorialData?.moderation_removed_at ||
+    (!isOwnerUser &&
+      (memorialData?.is_published !== true ||
+       memorialData?.is_draft !== false))) {
   setError("This memorial has not yet been published.");
   setLoading(false);
   return;
@@ -1615,32 +1618,52 @@ if (submissionPhotos.length > 0) {
     return;
   }
 
-const fileName = `${Date.now()}-${Math.random()
-  .toString(36)
-  .substring(2)}.jpg`;
+    const headers = { "Content-Type": "application/json" };
 
-const filePath = `submission-photos/${fileName}`;
+    const ticketResponse = await fetch("/api/visitor-photo-upload", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        memorialId: data.id,
+        contentType: "image/jpeg",
+        fileSize: optimizedPhoto.size
+      })
+    });
 
-const { error: uploadError } = await supabase.storage
-  .from("memorial-media")
-  .upload(filePath, optimizedPhoto, {
-    contentType: "image/jpeg",
-  });
+    const ticket = await ticketResponse.json();
+
+    if (!ticketResponse.ok || !ticket.path || !ticket.token) {
+      throw new Error(ticket.error || "Photograph upload unavailable.");
+    }
+
+    const { error: uploadError } = await supabase.storage
+      .from("memorial-photo-review")
+      .uploadToSignedUrl(ticket.path, ticket.token, optimizedPhoto, {
+        contentType: "image/jpeg",
+        upsert: false
+      });
 
     if (uploadError) {
-      console.error(uploadError);
-      alert("Photo upload failed.");
-      setUploadingPhotos(false);
-      return;
+      throw new Error(uploadError.message);
     }
 
-    const { data: publicUrlData } = supabase.storage
-      .from("memorial-media")
-      .getPublicUrl(filePath);
+    const releaseResponse = await fetch("/api/visitor-photo-upload", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        action: "release",
+        memorialId: data.id,
+        path: ticket.path
+      })
+    });
 
-    if (publicUrlData?.publicUrl) {
-      uploadedPhotoUrls.push(publicUrlData.publicUrl);
+    const released = await releaseResponse.json();
+
+    if (!releaseResponse.ok || !released.publicUrl) {
+      throw new Error(released.error || "Photograph could not be accepted.");
     }
+
+    uploadedPhotoUrls.push(released.publicUrl);
   }
 
   setUploadingPhotos(false);
@@ -1717,7 +1740,7 @@ if (!res.ok) {
     });
   } catch (err) {
     console.error(err);
-    alert("There was a problem sending your submission.");
+    alert(err instanceof Error ? err.message : "There was a problem sending your submission.");
   } finally {
     setIsSubmittingContribution(false);
   }

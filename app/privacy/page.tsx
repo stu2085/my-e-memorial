@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         </h1>
 
         <p className="mt-2 text-base text-stone-500">
-          Last updated: December 9, 2026
+          Last updated: December 12, 2026
         </p>
 
         <div className="mt-6 space-y-6 text-base leading-relaxed text-stone-700">
@@ -113,6 +113,8 @@ export default function PrivacyPage() {
               </li>
               <li>Monitor traffic, media usage, and platform performance</li>
               <li>Detect fraud, abuse, excessive bandwidth, or security risks</li>
+              <li>Automatically screen submitted memorial text and photographs for inappropriate or prohibited content</li>
+              <li>Review rejected content and investigate inappropriate memorials</li>
               <li>Enforce our Terms of Service and other policies</li>
               <li>Comply with legal obligations and lawful requests</li>
             </ul>
@@ -184,12 +186,35 @@ export default function PrivacyPage() {
               <li>Email delivery</li>
               <li>Website analytics</li>
               <li>Advertising measurement and campaign attribution</li>
+              <li>Automated content screening and moderation</li>
               <li>Security, monitoring, and technical operations</li>
             </ul>
 
             <p className="mt-3">
               Current providers may include services such as Supabase, Mux,
-              Stripe, Vercel, Google Analytics, and Meta advertising tools.
+              Stripe, Vercel, Google Analytics, OpenAI, and Meta advertising tools.
+            </p>
+
+            <p className="mt-2">
+              MyEMemorial uses automated content screening to help maintain
+              a respectful environment. Newly submitted or changed memorial
+              text and photographs, including unpublished content and
+              visitor contributions, may be transmitted to OpenAI for
+              safety screening. Content may be rejected based on automated
+              screening results.
+            </p>
+
+            <p className="mt-2">
+              Content screening is a safety function and is separate from
+              optional analytics and advertising preferences. If you believe
+              content was incorrectly rejected, you may request a review by
+              contacting{" "}
+              <a
+                href="mailto:info@myememorial.com"
+                className="text-blue-900 underline"
+              >
+                info@myememorial.com
+              </a>.
             </p>
 
             <p className="mt-2">
@@ -407,6 +432,13 @@ export default function PrivacyPage() {
               for as long as reasonably necessary to provide the service,
               maintain memorials, comply with legal obligations, resolve
               disputes, prevent fraud, and enforce our agreements.
+            </p>
+
+            <p className="mt-2">
+              Rejected content, moderation records, administrative decisions,
+              and removed memorial records may be retained as reasonably
+              necessary to investigate abuse, review disputed decisions,
+              enforce our policies, and comply with legal obligations.
             </p>
 
             <p className="mt-2">

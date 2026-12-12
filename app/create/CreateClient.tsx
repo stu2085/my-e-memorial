@@ -1774,6 +1774,11 @@ if (!backupEditResponse.ok) {
    * before it will validate Backup Person access to that state.
    */
 
+  if (draftData?.moderation_removed_at) {
+    window.location.replace("/my-memorials");
+    return;
+  }
+
   if (hasBackupAccess) {
     setIsBackupAccess(true);
   }
@@ -6793,7 +6798,16 @@ const isBackupChapterReadOnly = (
     if (error instanceof Error && error.message === "MEMORIAL_SIGN_IN_REQUIRED") {
       return false;
     }
-    throw error;
+
+    const reason = error instanceof Error
+      ? error.message
+      : "Please try again.";
+
+    window.alert(
+      "Your changes have not been saved.\n\n" + reason
+    );
+
+    return false;
   }
 }}
 onSaveAndExit={async (chapter) => {
@@ -6822,7 +6836,14 @@ onSaveAndExit={async (chapter) => {
     if (error instanceof Error && error.message === "MEMORIAL_SIGN_IN_REQUIRED") {
       return;
     }
-    throw error;
+
+    const reason = error instanceof Error
+      ? error.message
+      : "Please try again.";
+
+    window.alert(
+      "Your changes have not been saved.\n\n" + reason
+    );
   }
 }}
 

@@ -111,6 +111,8 @@ async function loadDirectoryPage(requestedPage: number): Promise<DirectoryData> 
     .from("memorials")
     .select("id", { count: "exact", head: true })
     .eq("is_published", true)
+    .eq("is_draft", false)
+    .is("moderation_removed_at", null)
     .not("slug", "is", null)
     .neq("slug", "");
 
@@ -138,6 +140,8 @@ async function loadDirectoryPage(requestedPage: number): Promise<DirectoryData> 
       "id, slug, full_name, first_name, middle_name, last_name, birth_date, death_date, cemetery_name, city_lived, state_lived, country_lived, schools_attended, awards_won, featured_photo_url, headstone_photo_1, headstone_photo_2",
     )
     .eq("is_published", true)
+    .eq("is_draft", false)
+    .is("moderation_removed_at", null)
     .not("slug", "is", null)
     .neq("slug", "")
     .order("published_at", { ascending: false, nullsFirst: false })
