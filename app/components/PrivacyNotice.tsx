@@ -38,41 +38,35 @@ export default function PrivacyNotice() {
 
   return (
     <aside
-      aria-label="Your Privacy Choices"
-      className="fixed inset-x-0 bottom-0 z-50 max-h-[50dvh] overflow-y-auto border-t border-stone-300 bg-white px-4 py-3 shadow-xl"
+      aria-label="Your Privacy Matters"
+      className="fixed inset-x-2 bottom-2 z-50 mx-auto max-w-xl max-h-[50dvh] overflow-y-auto rounded-xl border border-stone-300 bg-white px-3 py-2.5 shadow-lg sm:bottom-4 sm:px-4"
     >
       <div className="mx-auto max-w-4xl">
-        <h2 className="text-lg font-bold text-stone-900">
-          Your Privacy Choices
+        <h2 className="text-base font-bold text-stone-900">
+          Your Privacy Matters
         </h2>
-        <p className="mt-1 text-sm font-semibold text-stone-800">
-          We respect your privacy.
+        <p className="mt-1 text-sm leading-snug text-stone-700">
+          With your permission, we use analytics (including
+          session recordings) and advertising measurement to
+          improve MyEMemorial. You can use our website either
+          way and change your choices at any time.
         </p>
-        <p className="mt-1 text-sm text-stone-700">
-          With your permission, we use optional analytics,
-          including session recordings, and advertising
-          measurement to improve MyEMemorial.
-        </p>
-        <p className="mt-1 text-sm text-stone-700">
-          Your choices will not affect your ability to use
-          our website.
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => choose("granted")}
-            className="flex-1 rounded-lg border border-stone-500 px-4 py-2 text-sm font-semibold hover:bg-stone-100 sm:flex-none"
+            className="min-h-11 flex-1 rounded-lg border border-stone-500 px-3 py-2 text-sm font-semibold hover:bg-stone-100"
           >
             Allow All
           </button>
           <button
             type="button"
             onClick={() => choose("denied")}
-            className="flex-1 rounded-lg border border-stone-500 px-4 py-2 text-sm font-semibold hover:bg-stone-100 sm:flex-none"
+            className="min-h-11 flex-1 rounded-lg border border-stone-500 px-3 py-2 text-sm font-semibold hover:bg-stone-100"
           >
-            Decline All
+            Essential Only
           </button>
-          <div className="flex w-full flex-wrap gap-x-4 gap-y-2 text-sm sm:w-auto">
+          <div className="flex w-full flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
             <Link href="/privacy-preferences"
               className="text-blue-900 underline">
               Manage Preferences
