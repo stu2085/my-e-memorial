@@ -21,6 +21,9 @@ const getMemorial = cache(async (slug: string) => {
       "id, slug, full_name, first_name, middle_name, last_name, birth_date, death_date, obituary, life_story, featured_photo_url, headstone_photo_1, is_published, is_living_preplan"
     )
     .eq("slug", slug)
+    .eq("is_published", true)
+    .eq("is_draft", false)
+    .is("moderation_removed_at", null)
     .maybeSingle();
 
   if (error) {

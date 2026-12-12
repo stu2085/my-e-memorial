@@ -95,6 +95,8 @@ export default function CemeteryClient() {
     gallery_photos
   `)
   .eq("is_published", true)
+    .eq("is_draft", false)
+    .is("moderation_removed_at", null)
   .ilike("cemetery_name", unslugify(slug));
 
 if (error) {

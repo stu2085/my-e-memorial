@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { trackFunnel } from "../../lib/funnel-tracking";
+import { supabase } from "../lib/supabase";
 import { NAME_ENTRY_PREFIX } from "../../lib/name-entry";
 
 type PendingName = { firstName: string; lastName: string };
@@ -51,7 +52,7 @@ export default function MemorialStartForm({ source }: { source: "home" | "memori
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showDecision, id]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || showDecision) return;
     setError("");
@@ -62,6 +63,25 @@ export default function MemorialStartForm({ source }: { source: "home" | "memori
       setError("Please enter their first and last name.");
       return;
     }
+    setBusy(true);
+
+    try {
+      const { data: { session }, error: sessionError } =
+        await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (session?.user) {
+        continueWithName({ firstName, lastName }, false);
+        return;
+      }
+    } catch {
+      setError("Unable to verify your sign-in. Please try again.");
+      setBusy(false);
+      return;
+    }
+
+    setBusy(false);
     setPendingName({ firstName, lastName });
     setShowDecision(true);
     trackFunnel("account_decision_viewed", { entry_page: source, memorial_type: "departed", plan: "free" });
@@ -77,15 +97,21 @@ export default function MemorialStartForm({ source }: { source: "home" | "memori
 
   function acceptDecision() {
     if (busy || !pendingName) return;
+    continueWithName(pendingName, true);
+  }
+
+  function continueWithName(name: PendingName, acceptedPrompt: boolean) {
     setBusy(true);
     setError("");
     try {
       const token = crypto.randomUUID();
       localStorage.setItem(
         NAME_ENTRY_PREFIX + token,
-        JSON.stringify({ ...pendingName, createdAt: Date.now() })
+        JSON.stringify({ ...name, createdAt: Date.now() })
       );
-      trackFunnel("account_creation_accepted", { entry_page: source, memorial_type: "departed", plan: "free" });
+      if (acceptedPrompt) {
+        trackFunnel("account_creation_accepted", { entry_page: source, memorial_type: "departed", plan: "free" });
+      }
       trackFunnel("memorial_name_submitted", { entry_page: source, memorial_type: "departed", plan: "free" });
       trackFunnel("plan_selected", { memorial_type: "departed", plan: "free" });
       // Keep the existing name handoff and account flow unchanged.

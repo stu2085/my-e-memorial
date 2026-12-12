@@ -1,4 +1,5 @@
 "use client";
+import { uploadToSupabase } from "../../../../lib/photo-engine/uploadToSupabase";
 
 import EditActionButtons from "../../../components/EditActionButtons";
 import SubmissionPhotoViewerModal from "../../../components/SubmissionPhotoViewerModal";
@@ -957,6 +958,14 @@ async function uploadFile(file: File, folderName: string, bucketName: string) {
     bucketName === "memorial-photos"
       ? await optimizeImage(file)
       : file;
+
+  if (bucketName === "memorial-photos") {
+    return uploadToSupabase({
+      file: fileToUpload,
+      folder: folderName,
+      bucket: bucketName
+    });
+  }
 
   const fileExt = fileToUpload.name.split(".").pop();
   const filePath = `${folderName}/${Date.now()}.${fileExt}`;
@@ -2058,5 +2067,3 @@ function GraveLocationMap({
     </div>
   );
 }
-
-

@@ -30,6 +30,15 @@ async function hasAuthorizedOwnerAccess(
     return false;
   }
 
+  const { data: account, error: accountError } =
+    await supabaseAdmin.auth.admin.getUserById(user.id);
+
+  if (accountError || !account.user ||
+      (account.user.banned_until &&
+       Date.parse(account.user.banned_until) > Date.now())) {
+    return false;
+  }
+
   /*
    * A logged-in user may create a Mux upload before a
    * brand-new memorial has an ID. If an existing memorial
@@ -42,7 +51,7 @@ async function hasAuthorizedOwnerAccess(
   const { data: memorial, error: memorialError } =
     await supabaseAdmin
       .from("memorials")
-      .select("owner_id")
+      .select("owner_id, moderation_removed_at")
       .eq("id", memorialId)
       .maybeSingle();
 
@@ -50,7 +59,7 @@ async function hasAuthorizedOwnerAccess(
     return false;
   }
 
-  return memorial.owner_id === user.id;
+  return !memorial.moderation_removed_at && memorial.owner_id === user.id;
 }
 
 async function hasAuthorizedBackupAccess(
@@ -110,7 +119,7 @@ async function hasAuthorizedVisitorSubmissionAccess(
   const { data: memorial, error: memorialError } =
     await supabaseAdmin
       .from("memorials")
-      .select("id, is_published, is_draft")
+      .select("id, is_published, is_draft, moderation_removed_at")
       .eq("id", memorialId)
       .maybeSingle();
 
@@ -118,7 +127,7 @@ async function hasAuthorizedVisitorSubmissionAccess(
     return false;
   }
 
-  return memorial.is_published === true && memorial.is_draft !== true;
+  return memorial.is_published === true && memorial.is_draft === false && !memorial.moderation_removed_at;
 }
 
 function visitorUploadRateLimitPassed(

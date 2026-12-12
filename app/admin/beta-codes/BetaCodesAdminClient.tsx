@@ -216,6 +216,24 @@ if (form.assignedEmail.trim()) {
     </a>
   </section>
 
+  <section className="mb-8 rounded-3xl bg-white p-6 shadow-sm">
+    <h2 className="text-2xl font-bold text-stone-900">
+      Memorial Administration
+    </h2>
+
+    <p className="mt-3 text-base text-stone-600">
+      Remove inappropriate memorials, ban offending accounts,
+      and review incorrectly rejected content.
+    </p>
+
+    <a
+      href="/admin/memorials"
+      className="mt-4 inline-block rounded-full bg-emerald-800 px-6 py-3 text-base font-semibold text-white transition hover:bg-emerald-700"
+    >
+      Memorial Administration
+    </a>
+  </section>
+
   <section className="rounded-3xl bg-white p-8 shadow-sm">
   <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
     <div>

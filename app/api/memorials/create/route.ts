@@ -1,3 +1,6 @@
+import { createModerationReviewSession } from "../../../../lib/memorial-moderation-reviews";
+import { screenMemorialPhotos } from "../../../../lib/memorial-photo-moderation";
+import { screenMemorialText } from "../../../../lib/memorial-moderation";
 import {
   MemorialVideoLimitError,
   memorialVideoDurationRows,
@@ -60,6 +63,28 @@ export async function POST(req: NextRequest) {
       data: { user },
       error: userError,
     } = await supabase.auth.getUser(token);
+
+    if (user && !userError) {
+      const { data: currentAccount, error: accountError } =
+        await supabaseAdmin.auth.admin.getUserById(user.id);
+
+      if (accountError || !currentAccount.user) {
+        return NextResponse.json(
+          { error: "Your account status could not be verified." },
+          { status: 503 }
+        );
+      }
+
+      if (
+        currentAccount.user.banned_until &&
+        Date.parse(currentAccount.user.banned_until) > Date.now()
+      ) {
+        return NextResponse.json(
+          { error: "Your account has been banned from MyEMemorial. Contact help@myememorial.com for assistance." },
+          { status: 403 }
+        );
+      }
+    }
 
     if (userError || !user) {
       return NextResponse.json(
@@ -417,7 +442,7 @@ const hasVerifiedEntitlement =
   Boolean(verifiedPresentationId);
 
 const isDraft =
-  memorialData.is_draft === true;
+  memorialData.is_draft !== false;
 
 if (!isDraft && memorialData.is_living_preplan !== true) {
   const firstName = user.user_metadata?.first_name;
@@ -497,6 +522,8 @@ if (!hasVerifiedEntitlement && !isDraft) {
        * The signed-in user becomes the owner.
        */
       owner_id: user.id,
+      is_draft: isDraft,
+      ...(isDraft ? { is_published: false } : {}),
 
       /*
        * Make sure the slug sent separately matches
@@ -512,6 +539,29 @@ if (!hasVerifiedEntitlement && !isDraft) {
       ),
     };
 
+    const review = await createModerationReviewSession(
+      user.id,
+      `new:${slug}`
+    );
+
+    const screening = await screenMemorialText(insertData, {}, review);
+
+    if (screening) {
+      return NextResponse.json(
+        { error: screening.error },
+        { status: screening.status }
+      );
+    }
+
+    const photoScreening = await screenMemorialPhotos(insertData, {}, user.id, slug);
+
+    if (photoScreening) {
+      return NextResponse.json(
+        { error: photoScreening.error },
+        { status: photoScreening.status }
+      );
+    }
+
     const playbackIds = parseVideoUrls(insertData.video_urls);
     const verifiedDurations = await prepareMemorialVideoDurations({
       playbackIds,
@@ -522,7 +572,7 @@ if (!hasVerifiedEntitlement && !isDraft) {
     });
 
     const { data: createdMemorial, error: insertError } =
-      await supabase
+      await supabaseAdmin
         .from("memorials")
         .insert(insertData)
         .select("id")

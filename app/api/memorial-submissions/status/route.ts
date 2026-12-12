@@ -59,6 +59,15 @@ async function getAuthenticatedUser(req: Request) {
     return null;
   }
 
+  const { data: account, error: accountError } =
+    await supabaseAdmin.auth.admin.getUserById(user.id);
+
+  if (accountError || !account.user ||
+      (account.user.banned_until &&
+       Date.parse(account.user.banned_until) > Date.now())) {
+    return null;
+  }
+
   return user;
 }
 
@@ -272,12 +281,12 @@ export async function GET(req: Request) {
     } = await supabaseAdmin
       .from("memorials")
       .select(
-        "id, owner_id, plan, extra_video_minutes, is_living_preplan, video_urls, slug, full_name"
+        "id, owner_id, plan, extra_video_minutes, is_living_preplan, video_urls, slug, full_name, moderation_removed_at"
       )
       .eq("id", resolvedMemorialId)
       .single();
 
-    if (memorialError || !memorial) {
+    if (memorialError || !memorial || memorial.moderation_removed_at) {
       return NextResponse.json(
         { error: "Memorial not found." },
         {
@@ -437,7 +446,7 @@ export async function POST(req: Request) {
     } = await supabaseAdmin
       .from("memorials")
       .select(
-        "id, owner_id, plan, extra_video_minutes, is_living_preplan, video_urls"
+        "id, owner_id, plan, extra_video_minutes, is_living_preplan, video_urls, moderation_removed_at"
       )
       .eq(
         "id",
@@ -445,7 +454,7 @@ export async function POST(req: Request) {
       )
       .single();
 
-    if (memorialError || !memorial) {
+    if (memorialError || !memorial || memorial.moderation_removed_at) {
       return NextResponse.json(
         { error: "Memorial not found." },
         { status: 404 }

@@ -1,3 +1,4 @@
+import { releaseScreenedPhotograph } from "../../../lib/release-screened-photograph";
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -144,11 +145,11 @@ export async function POST(req: NextRequest) {
     const { data: memorial, error: memorialError } =
       await supabaseAdmin
         .from("memorials")
-        .select("id, slug")
+        .select("id, slug, owner_id, moderation_removed_at")
         .eq("id", memorialId)
         .maybeSingle();
 
-    if (memorialError || !memorial?.slug) {
+    if (memorialError || !memorial?.slug || memorial.moderation_removed_at) {
       return NextResponse.json(
         { error: "Memorial not found." },
         { status: 404 }
@@ -220,13 +221,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const extension = extensionForImage(
-      contentType,
-      originalFileName
-    );
+    if (!memorial.owner_id) {
+      return NextResponse.json(
+        { error: "Memorial owner could not be verified." },
+        { status: 403 }
+      );
+    }
 
-    const fileName = `${Date.now()}-${randomUUID()}.${extension}`;
-    const filePath = `${requestedFolder}/${fileName}`;
+    const prefix = `backup/${memorialId}/${requestedFolder}/`;
+
+    if (body.action === "release") {
+      const path = String(body.path || "");
+
+      if (
+        !path.startsWith(prefix) ||
+        !/^[0-9a-f-]{36}$/i.test(path.slice(prefix.length))
+      ) {
+        return NextResponse.json(
+          { error: "Invalid private photograph reference." },
+          { status: 403 }
+        );
+      }
+
+      const result = await releaseScreenedPhotograph(
+        memorial.owner_id,
+        memorial.slug,
+        path
+      );
+
+      return NextResponse.json(result, {
+        status: result.status
+      });
+    }
+
+    const filePath = `${prefix}${randomUUID()}`;
 
     /*
      * Issue a short-lived signed token for this exact object path.
@@ -237,7 +265,7 @@ export async function POST(req: NextRequest) {
       data: signedUpload,
       error: signedUploadError,
     } = await supabaseAdmin.storage
-      .from(bucket)
+      .from("memorial-photo-review")
       .createSignedUploadUrl(filePath);
 
     if (
@@ -275,6 +303,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
+      bucket: "memorial-photo-review",
       path: signedUpload.path || filePath,
       token,
     });

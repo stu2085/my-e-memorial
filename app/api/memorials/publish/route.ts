@@ -24,6 +24,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid user session." }, { status: 401 });
     }
 
+    const { data: account, error: accountError } =
+      await supabaseAdmin.auth.admin.getUserById(user.id);
+
+    if (accountError || !account.user) {
+      return NextResponse.json(
+        { error: "Account status could not be verified." },
+        { status: 503 }
+      );
+    }
+
+    if (account.user.banned_until &&
+        Date.parse(account.user.banned_until) > Date.now()) {
+      return NextResponse.json(
+        { error: "Your account has been banned from MyEMemorial." },
+        { status: 403 }
+      );
+    }
+
     const { memorialId } = await req.json();
 
     if (!memorialId) {
@@ -32,7 +50,7 @@ export async function POST(req: Request) {
 
     const { data: memorial, error: memorialError } = await supabaseAdmin
       .from("memorials")
-      .select("id, owner_id")
+      .select("id, owner_id, is_draft, moderation_removed_at")
       .eq("id", memorialId)
       .single();
 
@@ -40,10 +58,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Memorial not found." }, { status: 404 });
     }
 
+    if (memorial.moderation_removed_at) {
+      return NextResponse.json(
+        { error: "This memorial has been administratively removed." },
+        { status: 403 }
+      );
+    }
+
     if (memorial.owner_id !== user.id) {
       return NextResponse.json(
         { error: "You do not have permission to publish this memorial." },
         { status: 403 }
+      );
+    }
+
+    if (memorial.is_draft !== false) {
+      return NextResponse.json(
+        { error: "Please complete Finish Review before publishing this memorial." },
+        { status: 400 }
       );
     }
 
@@ -57,6 +89,7 @@ export async function POST(req: Request) {
   .from("memorials")
   .update({
     is_published: true,
+    is_draft: false,
     updated_at: new Date().toISOString(),
   })
   .eq("id", memorialId)

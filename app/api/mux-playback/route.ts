@@ -95,7 +95,7 @@ async function hasAuthorizedVisitorSubmissionAccess(
   const { data: memorial, error: memorialError } =
     await supabaseAdmin
       .from("memorials")
-      .select("id, is_published, is_draft")
+      .select("id, is_published, is_draft, moderation_removed_at")
       .eq("id", memorialId)
       .maybeSingle();
 
@@ -103,7 +103,7 @@ async function hasAuthorizedVisitorSubmissionAccess(
     return false;
   }
 
-  return memorial.is_published === true && memorial.is_draft !== true;
+  return memorial.is_published === true && memorial.is_draft === false && !memorial.moderation_removed_at;
 }
 
 export async function POST(req: NextRequest) {

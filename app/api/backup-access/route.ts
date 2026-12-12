@@ -140,7 +140,7 @@ export async function GET(req: NextRequest) {
   } = await supabaseAdmin
     .from("memorials")
     .select(
-      "id, is_living_preplan, backup_email, backup_password, plan, payment_status"
+      "id, is_living_preplan, backup_email, backup_password, plan, payment_status, moderation_removed_at"
     )
     .eq("id", memorialId)
     .maybeSingle();
@@ -161,7 +161,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  if (!memorial) {
+  if (!memorial || memorial.moderation_removed_at) {
     return NextResponse.json({
       valid: false,
     });

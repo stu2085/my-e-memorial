@@ -1,4 +1,5 @@
 "use client";
+import { uploadToSupabase } from "../../../lib/photo-engine/uploadToSupabase";
 
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -281,24 +282,13 @@ export default function EditMemorialClient() {
     const uploadedUrls: string[] = [];
 
     for (const file of files) {
-      const ext = file.name.split(".").pop() || "jpg";
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const filePath = `${slugValue}/${folder}/${fileName}`;
+      const publicUrl = await uploadToSupabase({
+        file,
+        folder: `${slugValue}/${folder}`,
+        bucket: "memorial-photos"
+      });
 
-      const { error: uploadError } = await supabase.storage
-        .from("memorial-photos")
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: false,
-        });
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from("memorial-photos")
-        .getPublicUrl(filePath);
-
-      uploadedUrls.push(data.publicUrl);
+      uploadedUrls.push(publicUrl);
     }
 
     return uploadedUrls;
@@ -371,12 +361,29 @@ export default function EditMemorialClient() {
         gallery_photos: updatedGalleryPhotos,
       };
 
-      const { error } = await supabase
-        .from("memorials")
-        .update(updateData)
-        .eq("id", recordId);
+      const { data: { session } } = await supabase.auth.getSession();
 
-      if (error) throw error;
+      if (!session?.access_token) {
+        throw new Error("Please sign in before saving.");
+      }
+
+      const response = await fetch("/api/memorials/update", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          memorialId: recordId,
+          updatePayload: updateData
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to save memorial.");
+      }
 
       setOriginalSlug(finalSlug);
       setHeadstonePhotos(updatedHeadstonePhotos);
