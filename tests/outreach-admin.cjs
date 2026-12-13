@@ -65,3 +65,44 @@ assert.equal(
   "",
 );
 console.log("Outreach model checks passed");
+{
+  const r = {
+    id: "a",
+    organization_name: "Example",
+    organization_type: "hospice",
+    review_state: "draft",
+    status: "needs_review",
+    contact_verified_at: "2026-12-13",
+    contact_email: "office@example.org",
+    contact_source_url: "https://example.org/contact",
+    draft_subject: "For Example",
+    draft_body: "Dear Team",
+  };
+  const d = {
+    orgs: [r],
+    messages: [],
+    blocked: [],
+    templates: ["initial", "followup"].map((email_type) => ({
+      email_type,
+      organization_type: "hospice",
+      subject_template: "For [Organization Name]",
+      body_template: "Dear [Contact Name]",
+    })),
+  };
+  assert.equal(model.routineDraft(d, r), true);
+  for (const change of [
+    { draft_body: "edited" },
+    { contact_verified_at: null },
+    { status: "declined" },
+    { review_state: "approved" },
+  ])
+    assert.equal(model.routineDraft(d, { ...r, ...change }), false);
+  for (const change of [
+    { templates: d.templates.slice(0, 1) },
+    { templates: [...d.templates, ...d.templates] },
+    { messages: [{ organization_id: "a" }] },
+    { blocked: [{ organization_id: "a" }] },
+    { orgs: [r, { ...r, id: "b" }] },
+  ])
+    assert.equal(model.routineDraft({ ...d, ...change }, r), false);
+}
