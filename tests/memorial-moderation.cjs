@@ -113,8 +113,33 @@ global.fetch = async (_, options) => {
 };
 
 async function main() {
-  const { screenMemorialText } =
+  const { screenMemorialText, flaggedMemorialNames, checkMemorialName } =
     loadModule("lib/memorial-moderation.ts");
+
+  for (const record of [
+    { first_name: "Adultery Example", last_name: "Company" },
+    { full_name: "ADULTERY FRAUD Example" },
+    { middle_name: "F.R.A.U.D" },
+    { nickname: "ＳＣＡＭＭＥＲ" },
+    { maiden_name: "th\u200Bief" },
+    { last_name: "Beware of Example" }
+  ]) {
+    assert.equal((await screenMemorialText(record, {}, review)).status, 422);
+  }
+  const earlierName = { first_name: "Adu" };
+  assert.equal((await screenMemorialText({last_name:"ltery Example"}, earlierName, review)).status, 422);
+  const stored = { full_name: "Fraud Example" };
+  assert.equal((await screenMemorialText({}, stored, review)).status, 422);
+  assert.equal((await checkMemorialName(stored, async () => review)).status, 422);
+  approved = true;
+  assert.equal(await checkMemorialName(stored, async () => review), null);
+  approved = false;
+  for (const full_name of ["Lawrence Lim", "María O’Neill", "Jean-Luc Dupont", "李明", "Fraudenberg", "Anne Marie Smith III"]) {
+    assert.equal(flaggedMemorialNames({ full_name, obituary: "He investigated fraud." }).length, 0);
+  }
+  assert.equal(await screenMemorialText({full_name:"James Example"}, stored, review), null);
+  apiCalls = 0;
+  console.log("PASS: Name checks, corrections, publication, approval and legitimate names");
 
   const { screenMemorialPhotos } =
     loadModule("lib/memorial-photo-moderation.ts");
