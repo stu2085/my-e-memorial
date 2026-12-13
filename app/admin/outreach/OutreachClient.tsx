@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import {
   routineDraft,
+  outreachProgress,
   categories,
   states,
   url,
@@ -18,6 +19,9 @@ const tabs = [
   "Research",
   "Letters",
   "Activity",
+  "No response",
+  "Followed up",
+  "Active backlinks",
   "Backlinks",
   "Partners",
   "Performance",
@@ -423,6 +427,7 @@ export default function OutreachClient() {
     }
   };
   const d = data;
+  const progress = d ? outreachProgress(d) : undefined;
   const research = tab === "Research";
   const status = (r: Row) =>
     research
@@ -553,10 +558,9 @@ export default function OutreachClient() {
                   (r) => r.review_state === "approved" && !suppressed(d, r),
                 ).length,
               ],
-              [
-                "Active backlinks",
-                d.links.filter((l) => l.status === "active").length,
-              ],
+              ["Total backlinks contacted", progress?.contacted.length],
+              ["Backlinks followed up with", progress?.followed.length],
+              ["Active backlinks", progress?.active.length],
             ].map(([k, n]) => (
               <div key={k}>
                 <small>{k}</small>
@@ -564,6 +568,12 @@ export default function OutreachClient() {
               </div>
             ))}
           </div>
+          <small>
+            Contacts and follow-ups count each organization or website once.{" "}
+            {progress?.emailCount} follow-up{" "}
+            {progress?.emailCount === 1 ? "email" : "emails"} sent. Active
+            backlinks count individual verified links.
+          </small>
           <nav aria-label="Outreach sections">
             {tabs.map((t) => (
               <button
@@ -921,41 +931,136 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
         ))}
       </section>
     );
-  if (tab === "Backlinks")
+  const progress = outreachProgress(d);
+  if (tab === "No response" || tab === "Followed up") {
+    const waiting = tab === "No response";
+    const entries = waiting ? progress.waiting : progress.followed;
+    const sentDate = (value: string) =>
+      new Date(
+        value.length === 10 ? value + "T12:00:00Z" : value,
+      ).toLocaleDateString("en-US", {
+        timeZone: "America/New_York",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
     return (
       <section className="oaCard">
-        <h2>Backlinks</h2>
+        <h2>
+          {tab} · {entries.length}
+        </h2>
         <p>
-          Record the exact page that links to MyEMemorial. Enable daily checks
-          below each saved link only where automated access is permitted. Two
-          consecutive scans without a previously verified link mark it removed.
-          Check redirects and JavaScript-generated links manually.
+          {waiting
+            ? "Companies still awaiting a reply. Verified backlinks move to Active backlinks automatically."
+            : "Follow-up history by site, including companies that previously replied."}{" "}
+          Dates are Eastern time.
         </p>
-        <form
-          className="oaLine"
-          onSubmit={(e) => {
-            const v = form(e);
-            void save("link", v, "Backlink recorded for verification.");
-          }}
-        >
-          <Picker d={d} />
-          <label>
-            Source page
-            <input type="url" name="source" required placeholder="https://" />
-          </label>
-          <label>
-            Destination
-            <input
-              name="target"
-              type="url"
-              defaultValue="https://www.myememorial.com/"
-              required
+        {!entries.length && (
+          <p>
+            {waiting
+              ? "No companies awaiting a response."
+              : "No follow-ups sent yet."}
+          </p>
+        )}
+        {entries.map(({ r, initial, follow, answered }) => (
+          <article key={r.id}>
+            <div className="oaGrow">
+              <b>{r.organization_name}</b>
+              <p>
+                <External href={r.website_url}>{r.website_url}</External>
+              </p>
+              <p>
+                Initial email ·{" "}
+                {initial ? sentDate(initial) : "Date unavailable"}
+              </p>
+              <p>
+                Follow-up email ·{" "}
+                {follow ? "Sent " + sentDate(follow) : "Not sent"}
+              </p>
+              {r.manual_followup_group && (
+                <small>
+                  Manually recorded · one email may cover multiple sites
+                </small>
+              )}
+            </div>
+            <Status
+              v={
+                progress.active.some((l) => l.organization_id === r.id)
+                  ? "Active backlink"
+                  : answered
+                    ? "Reply recorded"
+                    : suppressed(d, r)
+                      ? "Suppressed"
+                      : waiting
+                        ? "No response"
+                        : label(r.status)
+              }
             />
-          </label>
-          <button className="primary">Record link</button>
-        </form>
-        {!d.links.length && <p>No backlinks recorded yet.</p>}
-        {d.links.map((l) => (
+          </article>
+        ))}
+      </section>
+    );
+  }
+  const activeOnly = tab === "Active backlinks";
+  const links = activeOnly ? progress.active : d.links;
+  if (tab === "Backlinks" || activeOnly)
+    return (
+      <section className="oaCard">
+        <h2>
+          {activeOnly ? "Active backlinks" : "Backlinks"} · {links.length}
+        </h2>
+        {activeOnly ? (
+          <p>
+            Currently verified links. All records and prior checks remain in
+            Backlinks.
+          </p>
+        ) : (
+          <>
+            <p>
+              Record the exact page that links to MyEMemorial. Enable daily
+              checks below each saved link only where automated access is
+              permitted. Two consecutive scans without a previously verified
+              link mark it removed. Check redirects and JavaScript-generated
+              links manually.
+            </p>
+            <form
+              className="oaLine"
+              onSubmit={(e) => {
+                const v = form(e);
+                void save("link", v, "Backlink recorded for verification.");
+              }}
+            >
+              <Picker d={d} />
+              <label>
+                Source page
+                <input
+                  type="url"
+                  name="source"
+                  required
+                  placeholder="https://"
+                />
+              </label>
+              <label>
+                Destination
+                <input
+                  name="target"
+                  type="url"
+                  defaultValue="https://www.myememorial.com/"
+                  required
+                />
+              </label>
+              <button className="primary">Record link</button>
+            </form>
+          </>
+        )}
+        {!links.length && (
+          <p>
+            {activeOnly
+              ? "No active backlinks yet."
+              : "No backlinks recorded yet."}
+          </p>
+        )}
+        {links.map((l) => (
           <article key={l.id}>
             <div className="oaGrow">
               <b>{org(l.organization_id)}</b>

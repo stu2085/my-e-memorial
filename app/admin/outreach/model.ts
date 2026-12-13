@@ -28,6 +28,8 @@ export type Row = {
   draft_body?: string;
   relevance_reason?: string;
   resource_page_url?: string;
+  manual_followup_date?: string;
+  manual_followup_group?: string;
   followup_due_at?: string;
   research_error?: string;
 };
@@ -134,6 +136,12 @@ export function suppressed(d: Data, r: Row) {
 export function followup(d: Data, r: Row) {
   const history = d.messages.filter((m) => m.organization_id === r.id);
   if (
+    r.manual_followup_date ||
+    d.links?.some(
+      (l) =>
+        l.organization_id === r.id &&
+        (l.status === "active" || l.first_verified_at),
+    ) ||
     suppressed(d, r) ||
     [
       "responded",
@@ -221,4 +229,73 @@ export function routineDraft(d: Data, r: Row) {
       return false;
   }
   return true;
+}
+
+export function outreachProgress(d: Data) {
+  const active = d.links.filter((l) => l.status === "active");
+  const verified = new Set(
+    d.links
+      .filter((l) => l.status === "active" || l.first_verified_at)
+      .map((l) => l.organization_id),
+  );
+  const replied = new Set<string>();
+  const first = new Map<string, string>(),
+    last = new Map<string, string>();
+  const emails = new Set<string>();
+  const held = new Set<string>();
+  for (const m of d.messages) {
+    const id = m.organization_id;
+    if (m.direction === "incoming") {
+      replied.add(id);
+      continue;
+    }
+    if (m.direction !== "outgoing") continue;
+    if (
+      ["failed", "bounced", "uncertain"].includes(m.delivery_state || m.status)
+    )
+      held.add(id);
+    if (
+      !m.sent_at ||
+      m.status !== "accepted" ||
+      (m.delivery_state && m.delivery_state !== "delivered")
+    )
+      continue;
+    if (m.email_type === "initial") first.set(id, m.sent_at);
+    if (m.email_type === "followup") {
+      last.set(id, m.sent_at);
+      emails.add(m.id);
+    }
+  }
+  const contacted = d.orgs
+    .flatMap((r) => {
+      const follow = last.get(r.id) || r.manual_followup_date;
+      const initial = first.get(r.id);
+      const answered =
+        replied.has(r.id) ||
+        ["responded", "interested", "declined"].includes(r.status);
+      if (
+        !initial &&
+        !follow &&
+        !answered &&
+        !["contacted", "no_response"].includes(r.status)
+      )
+        return [];
+      if (r.manual_followup_group)
+        emails.add("manual:" + r.manual_followup_group);
+      const waiting =
+        !answered &&
+        !held.has(r.id) &&
+        !verified.has(r.id) &&
+        r.status !== "backlink_added" &&
+        !suppressed(d, r);
+      return [{ r, initial, follow, waiting, answered }];
+    })
+    .sort((a, b) => a.r.organization_name.localeCompare(b.r.organization_name));
+  return {
+    active,
+    contacted,
+    followed: contacted.filter((c) => c.follow),
+    waiting: contacted.filter((c) => c.waiting),
+    emailCount: emails.size,
+  };
 }

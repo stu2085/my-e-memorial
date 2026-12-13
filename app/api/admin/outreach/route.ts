@@ -104,7 +104,7 @@ export async function POST(req: Request) {
         settings(),
         rows(
           "organizations",
-          "id,organization_name,organization_type,city,state,website_url,status,contact_email,contact_name,contact_source_url,contact_verified_at,review_version,review_state,draft_subject,draft_body,relevance_reason,resource_page_url,followup_due_at",
+          "id,organization_name,organization_type,city,state,website_url,status,contact_email,contact_name,contact_source_url,contact_verified_at,review_version,review_state,draft_subject,draft_body,relevance_reason,resource_page_url,followup_due_at,manual_followup_date,manual_followup_group",
         ),
         rows(
           "research_candidates",
