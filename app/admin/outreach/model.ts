@@ -53,6 +53,14 @@ export type Link = {
   destination_url: string;
   status: string;
   last_checked_at: string;
+  first_verified_at?: string;
+  last_seen_at?: string;
+  removed_at?: string;
+  check_permission?: string;
+  permission_until?: string;
+  check_note?: string;
+  check_version: string;
+  check_history?: { at: string; status: string; note: string }[];
 };
 export type Settings = {
   enabled: boolean;

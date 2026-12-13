@@ -27,6 +27,10 @@
     {
       "path": "/api/cron/outreach-replies",
       "schedule": "3,18,33,48 * * * *"
+    },
+    {
+      "path": "/api/cron/outreach-backlinks",
+      "schedule": "11,26,41,56 * * * *"
     }
   ]
 }

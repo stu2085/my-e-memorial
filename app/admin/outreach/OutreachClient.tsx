@@ -923,8 +923,10 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
       <section className="oaCard">
         <h2>Backlinks</h2>
         <p>
-          Open the source page and confirm the link points to the listed
-          destination before marking it active.
+          Record the exact page that links to MyEMemorial. Enable daily checks
+          below each saved link only where automated access is permitted. Two
+          consecutive scans without a previously verified link mark it removed.
+          Check redirects and JavaScript-generated links manually.
         </p>
         <form
           className="oaLine"
@@ -962,7 +964,73 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
                   {l.destination_url}
                 </External>
               </p>
-              Checked {date(l.last_checked_at)}
+              <p>
+                Checked {date(l.last_checked_at)} ·{" "}
+                {l.check_note || "Awaiting check"}
+              </p>
+              <p>
+                First verified {date(l.first_verified_at)} · Last seen{" "}
+                {date(l.last_seen_at)} · Last removed {date(l.removed_at)}
+              </p>
+              <details>
+                <summary>
+                  Daily checks ·{" "}
+                  {l.permission_until &&
+                  Date.parse(l.permission_until) > Date.now()
+                    ? "on until " +
+                      new Date(l.permission_until).toISOString().slice(0, 10) +
+                      " UTC"
+                    : "off"}
+                </summary>
+                <form
+                  key={l.check_version}
+                  onSubmit={(e) => {
+                    const v = form(e);
+                    void save(
+                      "monitorLink",
+                      { ...v, id: l.id, version: l.check_version },
+                      "Monitoring preference saved.",
+                    );
+                  }}
+                >
+                  <label>
+                    Permission for this page
+                    <select
+                      name="basis"
+                      defaultValue={l.check_permission || "off"}
+                    >
+                      <option value="off">Off · manual checks only</option>
+                      <option value="written_permission">
+                        Written permission received
+                      </option>
+                      <option value="terms_explicitly_allow">
+                        Site terms explicitly allow checks
+                      </option>
+                      <option value="owned_website">We own the website</option>
+                    </select>
+                  </label>
+                  <label>
+                    Stop on (UTC, within one year)
+                    <input
+                      type="date"
+                      name="until"
+                      defaultValue={l.permission_until?.slice(0, 10)}
+                    />
+                  </label>
+                  <button>Save monitoring</button>
+                </form>
+              </details>
+              {!!l.check_history?.length && (
+                <details>
+                  <summary>Recent checks</summary>
+                  {l.check_history.map((h) => (
+                    <p key={h.at}>
+                      {new Date(h.at).toLocaleString()} · {label(h.status)} ·{" "}
+                      {h.note}
+                    </p>
+                  ))}
+                </details>
+              )}
             </div>
             <Status v={l.status} />
             <form
