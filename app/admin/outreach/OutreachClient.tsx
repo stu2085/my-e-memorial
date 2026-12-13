@@ -487,6 +487,23 @@ export default function OutreachClient() {
         </div>
         {d && (
           <div>
+            <div>
+              Automatic approval {d.settings.auto_approve ? "on" : "off"}
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              style={{ color: "#991b1b", borderColor: "#991b1b" }}
+              onClick={() =>
+                void save(
+                  "stopOutreach",
+                  {},
+                  "Automatic approval and sending are off. Existing decisions are unchanged.",
+                )
+              }
+            >
+              Emergency stop
+            </button>{" "}
             <Status v={d.settings.enabled ? "enabled" : "sending paused"} />
             <p>
               {d.settings.daily_new_limit} new per weekday ·{" "}
@@ -760,6 +777,37 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
     return (
       <section className="oaCard">
         <h2>Campaign settings</h2>
+        <h3>Automatic approval</h3>
+        <p>
+          Approve new verified research contacts using approved templates.
+          Existing drafts stay unchanged. Exceptions remain for review. The
+          emergency stop turns off automatic approval and sending. Research can
+          still prepare drafts.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            const value = !d.settings.auto_approve;
+            if (
+              value &&
+              !confirm(
+                "Automatically approve future qualifying recipients without individual review? This does not enable sending.",
+              )
+            )
+              return;
+            void save(
+              "automaticApproval",
+              { value, version: d.settings.updated_at },
+              value
+                ? "Automatic approval is on. Sending unchanged."
+                : "Automatic approval is off. Sending unchanged.",
+            );
+          }}
+        >
+          {d.settings.auto_approve
+            ? "Turn off automatic approval"
+            : "Turn on automatic approval"}
+        </button>
         <p>
           Automatic sending is not connected to this dashboard. Resume stays
           locked until a provider is configured. Approving a letter does not

@@ -55,6 +55,7 @@ export type Link = {
 };
 export type Settings = {
   enabled: boolean;
+  auto_approve: boolean;
   daily_new_limit: number;
   followup_days: number;
   updated_at: string;
