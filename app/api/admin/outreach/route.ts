@@ -107,7 +107,7 @@ export async function POST(req: Request) {
           ),
           rows(
             "backlinks",
-            "id,organization_id,source_url,destination_url,status,last_checked_at",
+            "id,organization_id,source_url,destination_url,status,last_checked_at,permission_until,check_permission,first_verified_at,last_seen_at,removed_at,check_history,check_note,check_version",
           ),
           rows(
             "suppressions",
@@ -255,6 +255,61 @@ export async function POST(req: Request) {
           )
         : ok();
     }
+    if (op === "monitorLink") {
+      if (!uuid(b.id) || !uuid(b.version)) return invalid();
+      const basis = field("basis");
+      if (
+        ![
+          "off",
+          "owned_website",
+          "terms_explicitly_allow",
+          "written_permission",
+        ].includes(basis)
+      )
+        return invalid();
+      let until: string | null = null;
+      if (basis !== "off") {
+        const end = Date.parse(field("until") + "T00:00:00Z");
+        if (
+          !Number.isFinite(end) ||
+          end <= Date.now() ||
+          end > Date.now() + 366 * 86400000
+        )
+          return fail("Choose an expiry date within the next year.");
+        until = new Date(end).toISOString();
+        const { data: link } = await db
+          .from("outreach_backlinks")
+          .select("source_url,organization_id")
+          .eq("id", b.id)
+          .single();
+        if (!link) return conflict();
+        const { data: org } = await db
+          .from("outreach_organizations")
+          .select("website_url")
+          .eq("id", link.organization_id)
+          .single();
+        const { allowedPage } =
+          await import("../../../../lib/outreach/backlinks");
+        if (
+          !org ||
+          !web(org.website_url) ||
+          !allowedPage(link.source_url, org.website_url)
+        )
+          return fail("Use an HTTPS page on the organization's website.");
+      }
+      const res = await db
+        .from("outreach_backlinks")
+        .update({
+          check_permission: basis === "off" ? null : basis,
+          permission_until: until,
+          missing_once: false,
+        })
+        .eq("id", b.id)
+        .eq("check_version", b.version)
+        .select("id")
+        .single();
+      return res.error ? conflict() : ok();
+    }
     if (op === "checkLink") {
       if (
         !uuid(b.id) ||
@@ -272,6 +327,8 @@ export async function POST(req: Request) {
         .from("outreach_backlinks")
         .update({
           last_checked_at: now,
+          missing_once: false,
+          check_note: "Manual check",
           status: b.status,
           ...(b.status === "active" && !data.first_verified_at
             ? { first_verified_at: now }
