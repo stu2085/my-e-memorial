@@ -1,3 +1,4 @@
+import { partnerWebsite } from "../../../../lib/partners";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -90,36 +91,46 @@ export async function POST(req: Request) {
     const b = await req.json();
     const op = b.action;
     if (op === "load") {
-      const [s, orgs, candidates, messages, links, blocked, templates] =
-        await Promise.all([
-          settings(),
-          rows(
-            "organizations",
-            "id,organization_name,organization_type,city,state,website_url,status,contact_email,contact_name,contact_source_url,contact_verified_at,review_version,review_state,draft_subject,draft_body,relevance_reason,resource_page_url,followup_due_at",
-          ),
-          rows(
-            "research_candidates",
-            "id,organization_name,organization_type,city,state,website_url,status,research_error",
-          ),
-          rows(
-            "correspondence",
-            "id,organization_id,direction,email_type,response_category,status,delivery_state,subject,body,sent_at,received_at,created_at,error_message",
-          ),
-          rows(
-            "backlinks",
-            "id,organization_id,source_url,destination_url,status,last_checked_at,permission_until,check_permission,first_verified_at,last_seen_at,removed_at,check_history,check_note,check_version",
-          ),
-          rows(
-            "suppressions",
-            "id,email_address,organization_id,reason,created_at",
-          ),
-          db
-            .from("outreach_templates")
-            .select(
-              "organization_type,email_type,body_template,subject_template",
-            )
-            .not("approved_at", "is", null),
-        ]);
+      const [
+        s,
+        orgs,
+        candidates,
+        messages,
+        links,
+        blocked,
+        partners,
+        templates,
+      ] = await Promise.all([
+        settings(),
+        rows(
+          "organizations",
+          "id,organization_name,organization_type,city,state,website_url,status,contact_email,contact_name,contact_source_url,contact_verified_at,review_version,review_state,draft_subject,draft_body,relevance_reason,resource_page_url,followup_due_at",
+        ),
+        rows(
+          "research_candidates",
+          "id,organization_name,organization_type,city,state,website_url,status,research_error",
+        ),
+        rows(
+          "correspondence",
+          "id,organization_id,direction,email_type,response_category,status,delivery_state,subject,body,sent_at,received_at,created_at,error_message",
+        ),
+        rows(
+          "backlinks",
+          "id,organization_id,source_url,destination_url,status,last_checked_at,permission_until,check_permission,first_verified_at,last_seen_at,removed_at,check_history,check_note,check_version",
+        ),
+        rows(
+          "suppressions",
+          "id,email_address,organization_id,reason,created_at",
+        ),
+        rows(
+          "partners",
+          "id,name,category,website,description,city,state,published,version",
+        ),
+        db
+          .from("outreach_templates")
+          .select("organization_type,email_type,body_template,subject_template")
+          .not("approved_at", "is", null),
+      ]);
       if (s.error || templates.error) throw Error();
       return ok({
         settings: s.data,
@@ -128,6 +139,7 @@ export async function POST(req: Request) {
         messages,
         links,
         blocked,
+        partners,
         templates: templates.data,
       });
     }
@@ -155,6 +167,62 @@ export async function POST(req: Request) {
     const field = (name: string, n = 300) =>
       typeof b[name] === "string" && b[name].length <= n ? b[name].trim() : "";
     const address = field("email").toLowerCase();
+    if (op === "partnerSave") {
+      const name = field("name", 150),
+        city = field("city", 100),
+        state = field("state", 2),
+        category = field("category"),
+        description = field("description", 500),
+        website = partnerWebsite(field("website", 2048));
+      if (
+        !name ||
+        !city ||
+        !states.includes(state) ||
+        !categories.includes(category) ||
+        !description ||
+        !website
+      )
+        return fail(
+          "Complete all listing fields and use a public HTTPS website.",
+        );
+      const record = { name, city, state, category, website, description };
+      if (b.id !== undefined && (!uuid(b.id) || !uuid(b.version)))
+        return invalid();
+      const table = db.from("outreach_partners");
+      const action =
+        b.id === undefined
+          ? table.insert({ ...record, published: false })
+          : table
+              .update({ ...record, version: crypto.randomUUID() })
+              .eq("id", b.id)
+              .eq("version", b.version);
+      const { error } = await action.select("id").single();
+      if (error?.code === "23505")
+        return fail("This organization is already listed in that city.", 409);
+      return error ? conflict() : ok();
+    }
+    if (op === "partnerVisibility" || op === "partnerRemove") {
+      if (
+        !uuid(b.id) ||
+        !uuid(b.version) ||
+        (op === "partnerVisibility" && typeof b.published !== "boolean")
+      )
+        return invalid();
+      const table = db.from("outreach_partners");
+      const action =
+        op === "partnerRemove"
+          ? table.delete().eq("published", false)
+          : table.update({
+              published: b.published,
+              version: crypto.randomUUID(),
+            });
+      const { error } = await action
+        .eq("id", b.id)
+        .eq("version", b.version)
+        .select("id")
+        .single();
+      return error ? conflict() : ok();
+    }
     if (op === "save") {
       const name = field("name"),
         category = field("category"),

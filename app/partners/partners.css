@@ -1,0 +1,105 @@
+.partnerDirectory {
+  max-width: 1080px;
+  margin: auto;
+  padding: clamp(24px, 5vw, 60px) 20px;
+  color: #263e36;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.partnerDirectory header {
+  text-align: center;
+  margin: 0 auto 32px;
+  max-width: 630px;
+  font-size: 18px;
+}
+.partnerDirectory header p {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  font-weight: bold;
+  color: #765725;
+}
+.partnerDirectory :is(h1, h2, h3) {
+  font-family: Georgia, serif;
+  line-height: 1.22;
+  color: #103e34;
+}
+.partnerDirectory h1 {
+  font-size: clamp(38px, 6vw, 56px);
+  margin: 8px 0 16px;
+}
+.partnerDirectory h2 {
+  font-size: 29px;
+  margin: 32px 0 14px;
+}
+.partnerDirectory h3 {
+  font-size: 23px;
+  margin: 5px 0 12px;
+}
+.partnerFilters,
+.partnerDirectory article {
+  background: white;
+  border: 1px solid #d9ded7;
+  border-radius: 18px;
+  padding: 22px;
+  display: flex;
+  gap: 15px;
+}
+.partnerFilters {
+  align-items: end;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.partnerFilters label {
+  flex: 1 1 190px;
+  font-weight: bold;
+  font-size: 14px;
+  min-width: 0;
+}
+.partnerFilters select,
+.partnerFilters button {
+  display: block;
+  width: 100%;
+  font-weight: 400;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid #bdc8c1;
+  border-radius: 9px;
+  margin-top: 6px;
+  min-height: 46px;
+}
+.partnerFilters button {
+  width: auto;
+  background: #075e48;
+  color: white;
+  cursor: pointer;
+}
+.partnerDirectory a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: #075e48;
+  font-weight: bold;
+}
+.partnerCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+}
+.partnerDirectory article {
+  flex-direction: column;
+  gap: 0;
+  align-items: start;
+}
+.partnerDirectory article p {
+  font-weight: bold;
+  font-size: 14px;
+  color: #536a60;
+}
+.partnerDirectory article a {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.partnerDirectory aside {
+  margin-top: 42px;
+  border-top: 1px solid #d8d6c9;
+}

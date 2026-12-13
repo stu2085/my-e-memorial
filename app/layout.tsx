@@ -1,3 +1,4 @@
+import PartnerFooterLink from "./components/PartnerFooterLink";
 import PrivacyNotice from "./components/PrivacyNotice";
 import { Suspense } from "react";
 import ProductionTracking from "./components/ProductionTracking";
@@ -272,6 +273,7 @@ export default function RootLayout({
             >
               Our Story
             </Link>
+            <PartnerFooterLink />
             <Link
               href="/contact"
               className="whitespace-nowrap hover:text-stone-800"
