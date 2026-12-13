@@ -206,7 +206,7 @@ export async function POST(req: Request) {
       return fail("Invalid memorial ID.");
     }
 
-    if (!["remove", "ban"].includes(body.action)) {
+    if (!["remove", "ban", "reinstate"].includes(body.action)) {
       return fail("Invalid action.");
     }
 
@@ -218,6 +218,38 @@ export async function POST(req: Request) {
 
     if (lookupError || !memorial) {
       return fail("Memorial not found.", 404);
+    }
+
+    if (body.action === "reinstate") {
+      const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+      if (!reason || reason.length > 500 || body.confirmed !== true) {
+        return fail("Confirm reinstatement and provide a reason (1–500 characters).");
+      }
+      if (!memorial.moderation_removed_at || body.removedAt !== memorial.moderation_removed_at) {
+        return fail("Removal status changed. Search again.", 409);
+      }
+
+      const { data: published, error } = await db.rpc("reinstate_memorial", {
+        p_id: id,
+        p_removed_at: memorial.moderation_removed_at,
+        p_admin: auth.user.id,
+        p_reason: reason
+      });
+      if (error || typeof published !== "boolean") {
+        return fail("Unable to reinstate memorial. Refresh and check its status.", 409);
+      }
+
+      revalidatePath(`/memorial/${memorial.slug}`);
+      revalidatePath("/memorials");
+      revalidatePath("/search");
+      revalidatePath("/");
+      revalidatePath("/sitemap.xml");
+      revalidatePath("/my-memorials");
+      return NextResponse.json({
+        message: published
+          ? "Memorial reinstated and published. Account status unchanged."
+          : "Memorial reinstated as unpublished. Account status unchanged."
+      });
     }
 
     if (body.action === "remove") {

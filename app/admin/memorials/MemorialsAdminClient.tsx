@@ -36,7 +36,8 @@ export default function MemorialsAdminClient() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  async function request(action: string, id?: number, reviewReference?: string) {
+  async function request(action: string, id?: number, reviewReference?: string,
+    restore?: { reason: string; removedAt: string; confirmed: true }) {
     const { data } = await supabase.auth.getSession();
 
     if (!data.session?.access_token) {
@@ -49,7 +50,7 @@ export default function MemorialsAdminClient() {
         "Content-Type": "application/json",
         Authorization: `Bearer ${data.session.access_token}`
       },
-      body: JSON.stringify({ action, id, search, reference: reviewReference })
+      body: JSON.stringify({ action, id, search, reference: reviewReference, ...restore })
     });
 
     const result = await response.json();
@@ -112,10 +113,24 @@ export default function MemorialsAdminClient() {
     }
   }
 
-  async function moderate(action: "remove" | "ban", memorial: Memorial) {
+  async function moderate(action: "remove" | "ban" | "reinstate", memorial: Memorial) {
     const name = memorial.full_name || `Memorial ${memorial.id}`;
 
-    const warning = action === "remove"
+    let restore: { reason: string; removedAt: string; confirmed: true } | undefined;
+    if (action === "reinstate") {
+      if (!memorial.moderation_removed_at) return;
+      const reason = window.prompt(`Reason for reinstating ${name} (#${memorial.id})?`)?.trim();
+      if (reason === undefined) return;
+      if (!reason || reason.length > 500) {
+        window.alert("Enter a reason between 1 and 500 characters.");
+        return;
+      }
+      restore = { reason, removedAt: memorial.moderation_removed_at, confirmed: true };
+    }
+
+    const warning = action === "reinstate"
+      ? `Reinstate ${name} (#${memorial.id})? Previously published memorials will immediately become public again. Older removals without a saved status will return as drafts. Any account ban will remain in place.`
+      : action === "remove"
       ? `Remove ${name} from public view? Its database record will be preserved and republication blocked.`
       : `Ban the owner of ${name} for 10 years? This affects their entire account.`;
 
@@ -125,28 +140,13 @@ export default function MemorialsAdminClient() {
     setMessage("");
 
     try {
-      const result = await request(action, memorial.id);
+      const result = await request(action, memorial.id, undefined, restore);
       setMessage(result.message);
 
-      if (action === "ban") {
-        window.alert(result.message);
-
-        const refreshed = await request("list");
-        setMemorials(refreshed.memorials || []);
-      }
-
-      if (action === "remove") {
-        setMemorials(previous => previous.map(item =>
-          item.id === memorial.id
-            ? {
-                ...item,
-                is_draft: true,
-                is_published: false,
-                moderation_removed_at: new Date().toISOString()
-              }
-            : item
-        ));
-      }
+      if (action !== "remove") window.alert(result.message);
+      setMemorials([]);
+      const refreshed = await request("list");
+      setMemorials(refreshed.memorials || []);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Request failed.");
     } finally {
@@ -161,7 +161,7 @@ export default function MemorialsAdminClient() {
       </h1>
 
       <p className="mb-6 text-stone-600">
-        Remove inappropriate memorials and ban offending accounts.
+        Remove or reinstate memorials and manage account bans.
         Removed memorial records remain in the database.
       </p>
 
@@ -333,13 +333,23 @@ export default function MemorialsAdminClient() {
             )}
 
             <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-              <button
-                disabled={busy || !!memorial.moderation_removed_at}
-                onClick={() => void moderate("remove", memorial)}
-                className="rounded-lg bg-stone-800 px-4 py-3 text-white disabled:opacity-40"
-              >
-                Remove Memorial
-              </button>
+              {memorial.moderation_removed_at ? (
+                <button
+                  disabled={busy}
+                  onClick={() => void moderate("reinstate", memorial)}
+                  className="rounded-lg bg-emerald-800 px-4 py-3 text-white disabled:opacity-40"
+                >
+                  Reinstate Memorial
+                </button>
+              ) : (
+                <button
+                  disabled={busy}
+                  onClick={() => void moderate("remove", memorial)}
+                  className="rounded-lg bg-stone-800 px-4 py-3 text-white disabled:opacity-40"
+                >
+                  Remove Memorial
+                </button>
+              )}
 
               <button
                 disabled={busy || !memorial.owner_id ||
