@@ -1,3 +1,5 @@
+import { checkMemorialName } from "../../../lib/memorial-moderation";
+import { createModerationReviewSession } from "../../../lib/memorial-moderation-reviews";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -63,7 +65,7 @@ export async function POST(req: NextRequest) {
       await supabaseAdmin
         .from("memorials")
         .select(
-          "id, slug, is_living_preplan, is_published, death_date, moderation_removed_at"
+          "id, slug, is_living_preplan, is_published, death_date, moderation_removed_at, full_name, first_name, middle_name, last_name, maiden_name, nickname, owner_id"
         )
         .eq("id", memorialId)
         .single();
@@ -152,6 +154,13 @@ export async function POST(req: NextRequest) {
      * Ordinary Guided Flow saves still keep a Personal
      * E-Memorial private.
      */
+    const rejection = await checkMemorialName(memorial, () =>
+      createModerationReviewSession(memorial.owner_id, `memorial:${memorial.id}`)
+    );
+    if (rejection) {
+      return NextResponse.json({ error: rejection.error }, { status: rejection.status });
+    }
+
     const { error: updateError } = await supabaseAdmin
       .from("memorials")
       .update({

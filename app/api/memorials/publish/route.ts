@@ -1,3 +1,5 @@
+import { checkMemorialName } from "../../../../lib/memorial-moderation";
+import { createModerationReviewSession } from "../../../../lib/memorial-moderation-reviews";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
 
     const { data: memorial, error: memorialError } = await supabaseAdmin
       .from("memorials")
-      .select("id, owner_id, is_draft, moderation_removed_at")
+      .select("id, owner_id, is_draft, moderation_removed_at, full_name, first_name, middle_name, last_name, maiden_name, nickname")
       .eq("id", memorialId)
       .single();
 
@@ -83,6 +85,13 @@ export async function POST(req: Request) {
     const lastName = user.user_metadata?.last_name;
     if (typeof firstName !== "string" || !firstName.trim() || typeof lastName !== "string" || !lastName.trim()) {
       return NextResponse.json({ error: "Please save your first and last name in Basic Information before publishing." }, { status: 400 });
+    }
+
+    const rejection = await checkMemorialName(memorial, () =>
+      createModerationReviewSession(memorial.owner_id, `memorial:${memorial.id}`)
+    );
+    if (rejection) {
+      return NextResponse.json({ error: rejection.error }, { status: rejection.status });
     }
 
     const { error: updateError } = await supabaseAdmin
