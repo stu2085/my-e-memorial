@@ -824,8 +824,8 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
         <p>
           Sending requires separate provider activation. Up to five new contacts
           per weekday, 9 AM to 5 PM Eastern. One follow-up is eligible seven
-          days after confirmed delivery. Mark delivery in Activity only when the
-          provider confirms it. Queued messages wait.
+          days after confirmed delivery. Bulko can confirm delivery
+          automatically once connected. Queued messages wait.
         </p>
         <div className="oaLine">
           <button
@@ -1267,6 +1267,38 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
     );
   return (
     <section className="oaCard">
+      <h2>Delivery reporting</h2>
+      <p>
+        Bulko ·{" "}
+        {!d.settings.bulko_configured
+          ? "Signing secret not configured"
+          : d.settings.bulko_test_at || d.settings.bulko_matched_at
+            ? "Signed event received"
+            : "Waiting for a signed event"}
+      </p>
+      <p>
+        Last test ·{" "}
+        {d.settings.bulko_test_at
+          ? new Date(d.settings.bulko_test_at).toLocaleString()
+          : "None"}
+        <br />
+        Last matched event ·{" "}
+        {d.settings.bulko_matched_at
+          ? new Date(d.settings.bulko_matched_at).toLocaleString()
+          : "None"}
+      </p>
+      {d.settings.bulko_unmatched_at && (
+        <p>
+          Last unmatched event ·{" "}
+          {new Date(d.settings.bulko_unmatched_at).toLocaleString()}. Check the
+          provider log for messages sent outside this dashboard or mismatched
+          IDs.
+        </p>
+      )}
+      <p>
+        Delivered means the receiving mail server accepted the email. Inbox
+        placement is unknown.
+      </p>
       <h2>Correspondence · {d.messages.length}</h2>
       <p>
         Shared mailbox · Last successful check{" "}
@@ -1274,8 +1306,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
           ? new Date(d.settings.reply_checked_at).toLocaleString()
           : "pending"}
         . Checks run every 15 minutes for recorded recipients. Check Outlook for
-        replies from other addresses and use Opt-outs for missed requests. Bulko
-        delivery is tracked separately.
+        replies from other addresses and use Opt-outs for missed requests.
       </p>
       {d.settings.reply_check_failed_at &&
       d.settings.reply_check_failed_at > (d.settings.reply_checked_at || "") ? (
@@ -1409,35 +1440,38 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
                 {m.error_message}
               </details>
             </div>
+            {m.bulko_event && <small>Bulko · {label(m.bulko_event)}</small>}
             <Status v={m.delivery_state || m.status} />
-            {m.direction === "outgoing" && m.status === "accepted" && (
-              <form
-                className="oaLine"
-                onSubmit={(e) => {
-                  const v = form(e);
-                  void save(
-                    "delivery",
-                    { id: m.id, ...v },
-                    "Delivery record updated.",
-                  );
-                }}
-              >
-                <select
-                  aria-label="Provider status"
-                  name="status"
-                  required
-                  defaultValue=""
+            {m.direction === "outgoing" &&
+              m.status === "accepted" &&
+              !m.bulko_event && (
+                <form
+                  className="oaLine"
+                  onSubmit={(e) => {
+                    const v = form(e);
+                    void save(
+                      "delivery",
+                      { id: m.id, ...v },
+                      "Delivery record updated.",
+                    );
+                  }}
                 >
-                  <option value="">Provider status</option>
-                  {["queued", "delivered", "failed", "bounced"].map((s) => (
-                    <option key={s} value={s}>
-                      {label(s)}
-                    </option>
-                  ))}
-                </select>
-                <button>Log status</button>
-              </form>
-            )}
+                  <select
+                    aria-label="Provider status"
+                    name="status"
+                    required
+                    defaultValue=""
+                  >
+                    <option value="">Provider status</option>
+                    {["queued", "delivered", "failed", "bounced"].map((s) => (
+                      <option key={s} value={s}>
+                        {label(s)}
+                      </option>
+                    ))}
+                  </select>
+                  <button>Log status</button>
+                </form>
+              )}
           </article>
         ))}
     </section>
