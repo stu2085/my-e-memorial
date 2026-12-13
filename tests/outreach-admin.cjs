@@ -43,11 +43,13 @@ const sent = {
   email_type: "initial",
   direction: "outgoing",
   status: "accepted",
-  sent_at: "2026-12-14T14:00:00Z",
+  sent_at: "2026-12-14T13:00:00Z",
+  delivery_state: "delivered",
+  delivery_confirmed_at: "2026-12-14T14:00:00Z",
 };
 const data = { messages: [sent], settings: { followup_days: 7 }, blocked: [] };
 assert.equal(model.followup(data, org), "2026-12-21T14:00:00.000Z");
-for (const delivery_state of ["queued", "failed", "bounced"])
+for (const delivery_state of [undefined, "queued", "failed", "bounced"])
   assert.equal(
     model.followup({ ...data, messages: [{ ...sent, delivery_state }] }, org),
     "",

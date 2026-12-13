@@ -822,9 +822,10 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
             : "Turn on automatic approval"}
         </button>
         <p>
-          Automatic sending is not connected to this dashboard. Resume stays
-          locked until a provider is configured. Approving a letter does not
-          send it.
+          Sending requires separate provider activation. Up to five new contacts
+          per weekday, 9 AM to 5 PM Eastern. One follow-up is eligible seven
+          days after confirmed delivery. Mark delivery in Activity only when the
+          provider confirms it. Queued messages wait.
         </p>
         <div className="oaLine">
           <button
@@ -860,7 +861,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
               name="limit"
               type="number"
               min="0"
-              max="100"
+              max="5"
               required
               defaultValue={d.settings.daily_new_limit}
             />
@@ -1409,7 +1410,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
               </details>
             </div>
             <Status v={m.delivery_state || m.status} />
-            {m.direction === "outgoing" && m.status !== "cancelled" && (
+            {m.direction === "outgoing" && m.status === "accepted" && (
               <form
                 className="oaLine"
                 onSubmit={(e) => {

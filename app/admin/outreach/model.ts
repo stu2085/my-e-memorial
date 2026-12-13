@@ -41,6 +41,7 @@ export type Message = {
   email_type: string;
   status: string;
   delivery_state?: string;
+  delivery_confirmed_at?: string;
   subject: string;
   body: string;
   sent_at: string;
@@ -163,17 +164,17 @@ export function followup(d: Data, r: Row) {
   const sent = history.find(
     (m) =>
       m.email_type === "initial" &&
+      m.direction === "outgoing" &&
       m.sent_at &&
-      (m.delivery_state === "delivered" ||
-        (!m.delivery_state && m.status === "accepted")),
+      m.status === "accepted" &&
+      m.delivery_state === "delivered" &&
+      m.delivery_confirmed_at,
   );
-  if (!sent) return "";
-  return (
-    r.followup_due_at ||
-    new Date(
-      Date.parse(sent.sent_at) + 86400000 * d.settings.followup_days,
-    ).toISOString()
-  );
+  if (!sent?.delivery_confirmed_at) return "";
+  return new Date(
+    Date.parse(sent.delivery_confirmed_at) +
+      86400000 * d.settings.followup_days,
+  ).toISOString();
 }
 
 // The API supplies only approved templates. This selector grants no permissions.

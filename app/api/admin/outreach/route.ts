@@ -112,7 +112,7 @@ export async function POST(req: Request) {
         ),
         rows(
           "correspondence",
-          "id,organization_id,direction,email_type,response_category,status,delivery_state,subject,body,sent_at,received_at,created_at,error_message",
+          "id,organization_id,direction,email_type,response_category,status,delivery_state,delivery_confirmed_at,subject,body,sent_at,received_at,created_at,error_message",
         ),
         rows(
           "backlinks",
@@ -420,7 +420,7 @@ export async function POST(req: Request) {
           updated_at: new Date().toISOString(),
         })
         .eq("direction", "outgoing")
-        .neq("status", "cancelled")
+        .eq("status", "accepted")
         .eq("id", b.id)
         .select("id")
         .single();
@@ -479,7 +479,7 @@ export async function POST(req: Request) {
       if (
         !Number.isInteger(b.limit) ||
         b.limit < 0 ||
-        b.limit > 100 ||
+        b.limit > 5 ||
         !b.totals ||
         keys.some((k) => !Number.isInteger(b.totals[k]) || b.totals[k] < 0) ||
         keys.reduce((sum, k) => sum + b.totals[k], 0) !== 100
