@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import {
+  routineDraft,
   categories,
   states,
   url,
@@ -471,6 +472,10 @@ export default function OutreachClient() {
           r.status,
         ) &&
         r.review_state !== "rejected";
+  const routine =
+    !research && d
+      ? visible.filter((r) => ready(r) && routineDraft(d, r)).slice(0, 100)
+      : [];
   const selectable = visible.filter(eligible).slice(0, 100);
   return (
     <main className="oa">
@@ -583,7 +588,7 @@ export default function OutreachClient() {
               <p>
                 {research
                   ? "Review the source and business contact before saving a letter. Weekly research reports can be entered using Add organization."
-                  : "Approval records your decision only. Use Edit to verify a contact or revise its letter."}
+                  : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
               <div className="oaLine">
                 <input
@@ -627,6 +632,16 @@ export default function OutreachClient() {
                   ))}
                 </select>
               </div>
+              {!research && (
+                <button
+                  type="button"
+                  disabled={!routine.length}
+                  onClick={() => decide(routine, true)}
+                >
+                  Approve matching recipients in current results (
+                  {routine.length})
+                </button>
+              )}
               <div className="oaLine">
                 <label className="oaCheck">
                   <input

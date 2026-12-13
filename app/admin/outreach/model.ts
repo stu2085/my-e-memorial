@@ -154,3 +154,58 @@ export function followup(d: Data, r: Row) {
     ).toISOString()
   );
 }
+
+// The API supplies only approved templates. This selector grants no permissions.
+export function routineDraft(d: Data, r: Row) {
+  if (
+    r.review_state !== "draft" ||
+    !["candidate", "needs_review", "eligible"].includes(r.status) ||
+    !r.contact_verified_at ||
+    !url(r.contact_source_url) ||
+    !r.contact_email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/) ||
+    !r.organization_name.trim() ||
+    suppressed(d, r) ||
+    d.messages.some((m) => m.organization_id === r.id) ||
+    d.orgs.some(
+      (o) =>
+        o.id !== r.id &&
+        o.contact_email?.trim().toLowerCase() ===
+          r.contact_email?.trim().toLowerCase(),
+    )
+  )
+    return false;
+  const fields: Record<string, string> = {
+    "[Contact Name]": r.contact_name?.trim() || "Team",
+    "[Organization Name]": r.organization_name.trim(),
+  };
+  if (Object.values(fields).some((v) => /[\r\n\[\]]/.test(v))) return false;
+  const render = (s: string) =>
+    s
+      .replace(/\[Contact Name\]|\[Organization Name\]/g, (k) => fields[k])
+      .replaceAll("**", "")
+      .replace(/\r\n/g, "\n")
+      .trim();
+  for (const kind of ["initial", "followup"]) {
+    const matches = d.templates.filter(
+      (t) =>
+        t.organization_type === r.organization_type && t.email_type === kind,
+    );
+    if (matches.length !== 1) return false;
+    const subject = render(matches[0].subject_template),
+      body = render(matches[0].body_template);
+    if (
+      !subject ||
+      !body ||
+      /[\r\n]/.test(subject) ||
+      /[\[\]]/.test(subject + body)
+    )
+      return false;
+    if (
+      kind === "initial" &&
+      (r.draft_subject?.trim() !== subject ||
+        r.draft_body?.replace(/\r\n/g, "\n").trim() !== body)
+    )
+      return false;
+  }
+  return true;
+}
