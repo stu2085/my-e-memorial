@@ -81,6 +81,7 @@ export type Settings = {
   };
 };
 export type Data = {
+  partners: import("../../../lib/partners").Partner[];
   orgs: Row[];
   candidates: Row[];
   messages: Message[];

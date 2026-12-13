@@ -1,4 +1,5 @@
 "use client";
+import { groups, type Partner } from "../../../lib/partners";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import {
@@ -18,6 +19,7 @@ const tabs = [
   "Letters",
   "Activity",
   "Backlinks",
+  "Partners",
   "Performance",
   "Opt-outs",
   "Settings",
@@ -773,6 +775,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
     .map((r) => ({ r, when: followup(d, r) }))
     .filter((x) => x.when)
     .sort((a, b) => a.when.localeCompare(b.when));
+  if (tab === "Partners") return <PartnerAdmin d={d} save={save} />;
   if (tab === "Settings")
     return (
       <section className="oaCard">
@@ -1331,6 +1334,215 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
             )}
           </article>
         ))}
+    </section>
+  );
+}
+
+function PartnerAdmin({ d, save }: { d: Data; save: Save }) {
+  const [source, setSource] = useState("");
+  const o = d.orgs.find((r) => r.id === source);
+  function fields(p?: Partner) {
+    return (
+      <>
+        <div className="oaLine">
+          <label>
+            Organization name
+            <input
+              name="name"
+              required
+              maxLength={150}
+              defaultValue={p?.name ?? o?.organization_name}
+            />
+          </label>
+          <label>
+            Category
+            <select
+              name="category"
+              required
+              defaultValue={p?.category ?? o?.organization_type ?? ""}
+            >
+              <option value="">Choose category</option>
+              {Object.entries(groups).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            City
+            <input
+              name="city"
+              required
+              maxLength={100}
+              defaultValue={p?.city ?? o?.city}
+            />
+          </label>
+          <label>
+            State
+            <select
+              required
+              name="state"
+              defaultValue={p?.state ?? o?.state ?? ""}
+            >
+              <option value="">Choose state</option>
+              {states.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label>
+          Public website
+          <input
+            required
+            type="url"
+            name="website"
+            placeholder="https://"
+            maxLength={2048}
+            defaultValue={p?.website ?? o?.website_url}
+          />
+        </label>
+        <label>
+          Description for families
+          <textarea
+            name="description"
+            maxLength={500}
+            required
+            rows={3}
+            defaultValue={p?.description}
+          />
+        </label>
+      </>
+    );
+  }
+  const entries = d.partners ?? [];
+  return (
+    <section className="oaCard">
+      <div className="oaLine">
+        <h2>
+          Partners · {entries.filter((p) => p.published).length} published
+        </h2>
+        <a target="_blank" rel="noopener noreferrer" href="/partners">
+          View public directory ↗
+        </a>
+      </div>
+      <p>
+        Only approved listings appear on Our Partners. Outreach approvals and
+        backlinks do not publish listings. Use public information only.
+      </p>
+      <details key={entries.length}>
+        <summary>Add a partner</summary>
+        <label>
+          Start from an organization (optional)
+          <select value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="">Enter manually</option>
+            {d.orgs.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.organization_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <form
+          key={source}
+          onSubmit={(e) =>
+            void save(
+              "partnerSave",
+              form(e),
+              "Partner draft saved. Review it before publishing.",
+            )
+          }
+        >
+          {fields()}
+          <button className="primary">Save draft</button>
+        </form>
+      </details>
+      {!entries.length && <p>No partner listings yet.</p>}
+      {entries.map((p) => {
+        const key = { id: p.id, version: p.version };
+        return (
+          <article key={p.version}>
+            <div className="oaGrow">
+              <b>{p.name}</b> <Status v={p.published ? "Published" : "Draft"} />
+              <p>
+                {groups[p.category]} · {p.city}, {p.state}
+              </p>
+              <p>{p.description}</p>
+              <External href={p.website}>{p.website}</External>
+              <details>
+                <summary>Edit listing</summary>
+                <form
+                  onSubmit={(e) => {
+                    const v = form(e);
+                    if (
+                      !p.published ||
+                      confirm(
+                        "Publish these edits to the public directory now?",
+                      )
+                    )
+                      void save(
+                        "partnerSave",
+                        { ...key, ...v },
+                        "Listing updated.",
+                      );
+                  }}
+                >
+                  {fields(p)}
+                  <button>
+                    {p.published
+                      ? "Approve and publish changes"
+                      : "Save draft changes"}
+                  </button>
+                </form>
+              </details>
+              <div className="oaLine">
+                <button
+                  className="primary"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        (p.published ? "Unpublish " : "Approve and publish ") +
+                          p.name +
+                          "?",
+                      )
+                    )
+                      void save(
+                        "partnerVisibility",
+                        { ...key, published: !p.published },
+                        p.published
+                          ? "Listing unpublished."
+                          : "Listing published.",
+                      );
+                  }}
+                >
+                  {p.published ? "Unpublish" : "Approve and publish"}
+                </button>
+                {!p.published && (
+                  <button
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Permanently remove the draft for " +
+                            p.name +
+                            "? Outreach records will stay unchanged.",
+                        )
+                      )
+                        void save(
+                          "partnerRemove",
+                          key,
+                          "Partner draft removed.",
+                        );
+                    }}
+                  >
+                    Remove draft
+                  </button>
+                )}
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </section>
   );
 }
