@@ -106,3 +106,66 @@ console.log("Outreach model checks passed");
   ])
     assert.equal(model.routineDraft({ ...d, ...change }, r), false);
 }
+{
+  const company = { ...org, organization_name: "Example", status: "contacted" };
+  const follow = {
+    ...sent,
+    id: "follow",
+    email_type: "followup",
+    sent_at: "2026-12-21T14:00:00Z",
+  };
+  const sample = {
+    ...data,
+    orgs: [company],
+    links: [],
+    messages: [sent, follow],
+  };
+  const before = model.outreachProgress(sample);
+  assert.equal(before.waiting[0].follow, follow.sent_at);
+  assert.equal(before.contacted.length, 1);
+  assert.equal(before.emailCount, 1);
+  for (const state of ["queued", "bounced", "failed"])
+    assert.equal(
+      model.outreachProgress({
+        ...sample,
+        messages: [sent, { ...follow, delivery_state: state }],
+      }).followed.length,
+      0,
+    );
+  const active = { organization_id: company.id, status: "active" };
+  const after = model.outreachProgress({ ...sample, links: [active, active] });
+  assert.equal(after.waiting.length, 0);
+  assert.equal(after.followed.length, 1);
+  assert.equal(after.active.length, 2);
+  assert.equal(model.followup({ ...data, links: [active] }, company), "");
+  assert.equal(
+    model.outreachProgress({
+      ...sample,
+      messages: [sent, { ...follow, direction: "incoming" }],
+    }).waiting.length,
+    0,
+  );
+  assert.equal(
+    model.outreachProgress({
+      ...sample,
+      blocked: [{ organization_id: company.id }],
+    }).waiting.length,
+    0,
+  );
+  const batch = model.outreachProgress({
+    ...sample,
+    messages: [],
+    orgs: ["a", "b", "c"].map((id) => ({
+      ...company,
+      id,
+      status: "responded",
+      manual_followup_date: "2026-12-13",
+      manual_followup_group: "single",
+    })),
+  });
+  assert.equal(batch.emailCount, 1);
+  assert.equal(batch.followed.length, 3);
+  assert.equal(batch.contacted.length, 3);
+  assert.equal(batch.waiting.length, 0);
+  console.log("Outreach counts and list transitions passed");
+}
