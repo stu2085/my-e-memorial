@@ -1,0 +1,1176 @@
+"use client";
+import { useEffect, useState, useRef, type FormEvent } from "react";
+import { supabase } from "../../lib/supabase";
+import {
+  categories,
+  states,
+  url,
+  suppressed,
+  followup,
+  type Data,
+  type Row,
+} from "./model";
+import "./outreach.css";
+
+const tabs = [
+  "Research",
+  "Letters",
+  "Activity",
+  "Backlinks",
+  "Performance",
+  "Opt-outs",
+  "Settings",
+];
+const label = (v?: string) =>
+  (v || "Unknown").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
+const date = (v?: string) =>
+  v
+    ? new Date(v).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "—";
+const form = (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  return Object.fromEntries(new FormData(e.currentTarget));
+};
+type Save = (
+  action: string,
+  values: Record<string, unknown>,
+  message: string,
+  after?: string,
+) => Promise<void>;
+function External({ href, children }: { href?: string; children: string }) {
+  return url(href) ? (
+    <a target="_blank" rel="noopener noreferrer" href={url(href)}>
+      {children} ↗
+    </a>
+  ) : null;
+}
+function Status({ v }: { v: string }) {
+  return (
+    <span className="oaTag" data-state={v}>
+      {label(v)}
+    </span>
+  );
+}
+function Picker({ d }: { d: Data }) {
+  return (
+    <label>
+      Organization
+      <select name="org" required defaultValue="">
+        <option value="">Choose organization</option>
+        {d.orgs.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.organization_name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function ready(r: Row) {
+  return !!(
+    r.contact_verified_at &&
+    r.contact_email &&
+    r.contact_source_url &&
+    r.draft_body &&
+    r.draft_subject &&
+    !/\[[^\]]+\]/.test(r.draft_body + r.draft_subject) &&
+    r.review_state === "draft"
+  );
+}
+async function request(action: string, values: Record<string, unknown> = {}) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session)
+    throw Error("Sign in with your administrator account to open outreach.");
+  const res = await fetch("/api/admin/outreach", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + data.session.access_token,
+    },
+    body: JSON.stringify({ ...values, action }),
+    cache: "no-store",
+  });
+  const json = await res.json();
+  if (!res.ok) throw Error(json.error || "Request failed.");
+  return json;
+}
+type Edit = { r?: Row; candidate?: boolean };
+function Editor({
+  d,
+  edit,
+  save,
+  close,
+}: {
+  d: Data;
+  edit: Edit;
+  save: Save;
+  close: () => void;
+}) {
+  const { r, candidate } = edit;
+  const [category, cat] = useState(r?.organization_type || categories[0]);
+  const [name, setName] = useState(r?.organization_name || "");
+  const [contact, setContact] = useState(r?.contact_name || "");
+  const [title, setTitle] = useState("");
+  const template = d.templates.find(
+    (t) => t.organization_type === category && t.email_type === "initial",
+  );
+  const personalize = (s = "") =>
+    s
+      .replaceAll("[Organization Name]", name || "[Organization Name]")
+      .replaceAll("[Contact Name]", contact || "Team")
+      .replaceAll(
+        "[Verified Resource Page or Article Title]",
+        title || "[Verified Resource Page or Article Title]",
+      )
+      .replaceAll("**", "");
+  const [subjectOverride, setSubject] = useState<string | undefined>(
+    r?.draft_subject ?? undefined,
+  );
+  const [bodyOverride, setBody] = useState<string | undefined>(
+    r?.draft_body ?? undefined,
+  );
+  const subject = subjectOverride ?? personalize(template?.subject_template);
+  const body = bodyOverride ?? personalize(template?.body_template);
+  const [verified, verify] = useState(!!r?.contact_verified_at);
+  const footer = [
+    "Warm regards,",
+    d.settings.sender_name,
+    d.settings.business_name,
+    d.settings.business_mailing_address,
+    "",
+    d.settings.unsubscribe_footer,
+  ].join("\n");
+  const blocked = r && suppressed(d, r);
+  const locked =
+    !!blocked ||
+    !!(r && !candidate && d.messages.some((m) => m.organization_id === r.id));
+  return (
+    <section className="oaCard">
+      <div className="oaLine">
+        <h2>{r?.organization_name || "New organization"}</h2>
+        <button onClick={close}>Back to list</button>
+      </div>
+      <p>
+        {locked
+          ? "History retained. Contact edits are locked."
+          : "Saving creates an unapproved draft. Verify the public business address before approving."}
+      </p>
+      <form
+        onSubmit={(e) => {
+          const fields = form(e);
+          void save(
+            "save",
+            {
+              ...fields,
+              verified,
+              id: candidate ? undefined : r?.id,
+              candidate: candidate ? r?.id : undefined,
+              version: r?.review_version,
+            },
+            "Draft saved. No email sent.",
+            "Letters",
+          );
+        }}
+      >
+        <fieldset disabled={locked}>
+          <div className="oaFields">
+            <label>
+              Organization
+              <input
+                name="name"
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  verify(false);
+                }}
+              />
+            </label>
+            <label>
+              Category
+              <select
+                name="category"
+                value={category}
+                onChange={(e) => cat(e.target.value)}
+              >
+                {categories.map((x) => (
+                  <option key={x} value={x}>
+                    {label(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              State
+              <select name="state" required defaultValue={r?.state || ""}>
+                <option value="">Select</option>
+                {states.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              City
+              <input name="city" defaultValue={r?.city || ""} />
+            </label>
+            <label>
+              Website
+              <input
+                required
+                type="url"
+                name="website"
+                placeholder="https://"
+                defaultValue={r?.website_url || ""}
+                onChange={() => verify(false)}
+              />
+            </label>
+            <label>
+              Contact source page
+              <input
+                required
+                type="url"
+                name="source"
+                placeholder="https://"
+                defaultValue={r?.contact_source_url || ""}
+                onChange={() => verify(false)}
+              />
+            </label>
+            <label>
+              Business email
+              <input
+                required
+                type="email"
+                name="email"
+                defaultValue={r?.contact_email || ""}
+                onChange={() => verify(false)}
+              />
+            </label>
+            <label>
+              Contact or team
+              <input
+                name="contact"
+                value={contact}
+                placeholder="Team"
+                onChange={(e) => {
+                  setContact(e.target.value);
+                  verify(false);
+                }}
+              />
+            </label>
+          </div>
+          <div className="oaLine">
+            <External href={r?.website_url}>Website</External>
+            <External href={r?.contact_source_url}>Contact source</External>
+            <External href={r?.resource_page_url}>Resources</External>
+          </div>
+          <label className="oaCheck">
+            <input
+              type="checkbox"
+              checked={verified}
+              onChange={(e) => verify(e.target.checked)}
+            />{" "}
+            I verified this business contact on the official website and
+            confirmed it is appropriate for outreach.
+          </label>
+          <label>
+            Why this organization fits
+            <textarea
+              name="reason"
+              rows={2}
+              defaultValue={r?.relevance_reason || ""}
+            />
+          </label>
+          <h3>Initial letter</h3>
+          {category === "memorial_resource" && (
+            <label>
+              Verified article or page title
+              <input value={title} onChange={(e) => setTitle(e.target.value)} />
+            </label>
+          )}
+          <div className="oaLine">
+            <button
+              type="button"
+              disabled={!template}
+              onClick={() => {
+                if (
+                  !body ||
+                  window.confirm(
+                    "Replace subject and body with the personalized template?",
+                  )
+                ) {
+                  setSubject(undefined);
+                  setBody(undefined);
+                }
+              }}
+            >
+              Apply personalized template
+            </button>
+            <small>Reapply after changing contact or category.</small>
+          </div>
+          <label>
+            Subject
+            <input
+              name="subject"
+              required
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            />
+          </label>
+          <label>
+            Message
+            <textarea
+              rows={12}
+              name="body"
+              required
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          </label>
+          <small>Standard signature and opt-out</small>
+          <pre>{footer}</pre>
+          <details>
+            <summary>Preview seven-day follow-up</summary>
+            <pre>
+              {personalize(
+                d.templates.find(
+                  (t) =>
+                    t.organization_type === category &&
+                    t.email_type === "followup",
+                )?.body_template,
+              )}
+            </pre>
+          </details>
+          {!locked && <button className="primary">Save draft</button>}
+        </fieldset>
+      </form>
+    </section>
+  );
+}
+export default function OutreachClient() {
+  const [data, setData] = useState<Data>();
+  const [busy, setBusy] = useState(true),
+    [notice, notify] = useState(""),
+    [error, fail] = useState("");
+  const [tab, setTab] = useState(tabs[0]),
+    [search, find] = useState(""),
+    [filter, setFilter] = useState(""),
+    [state, setState] = useState("");
+  const [selected, pick] = useState<string[]>([]),
+    [edit, open] = useState<Edit>();
+  const guard = useRef(false);
+  function go(t: string) {
+    setTab(t);
+    open(undefined);
+    find("");
+    setFilter("");
+    setState("");
+    pick([]);
+    window.scrollTo(0, 0);
+  }
+  async function load() {
+    const next: Data = await request("load");
+    setData(next);
+    pick([]);
+  }
+  useEffect(() => {
+    let live = true;
+    request("load")
+      .then((d) => {
+        if (live) setData(d);
+      })
+      .catch((e) => {
+        if (live) fail(e.message);
+      })
+      .finally(() => {
+        if (live) setBusy(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const save: Save = async (action, values, message, after) => {
+    if (guard.current) return;
+    guard.current = true;
+    setBusy(true);
+    fail("");
+    notify("");
+    let changed = false;
+    try {
+      if (action !== "load") {
+        await request(action, values);
+        changed = true;
+      }
+      await load();
+      if (after) go(after);
+      notify(message);
+    } catch (e) {
+      if (changed) {
+        setData(undefined);
+        open(undefined);
+        fail("Saved, but refresh failed. Reload to see the latest records.");
+      } else fail(e instanceof Error ? e.message : "Request failed.");
+    } finally {
+      guard.current = false;
+      setBusy(false);
+      window.scrollTo(0, 0);
+    }
+  };
+  const d = data;
+  const research = tab === "Research";
+  const status = (r: Row) =>
+    research
+      ? r.status
+      : suppressed(d!, r)
+        ? "suppressed"
+        : r.review_state || "draft";
+  const list = d ? (research ? d.candidates : d.orgs) : [];
+  const visible = list
+    .filter(
+      (r) =>
+        (!state || r.state === state) &&
+        (!filter ||
+          (filter === "ready"
+            ? ready(r) && !suppressed(d!, r)
+            : filter === status(r))) &&
+        [r.organization_name, r.organization_type, r.city, r.contact_email]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+    )
+    .sort((a, b) => a.organization_name.localeCompare(b.organization_name));
+  const chosen = visible.filter((r) => selected.includes(r.id));
+  function decide(rows: Row[], approve = false) {
+    if (
+      !rows.length ||
+      !confirm(
+        (approve ? "Approve " : "Reject ") +
+          rows.length +
+          " selected " +
+          (research ? "candidates" : "letters") +
+          "? No email will be sent.\n\n" +
+          rows.map((r) => r.organization_name).join("\n"),
+      )
+    )
+      return;
+    void save(
+      research ? "rejectCandidates" : approve ? "approve" : "reject",
+      { items: rows.map((r) => ({ id: r.id, version: r.review_version })) },
+      rows.length + (approve ? " approved." : " rejected.") + " No email sent.",
+    );
+  }
+  const eligible = (r: Row) =>
+    research
+      ? ["pending", "needs_review"].includes(r.status)
+      : !suppressed(d!, r) &&
+        !d!.messages.some((m) => m.organization_id === r.id) &&
+        ["candidate", "needs_review", "eligible", "declined"].includes(
+          r.status,
+        ) &&
+        r.review_state !== "rejected";
+  const selectable = visible.filter(eligible).slice(0, 100);
+  return (
+    <main className="oa">
+      <header>
+        <div>
+          <a href="/admin/beta-codes">← Administration</a>
+          <h1>Outreach Administration</h1>
+          <p>MyEMemorial · National outreach</p>
+        </div>
+        {d && (
+          <div>
+            <Status v={d.settings.enabled ? "enabled" : "sending paused"} />
+            <p>
+              {d.settings.daily_new_limit} new per weekday ·{" "}
+              {d.settings.followup_days} days to follow up
+            </p>
+          </div>
+        )}
+      </header>
+      {error && (
+        <p className="oaError" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="oaNotice" role="status">
+          {notice}
+        </p>
+      )}
+      {busy && <p role="status">Updating outreach records…</p>}
+      {!d && !busy && (
+        <div className="oaLine">
+          <a href="/login?mode=login&redirect=%2Fadmin%2Foutreach">
+            Administrator sign-in
+          </a>
+          <button onClick={() => location.reload()}>Retry</button>
+        </div>
+      )}
+      {d && (
+        <fieldset disabled={busy}>
+          <div className="oaStats">
+            {[
+              [
+                "Open candidates",
+                d.candidates.filter((r) =>
+                  ["pending", "needs_review"].includes(r.status),
+                ).length,
+              ],
+              [
+                "Ready for approval",
+                d.orgs.filter((r) => ready(r) && !suppressed(d, r)).length,
+              ],
+              [
+                "Approved letters",
+                d.orgs.filter(
+                  (r) => r.review_state === "approved" && !suppressed(d, r),
+                ).length,
+              ],
+              [
+                "Active backlinks",
+                d.links.filter((l) => l.status === "active").length,
+              ],
+            ].map(([k, n]) => (
+              <div key={k}>
+                <small>{k}</small>
+                <strong>{n}</strong>
+              </div>
+            ))}
+          </div>
+          <nav aria-label="Outreach sections">
+            {tabs.map((t) => (
+              <button
+                key={t}
+                aria-pressed={tab === t}
+                onClick={() => {
+                  if (!edit || confirm("Close this letter without saving?")) {
+                    go(t);
+                    notify("");
+                    fail("");
+                  }
+                }}
+              >
+                {t}
+              </button>
+            ))}
+            {!edit && (
+              <button onClick={() => save("load", {}, "Records refreshed.")}>
+                Refresh
+              </button>
+            )}
+          </nav>
+          {edit ? (
+            <Editor
+              d={d}
+              edit={edit}
+              close={() => open(undefined)}
+              save={save}
+            />
+          ) : research || tab === "Letters" ? (
+            <section className="oaCard">
+              <div className="oaLine">
+                <h2>
+                  {research ? "Research candidates" : "Letter review"} ·{" "}
+                  {visible.length}
+                </h2>
+                <button className="primary" onClick={() => open({})}>
+                  + Add organization
+                </button>
+              </div>
+              <p>
+                {research
+                  ? "Review the source and business contact before saving a letter. Weekly research reports can be entered using Add organization."
+                  : "Approval records your decision only. Use Edit to verify a contact or revise its letter."}
+              </p>
+              <div className="oaLine">
+                <input
+                  aria-label="Search"
+                  placeholder="Organization, city, category or email"
+                  value={search}
+                  onChange={(e) => {
+                    find(e.target.value);
+                    pick([]);
+                  }}
+                />
+                <select
+                  aria-label="Filter state"
+                  value={state}
+                  onChange={(e) => {
+                    setState(e.target.value);
+                    pick([]);
+                  }}
+                >
+                  <option value="">All states</option>
+                  {states.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter status"
+                  value={filter}
+                  onChange={(e) => {
+                    setFilter(e.target.value);
+                    pick([]);
+                  }}
+                >
+                  <option value="">All statuses</option>
+                  {(research
+                    ? ["pending", "needs_review", "processed", "rejected"]
+                    : ["draft", "ready", "approved", "rejected", "suppressed"]
+                  ).map((s) => (
+                    <option value={s} key={s}>
+                      {label(s)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="oaLine">
+                <label className="oaCheck">
+                  <input
+                    type="checkbox"
+                    checked={
+                      !!selectable.length &&
+                      selectable.every((r) => selected.includes(r.id))
+                    }
+                    onChange={(e) =>
+                      pick(e.target.checked ? selectable.map((r) => r.id) : [])
+                    }
+                  />
+                  Select available ({selectable.length})
+                </label>
+                {!research && (
+                  <button
+                    className="primary"
+                    disabled={!chosen.length || chosen.some((r) => !ready(r))}
+                    onClick={() => decide(chosen, true)}
+                  >
+                    Approve ({chosen.length})
+                  </button>
+                )}
+                <button
+                  disabled={!chosen.length}
+                  onClick={() => decide(chosen)}
+                >
+                  Reject ({chosen.length})
+                </button>
+              </div>
+              {!visible.length && <p>No matching records.</p>}
+              {visible.map((r) => (
+                <article key={r.id}>
+                  <input
+                    type="checkbox"
+                    aria-label={"Select " + r.organization_name}
+                    checked={selected.includes(r.id)}
+                    disabled={
+                      !eligible(r) ||
+                      (!selected.includes(r.id) && selected.length >= 100)
+                    }
+                    onChange={(e) =>
+                      pick(
+                        e.target.checked
+                          ? [...selected, r.id]
+                          : selected.filter((id) => id !== r.id),
+                      )
+                    }
+                  />
+                  <div className="oaGrow">
+                    <b>{r.organization_name}</b>
+                    <p>
+                      {[r.city, r.state, label(r.organization_type)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <External href={r.website_url}>Website</External>{" "}
+                    {!research && (
+                      <>
+                        <span>
+                          {r.contact_email} ·{" "}
+                          {r.contact_verified_at ? "Verified" : "Unverified"}
+                        </span>{" "}
+                        <External href={r.contact_source_url}>Source</External>
+                      </>
+                    )}
+                    {r.draft_body && (
+                      <details>
+                        <summary>{r.draft_subject}</summary>
+                        <pre>{r.draft_body}</pre>
+                      </details>
+                    )}
+                  </div>
+                  <Status v={status(r)} />
+                  {(!research || eligible(r)) && (
+                    <button
+                      onClick={() => {
+                        open({ r, candidate: research });
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      {research ? "Review" : "View / edit"}
+                    </button>
+                  )}
+                  {!research && eligible(r) && ready(r) && (
+                    <button
+                      className="primary"
+                      onClick={() => decide([r], true)}
+                    >
+                      Approve
+                    </button>
+                  )}
+                </article>
+              ))}
+            </section>
+          ) : (
+            <Tracking key={tab} d={d} tab={tab} save={save} />
+          )}
+        </fieldset>
+      )}
+    </main>
+  );
+}
+
+function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
+  const org = (id: string) =>
+    d.orgs.find((o) => o.id === id)?.organization_name || "Unassigned";
+  const [by, group] = useState<"state" | "organization_type">("state");
+  const [targets, setTargets] = useState(d.settings.research_geography.totals);
+  const sum = Object.values(targets).reduce((a, b) => a + b, 0);
+  const due = d.orgs
+    .map((r) => ({ r, when: followup(d, r) }))
+    .filter((x) => x.when)
+    .sort((a, b) => a.when.localeCompare(b.when));
+  if (tab === "Settings")
+    return (
+      <section className="oaCard">
+        <h2>Campaign settings</h2>
+        <p>
+          Automatic sending is not connected to this dashboard. Resume stays
+          locked until a provider is configured. Approving a letter does not
+          send it.
+        </p>
+        <div className="oaLine">
+          <button
+            disabled={!d.settings.enabled}
+            onClick={() => save("pause", {}, "Sending paused.")}
+          >
+            Pause sending
+          </button>
+          <button disabled>Resume sending</button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            const fields = form(e);
+            if (
+              confirm(
+                "Save these research targets and daily limit? Sending will stay unchanged.",
+              )
+            )
+              void save(
+                "settings",
+                {
+                  limit: Number(fields.limit),
+                  totals: targets,
+                  version: d.settings.updated_at,
+                },
+                "Settings saved. Sending unchanged.",
+              );
+          }}
+        >
+          <label>
+            New contacts per weekday
+            <input
+              name="limit"
+              type="number"
+              min="0"
+              max="100"
+              required
+              defaultValue={d.settings.daily_new_limit}
+            />
+          </label>
+          <h3>Four-week targets · {sum} of 100</h3>
+          <p>
+            Each week has 25 research slots. Other rotates across the remaining
+            39 states.
+          </p>
+          <div className="oaFields">
+            {Object.entries(targets)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, n]) => (
+                <label key={k}>
+                  {k}
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    required
+                    value={n}
+                    onChange={(e) =>
+                      setTargets({ ...targets, [k]: Number(e.target.value) })
+                    }
+                  />
+                </label>
+              ))}
+          </div>
+          <button className="primary" disabled={sum !== 100}>
+            Save settings
+          </button>
+        </form>
+      </section>
+    );
+  if (tab === "Opt-outs")
+    return (
+      <section className="oaCard">
+        <h2>Suppressed addresses · {d.blocked.length}</h2>
+        <p>
+          Opt-outs block approval and cancel pending messages for the matching
+          address. No mail is sent.
+        </p>
+        <form
+          className="oaLine"
+          onSubmit={(e) => {
+            const v = form(e);
+            if (
+              confirm("Suppress " + v.email + " and cancel pending messages?")
+            )
+              void save("suppress", v, "Address suppressed.");
+          }}
+        >
+          <label>
+            Email address
+            <input type="email" required name="email" />
+          </label>
+          <label>
+            Reason
+            <input name="reason" required defaultValue="Unsubscribe request" />
+          </label>
+          <button className="primary">Suppress address</button>
+        </form>
+        {d.blocked.map((s) => (
+          <article key={s.email_address}>
+            <b>{s.email_address}</b>
+            {s.reason} · {date(s.created_at)}
+          </article>
+        ))}
+      </section>
+    );
+  if (tab === "Backlinks")
+    return (
+      <section className="oaCard">
+        <h2>Backlinks</h2>
+        <p>
+          Open the source page and confirm the link points to the listed
+          destination before marking it active.
+        </p>
+        <form
+          className="oaLine"
+          onSubmit={(e) => {
+            const v = form(e);
+            void save("link", v, "Backlink recorded for verification.");
+          }}
+        >
+          <Picker d={d} />
+          <label>
+            Source page
+            <input type="url" name="source" required placeholder="https://" />
+          </label>
+          <label>
+            Destination
+            <input
+              name="target"
+              type="url"
+              defaultValue="https://www.myememorial.com/"
+              required
+            />
+          </label>
+          <button className="primary">Record link</button>
+        </form>
+        {!d.links.length && <p>No backlinks recorded yet.</p>}
+        {d.links.map((l) => (
+          <article key={l.id}>
+            <div className="oaGrow">
+              <b>{org(l.organization_id)}</b>
+              <p>
+                <External href={l.source_url}>{l.source_url}</External>
+              </p>
+              <p>
+                <External href={l.destination_url}>
+                  {l.destination_url}
+                </External>
+              </p>
+              Checked {date(l.last_checked_at)}
+            </div>
+            <Status v={l.status} />
+            <form
+              className="oaLine"
+              onSubmit={(e) => {
+                const v = form(e);
+                void save(
+                  "checkLink",
+                  { ...v, id: l.id },
+                  "Manual link check recorded.",
+                );
+              }}
+            >
+              <select
+                aria-label="Manual result"
+                name="status"
+                required
+                defaultValue=""
+              >
+                <option value="">Manual result</option>
+                <option value="active">Active</option>
+                <option value="removed">Removed</option>
+                <option value="inaccessible">Inaccessible</option>
+              </select>
+              <button>Save check</button>
+            </form>
+          </article>
+        ))}
+      </section>
+    );
+  if (tab === "Performance")
+    return (
+      <section className="oaCard">
+        <div className="oaLine">
+          <h2>Outreach performance</h2>
+          <select
+            aria-label="Group by"
+            value={by}
+            onChange={(e) =>
+              group(e.target.value === "state" ? "state" : "organization_type")
+            }
+          >
+            <option value="state">By state</option>
+            <option value="organization_type">By category</option>
+          </select>
+        </div>
+        <p>
+          All-time counts from recorded activity. Weekly reports appear here
+          once entered.
+        </p>
+        <div className="oaScroll">
+          <table>
+            <thead>
+              <tr>
+                {[
+                  by === "state" ? "State" : "Category",
+                  "Open research",
+                  "Organizations",
+                  "Approved",
+                  "Sent",
+                  "Replies",
+                  "Active links",
+                ].map((h) => (
+                  <th key={h}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[...new Set([...d.orgs, ...d.candidates].map((o) => o[by]))]
+                .sort()
+                .map((k) => {
+                  const rows = d.orgs.filter((o) => o[by] === k);
+                  const ids = new Set(rows.map((o) => o.id));
+                  const msgs = d.messages.filter((m) =>
+                    ids.has(m.organization_id),
+                  );
+                  return (
+                    <tr key={k}>
+                      <td>{label(k)}</td>
+                      <td>
+                        {
+                          d.candidates.filter(
+                            (c) =>
+                              c[by] === k &&
+                              ["pending", "needs_review"].includes(c.status),
+                          ).length
+                        }
+                      </td>
+                      <td>{rows.length}</td>
+                      <td>
+                        {
+                          rows.filter(
+                            (o) =>
+                              o.review_state === "approved" &&
+                              !suppressed(d, o),
+                          ).length
+                        }
+                      </td>
+                      <td>
+                        {
+                          msgs.filter(
+                            (m) => m.direction === "outgoing" && m.sent_at,
+                          ).length
+                        }
+                      </td>
+                      <td>
+                        {msgs.filter((m) => m.email_type === "reply").length}
+                      </td>
+                      <td>
+                        {
+                          d.links.filter(
+                            (l) =>
+                              ids.has(l.organization_id) &&
+                              l.status === "active",
+                          ).length
+                        }
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  return (
+    <section className="oaCard">
+      <h2>Correspondence · {d.messages.length}</h2>
+      <p>
+        Recorded events only. Bulko delivery and mailbox replies are not synced.
+        Record opt-outs on the Opt-outs tab immediately.
+      </p>
+      <details>
+        <summary>Log a previously sent letter</summary>
+        <p>
+          Only record a letter already submitted outside this dashboard. This
+          does not send an email.
+        </p>
+        <form
+          onSubmit={(e) => {
+            const v = form(e),
+              r = d.orgs.find((o) => o.id === v.id);
+            if (
+              r &&
+              confirm(
+                "Record a previous submission for " + r.organization_name + "?",
+              )
+            )
+              void save(
+                "logSent",
+                {
+                  ...v,
+                  version: r.review_version,
+                  sent: new Date(String(v.sent)).toISOString(),
+                },
+                "Submission recorded.",
+              );
+          }}
+        >
+          <label>
+            Approved letter
+            <select name="id" required defaultValue="">
+              <option value="">Select organization</option>
+              {d.orgs
+                .filter(
+                  (r) =>
+                    r.review_state === "approved" &&
+                    !suppressed(d, r) &&
+                    !d.messages.some((m) => m.organization_id === r.id),
+                )
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.organization_name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Submission time (local)
+            <input name="sent" type="datetime-local" required />
+          </label>
+          <label>
+            Provider status
+            <select name="status">
+              <option value="accepted">Accepted</option>
+              <option value="queued">Queued</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </label>
+          <button>Record submission</button>
+        </form>
+      </details>
+      <details>
+        <summary>Record a reply</summary>
+        <form
+          onSubmit={(e) => {
+            const v = form(e);
+            if (
+              confirm(
+                "Record this incoming reply and stop follow-up reminders?",
+              )
+            )
+              void save("reply", v, "Reply logged.");
+          }}
+        >
+          <Picker d={d} />
+          <label>
+            Reply text
+            <textarea name="body" required rows={4} />
+          </label>
+          <button>Log reply</button>
+        </form>
+      </details>
+      <h3>Follow-up reminders</h3>
+      {!due.length && <p>No follow-ups scheduled.</p>}
+      {due.map(({ r, when }) => (
+        <article key={r.id}>
+          <b>{r.organization_name}</b>
+          {date(when)}
+          <Status v={Date.parse(when) <= Date.now() ? "due" : "upcoming"} />
+        </article>
+      ))}
+      <h3>Message history</h3>
+      {!d.messages.length && <p>No correspondence recorded.</p>}
+      {[...d.messages]
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((m) => (
+          <article key={m.id}>
+            <div className="oaGrow">
+              <b>{org(m.organization_id)}</b>
+              <p>
+                {label(m.email_type)} ·{" "}
+                {date(m.received_at || m.sent_at || m.created_at)}
+              </p>
+              <details>
+                <summary>{m.subject || "View message"}</summary>
+                <pre>{m.body}</pre>
+                {m.error_message}
+              </details>
+            </div>
+            <Status v={m.delivery_state || m.status} />
+            {m.direction === "outgoing" && m.status !== "cancelled" && (
+              <form
+                className="oaLine"
+                onSubmit={(e) => {
+                  const v = form(e);
+                  void save(
+                    "delivery",
+                    { id: m.id, ...v },
+                    "Delivery record updated.",
+                  );
+                }}
+              >
+                <select
+                  aria-label="Provider status"
+                  name="status"
+                  required
+                  defaultValue=""
+                >
+                  <option value="">Provider status</option>
+                  {["queued", "delivered", "failed", "bounced"].map((s) => (
+                    <option key={s} value={s}>
+                      {label(s)}
+                    </option>
+                  ))}
+                </select>
+                <button>Log status</button>
+              </form>
+            )}
+          </article>
+        ))}
+    </section>
+  );
+}

@@ -1,0 +1,269 @@
+.oa {
+  max-width: 1180px;
+  margin: 32px auto 80px;
+  padding: 0 22px;
+  color: #223832;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.oa fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.oa header,
+.oa .oaLine,
+.oa article,
+.oa nav,
+.oa .oaCheck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.oa header {
+  background: #113f36;
+  color: white;
+  justify-content: space-between;
+  padding: 28px 32px;
+  border-radius: 22px;
+}
+.oa h1,
+.oa h2 {
+  font:
+    normal clamp(26px, 3vw, 38px)/1.2 Georgia,
+    serif;
+  margin: 10px 0 4px;
+}
+.oa h2 {
+  font-size: 27px;
+  margin: 0;
+}
+.oa h3 {
+  font-size: 18px;
+  font-weight: 650;
+  margin-top: 24px;
+}
+.oa a,
+.oa summary {
+  color: #04604e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.oa header a,
+.oa header p {
+  color: #d7eae3;
+}
+.oa p {
+  color: #536661;
+  margin: 5px 0;
+}
+.oa .oaStats,
+.oa .oaFields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.oa .oaStats div,
+.oa .oaCard {
+  border: 1px solid #d6dfda;
+  border-radius: 16px;
+  background: white;
+  padding: 18px;
+}
+.oa .oaStats strong {
+  display: block;
+  font:
+    32px Georgia,
+    serif;
+  color: #095343;
+  margin-top: 4px;
+}
+.oa .oaCard {
+  padding: 24px;
+}
+.oa .oaLine,
+.oa nav {
+  margin: 14px 0;
+}
+.oa .oaLine h2 {
+  margin-right: auto;
+}
+.oa nav {
+  gap: 5px;
+}
+.oa button,
+.oa select,
+.oa input:not([type="checkbox"]),
+.oa textarea {
+  color: #213d36;
+  background: white;
+  border: 1px solid #c6d3ce;
+  border-radius: 9px;
+  padding: 10px 12px;
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+.oa input:not([type="checkbox"]),
+.oa textarea,
+.oa label select {
+  width: 100%;
+}
+.oa .oaLine > input {
+  flex: 1 1 230px;
+}
+.oa label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.oa label input,
+.oa label textarea {
+  font-weight: 400 !important;
+  font-size: 16px !important;
+}
+.oa form > label,
+.oa details,
+.oa pre {
+  margin: 14px 0;
+}
+.oa pre {
+  white-space: pre-wrap;
+  background: #f3f6f3;
+  padding: 14px;
+  border-radius: 10px;
+  font: inherit;
+}
+.oa button {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.oa nav button {
+  background: transparent;
+  border-color: transparent;
+}
+.oa nav button:last-child {
+  margin-left: auto;
+  border-color: #abbbb5;
+}
+.oa button:enabled:hover {
+  background: #e4f2ea;
+  color: #123f37;
+}
+.oa button.primary,
+.oa button[aria-pressed="true"] {
+  background: #075b49;
+  color: white;
+}
+.oa button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.oa input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #075b49;
+  flex: none;
+}
+.oa article {
+  border-top: 1px solid #e2e8e4;
+  padding: 18px 0;
+}
+.oa article p,
+.oa small,
+.oa article span,
+.oa article a {
+  font-size: 14px;
+}
+.oaGrow {
+  flex: 1 1 290px;
+  min-width: 0;
+}
+.oa .oaTag {
+  font-size: 13px;
+  font-weight: 600;
+  color: #34564b;
+  background: #e8efec;
+  border-radius: 22px;
+  padding: 5px 12px;
+}
+.oa .oaTag[data-state="approved"],
+.oa .oaTag[data-state="active"],
+.oa .oaNotice {
+  background: #d9f6e3;
+  color: #165239;
+}
+.oa .oaTag[data-state="sending paused"],
+.oa .oaTag[data-state="needs_review"] {
+  background: #fff0ce;
+  color: #774910;
+}
+.oa .oaError,
+.oa .oaTag[data-state="suppressed"],
+.oa .oaTag[data-state="rejected"] {
+  background: #ffe7e0;
+  color: #892711;
+}
+.oa .oaError,
+.oa .oaNotice {
+  padding: 14px;
+  border-radius: 10px;
+}
+.oaScroll {
+  overflow: auto;
+}
+.oa table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.oa th,
+.oa td {
+  padding: 12px;
+  border-bottom: 1px solid #dde6df;
+}
+.oa th {
+  background: #eef5ef;
+  font-size: 14px;
+}
+@media (max-width: 850px) {
+  .oa .oaStats,
+  .oa .oaFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oa .oaCard,
+  .oa header,
+  .oa .oaStats div {
+    padding: 15px;
+  }
+  .oa {
+    padding: 0 12px;
+  }
+  .oa .oaLine label {
+    width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .oa .oaFields {
+    grid-template-columns: 1fr;
+  }
+  .oa .oaGrow {
+    flex-basis: 75%;
+  }
+  .oa nav button {
+    padding: 9px;
+  }
+  .oa article {
+    gap: 9px;
+  }
+}

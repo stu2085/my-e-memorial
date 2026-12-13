@@ -1,0 +1,370 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import {
+  categories,
+  states,
+  url as web,
+  allocate,
+} from "../../../admin/outreach/model";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ADMIN_EMAIL = "mike@realchoicerealestate.com";
+
+function fail(error: string, status = 400) {
+  return NextResponse.json(
+    { error },
+    { status, headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+export async function POST(req: Request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !key) {
+    return fail("Server configuration missing.", 503);
+  }
+
+  const db = createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+
+  const authorization = req.headers.get("authorization") || "";
+
+  if (!authorization.startsWith("Bearer ")) {
+    return fail("Sign in required.", 401);
+  }
+
+  const { data: auth, error: authError } = await db.auth.getUser(
+    authorization.slice(7),
+  );
+
+  if (
+    authError ||
+    auth.user?.email?.toLowerCase() !== ADMIN_EMAIL ||
+    !auth.user?.email_confirmed_at
+  ) {
+    return fail("Access denied.", 403);
+  }
+
+  const ok = (data: unknown = { ok: true }) =>
+    NextResponse.json(data, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  const conflict = () =>
+    fail("Record changed or unavailable. Refresh before trying again.", 409);
+  const invalid = () =>
+    fail("Check the required fields, email address and website links.");
+  const uuid = (v: unknown) =>
+    typeof v === "string" &&
+    /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+  const email = (s: string) =>
+    /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s) && s.length <= 254;
+  const settings = () =>
+    db
+      .from("outreach_settings")
+      .select(
+        "enabled,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
+      )
+      .eq("id", 1)
+      .single();
+  async function rows(table: string, fields: string) {
+    const result: unknown[] = [];
+    for (let start = 0; ; start += 500) {
+      const res = await db
+        .from("outreach_" + table)
+        .select(fields)
+        .order("id")
+        .range(start, start + 499);
+      if (res.error) throw Error("Read failed");
+      result.push(...res.data);
+      if (res.data.length < 500) return result;
+    }
+  }
+  try {
+    const b = await req.json();
+    const op = b.action;
+    if (op === "load") {
+      const [s, orgs, candidates, messages, links, blocked, templates] =
+        await Promise.all([
+          settings(),
+          rows(
+            "organizations",
+            "id,organization_name,organization_type,city,state,website_url,status,contact_email,contact_name,contact_source_url,contact_verified_at,review_version,review_state,draft_subject,draft_body,relevance_reason,resource_page_url,followup_due_at",
+          ),
+          rows(
+            "research_candidates",
+            "id,organization_name,organization_type,city,state,website_url,status,research_error",
+          ),
+          rows(
+            "correspondence",
+            "id,organization_id,direction,email_type,status,delivery_state,subject,body,sent_at,received_at,created_at,error_message",
+          ),
+          rows(
+            "backlinks",
+            "id,organization_id,source_url,destination_url,status,last_checked_at",
+          ),
+          rows(
+            "suppressions",
+            "id,email_address,organization_id,reason,created_at",
+          ),
+          db
+            .from("outreach_templates")
+            .select(
+              "organization_type,email_type,body_template,subject_template",
+            )
+            .not("approved_at", "is", null),
+        ]);
+      if (s.error || templates.error) throw Error();
+      return ok({
+        settings: s.data,
+        orgs,
+        candidates,
+        messages,
+        links,
+        blocked,
+        templates: templates.data,
+      });
+    }
+    const change = async (p: unknown) => {
+      const { error } = await db.rpc("outreach_admin_change", {
+        op,
+        p,
+        actor: auth.user.id,
+      });
+      if (!error) return ok();
+      if (error.code === "23505")
+        return fail(
+          "This website or email already belongs to an organization.",
+          409,
+        );
+      if (error.message === "Suppressed")
+        return fail("This address or organization is suppressed.", 409);
+      if (error.message === "Not eligible")
+        return fail(
+          "Verify each contact and complete the letter before approving.",
+          409,
+        );
+      return conflict();
+    };
+    const field = (name: string, n = 300) =>
+      typeof b[name] === "string" && b[name].length <= n ? b[name].trim() : "";
+    const address = field("email").toLowerCase();
+    if (op === "save") {
+      const name = field("name"),
+        category = field("category"),
+        state = field("state"),
+        website = web(field("website", 2048)),
+        source = web(field("source", 2048)),
+        subject = field("subject"),
+        body = field("body", 20000);
+      if (
+        !name ||
+        !categories.includes(category) ||
+        !states.includes(state) ||
+        !website ||
+        !source ||
+        !email(address) ||
+        !subject ||
+        /[\r\n]/.test(subject) ||
+        !body ||
+        (b.id && (!uuid(b.id) || !uuid(b.version))) ||
+        (b.candidate && !uuid(b.candidate)) ||
+        (b.id && b.candidate)
+      )
+        return invalid();
+      return await change({
+        id: b.id || null,
+        version: b.version || null,
+        candidate: b.candidate || null,
+        name,
+        category,
+        state,
+        website,
+        source,
+        subject,
+        body,
+        email: address,
+        verified: b.verified === true,
+        domain: new URL(website).hostname.toLowerCase().replace(/^www\./, ""),
+        city: field("city"),
+        contact: field("contact"),
+        reason: field("reason", 2000),
+      });
+    }
+    if (["approve", "reject", "rejectCandidates"].includes(op)) {
+      if (
+        !Array.isArray(b.items) ||
+        !b.items.length ||
+        b.items.length > 100 ||
+        !b.items.every(
+          (i: { id: string; version: string }) =>
+            uuid(i.id) && (op === "rejectCandidates" || uuid(i.version)),
+        )
+      )
+        return invalid();
+      return await change({ items: b.items });
+    }
+    if (op === "suppress") {
+      if (!email(address) || !field("reason")) return invalid();
+      return await change({ email: address, reason: field("reason") });
+    }
+    if (op === "logSent") {
+      const sent = Date.parse(b.sent);
+      if (
+        !uuid(b.id) ||
+        !uuid(b.version) ||
+        !Number.isFinite(sent) ||
+        sent > Date.now() ||
+        !["queued", "delivered", "accepted"].includes(b.status)
+      )
+        return invalid();
+      return await change({
+        id: b.id,
+        version: b.version,
+        sent: new Date(sent).toISOString(),
+        status: b.status === "accepted" ? null : b.status,
+      });
+    }
+    if (op === "link") {
+      const source_url = web(field("source", 2048)),
+        destination_url = web(field("target", 2048));
+      if (
+        !uuid(b.org) ||
+        !source_url ||
+        !destination_url ||
+        !["myememorial.com", "www.myememorial.com"].includes(
+          new URL(destination_url).hostname,
+        )
+      )
+        return invalid();
+      const { error } = await db.from("outreach_backlinks").insert({
+        organization_id: b.org,
+        source_url,
+        destination_url,
+        status: "unverified",
+      });
+      return error
+        ? fail(
+            "Check the organization and make sure this link is not already recorded.",
+          )
+        : ok();
+    }
+    if (op === "checkLink") {
+      if (
+        !uuid(b.id) ||
+        !["active", "removed", "inaccessible"].includes(b.status)
+      )
+        return invalid();
+      const now = new Date().toISOString();
+      const { data } = await db
+        .from("outreach_backlinks")
+        .select("first_verified_at")
+        .eq("id", b.id)
+        .single();
+      if (!data) return conflict();
+      const res = await db
+        .from("outreach_backlinks")
+        .update({
+          last_checked_at: now,
+          status: b.status,
+          ...(b.status === "active" && !data.first_verified_at
+            ? { first_verified_at: now }
+            : {}),
+        })
+        .eq("id", b.id)
+        .select("id")
+        .single();
+      return res.error ? conflict() : ok();
+    }
+    if (op === "delivery") {
+      if (
+        !uuid(b.id) ||
+        !["queued", "delivered", "bounced", "failed"].includes(b.status)
+      )
+        return invalid();
+      const res = await db
+        .from("outreach_correspondence")
+        .update({
+          delivery_state: b.status,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("direction", "outgoing")
+        .neq("status", "cancelled")
+        .eq("id", b.id)
+        .select("id")
+        .single();
+      return res.error ? conflict() : ok();
+    }
+    if (op === "reply") {
+      if (!uuid(b.org) || !field("body", 20000)) return invalid();
+      const { data } = await db
+        .from("outreach_organizations")
+        .select("contact_email")
+        .eq("id", b.org)
+        .single();
+      if (!data?.contact_email) return invalid();
+      const res = await db.from("outreach_correspondence").insert({
+        organization_id: b.org,
+        direction: "incoming",
+        email_type: "reply",
+        from_email: data.contact_email,
+        to_email: "info@myememorial.com",
+        status: "received",
+        body: field("body", 20000),
+        received_at: new Date().toISOString(),
+      });
+      return res.error ? conflict() : ok();
+    }
+    if (op === "pause") {
+      const res = await db
+        .from("outreach_settings")
+        .update({ enabled: false, updated_at: new Date().toISOString() })
+        .eq("id", 1)
+        .select("id")
+        .single();
+      return res.error ? conflict() : ok();
+    }
+    if (op === "settings") {
+      const { data: s } = await settings();
+      if (!s || s.updated_at !== b.version) return conflict();
+      const geo = s.research_geography;
+      const keys = Object.keys(geo.totals);
+      if (
+        !Number.isInteger(b.limit) ||
+        b.limit < 0 ||
+        b.limit > 100 ||
+        !b.totals ||
+        keys.some((k) => !Number.isInteger(b.totals[k]) || b.totals[k] < 0) ||
+        keys.reduce((sum, k) => sum + b.totals[k], 0) !== 100
+      )
+        return invalid();
+      const totals = Object.fromEntries(
+        keys.map((k) => [k, Number(b.totals[k])]),
+      );
+      const res = await db
+        .from("outreach_settings")
+        .update({
+          daily_new_limit: b.limit,
+          research_geography: { ...geo, totals, weeks: allocate(totals) },
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", 1)
+        .eq("updated_at", s.updated_at)
+        .select("id")
+        .single();
+      return res.error ? conflict() : ok();
+    }
+    return fail("Unknown action.");
+  } catch {
+    return fail(
+      "Unable to complete the outreach request. Check the records and refresh.",
+      500,
+    );
+  }
+}

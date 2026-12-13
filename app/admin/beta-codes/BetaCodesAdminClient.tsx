@@ -217,6 +217,16 @@ if (form.assignedEmail.trim()) {
   </section>
 
   <section className="mb-8 rounded-3xl bg-white p-6 shadow-sm">
+    <h2 className="text-2xl font-bold text-stone-900">Outreach Administration</h2>
+    <p className="mt-3 text-base text-stone-600">
+      Review organizations, approve letters, and track replies and backlinks.
+    </p>
+    <a href="/admin/outreach" className="mt-4 inline-block rounded-full bg-emerald-800 px-6 py-3 font-semibold text-white hover:bg-emerald-700">
+      Outreach Administration
+    </a>
+  </section>
+
+  <section className="mb-8 rounded-3xl bg-white p-6 shadow-sm">
     <h2 className="text-2xl font-bold text-stone-900">
       Memorial Administration
     </h2>
@@ -504,3 +514,4 @@ function Select({
     </div>
   );
 }
+
