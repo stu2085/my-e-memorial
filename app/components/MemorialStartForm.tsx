@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { flaggedMemorialNames } from "../../lib/memorial-name-check";
 import { trackFunnel } from "../../lib/funnel-tracking";
 import { supabase } from "../lib/supabase";
 import { NAME_ENTRY_PREFIX } from "../../lib/name-entry";
@@ -61,6 +62,10 @@ export default function MemorialStartForm({ source }: { source: "home" | "memori
     const lastName = String(values.get("lastName") || "").trim();
     if (!firstName || !lastName) {
       setError("Please enter their first and last name.");
+      return;
+    }
+    if (flaggedMemorialNames({ first_name: firstName, last_name: lastName }).length) {
+      setError("Please enter only the person’s name. Remove accusations or warnings before continuing. If this is the correct name, contact help@myememorial.com.");
       return;
     }
     setBusy(true);
