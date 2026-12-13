@@ -23,6 +23,10 @@
     {
       "path": "/api/cron/celebration-cleanup-preview?scheduled=1",
       "schedule": "7,22,37,52 * * * *"
+    },
+    {
+      "path": "/api/cron/outreach-replies",
+      "schedule": "3,18,33,48 * * * *"
     }
   ]
 }

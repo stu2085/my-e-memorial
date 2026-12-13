@@ -1092,9 +1092,25 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
     <section className="oaCard">
       <h2>Correspondence · {d.messages.length}</h2>
       <p>
-        Recorded events only. Bulko delivery and mailbox replies are not synced.
-        Record opt-outs on the Opt-outs tab immediately.
+        Shared mailbox · Last successful check{" "}
+        {d.settings.reply_checked_at
+          ? new Date(d.settings.reply_checked_at).toLocaleString()
+          : "pending"}
+        . Checks run every 15 minutes for recorded recipients. Check Outlook for
+        replies from other addresses and use Opt-outs for missed requests. Bulko
+        delivery is tracked separately.
       </p>
+      {d.settings.reply_check_failed_at &&
+      d.settings.reply_check_failed_at > (d.settings.reply_checked_at || "") ? (
+        <p role="alert">
+          Mailbox check failed. Review Outlook before following up.
+        </p>
+      ) : d.settings.reply_checked_at &&
+        Date.now() - Date.parse(d.settings.reply_checked_at) > 35 * 60000 ? (
+        <p role="alert">
+          Mailbox check overdue. Review Outlook before following up.
+        </p>
+      ) : null}
       <details>
         <summary>Log a previously sent letter</summary>
         <p>
@@ -1195,6 +1211,19 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
               <b>{org(m.organization_id)}</b>
               <p>
                 {label(m.email_type)} ·{" "}
+                {m.response_category && (
+                  <strong>
+                    {
+                      {
+                        interested: "Possible interest · respond in Outlook",
+                        unsubscribe: "Opted out",
+                        automatic: "Automatic reply",
+                        review: "Review in Outlook",
+                      }[m.response_category]
+                    }{" "}
+                    ·{" "}
+                  </strong>
+                )}{" "}
                 {date(m.received_at || m.sent_at || m.created_at)}
               </p>
               <details>

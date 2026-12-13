@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     db
       .from("outreach_settings")
       .select(
-        "enabled,auto_approve,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
+        "enabled,auto_approve,reply_checked_at,reply_check_failed_at,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
       )
       .eq("id", 1)
       .single();
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
           ),
           rows(
             "correspondence",
-            "id,organization_id,direction,email_type,status,delivery_state,subject,body,sent_at,received_at,created_at,error_message",
+            "id,organization_id,direction,email_type,response_category,status,delivery_state,subject,body,sent_at,received_at,created_at,error_message",
           ),
           rows(
             "backlinks",

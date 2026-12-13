@@ -35,6 +35,7 @@ export type Message = {
   id: string;
   organization_id: string;
   direction: string;
+  response_category?: string;
   email_type: string;
   status: string;
   delivery_state?: string;
@@ -56,6 +57,8 @@ export type Link = {
 export type Settings = {
   enabled: boolean;
   auto_approve: boolean;
+  reply_checked_at?: string;
+  reply_check_failed_at?: string;
   daily_new_limit: number;
   followup_days: number;
   updated_at: string;
