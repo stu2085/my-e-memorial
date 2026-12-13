@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     db
       .from("outreach_settings")
       .select(
-        "enabled,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
+        "enabled,auto_approve,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
       )
       .eq("id", 1)
       .single();
@@ -321,10 +321,26 @@ export async function POST(req: Request) {
       });
       return res.error ? conflict() : ok();
     }
-    if (op === "pause") {
+    if (op === "automaticApproval") {
+      if (typeof b.value !== "boolean" || typeof b.version !== "string")
+        return invalid();
       const res = await db
         .from("outreach_settings")
-        .update({ enabled: false, updated_at: new Date().toISOString() })
+        .update({ auto_approve: b.value, updated_at: new Date().toISOString() })
+        .eq("id", 1)
+        .eq("updated_at", b.version)
+        .select("id")
+        .single();
+      return res.error ? conflict() : ok();
+    }
+    if (op === "pause" || op === "stopOutreach") {
+      const res = await db
+        .from("outreach_settings")
+        .update({
+          enabled: false,
+          ...(op === "stopOutreach" ? { auto_approve: false } : {}),
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", 1)
         .select("id")
         .single();
