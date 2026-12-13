@@ -41,6 +41,7 @@ export type Message = {
   email_type: string;
   status: string;
   delivery_state?: string;
+  bulko_event?: string;
   delivery_confirmed_at?: string;
   subject: string;
   body: string;
@@ -68,6 +69,10 @@ export type Link = {
 export type Settings = {
   enabled: boolean;
   auto_approve: boolean;
+  bulko_configured?: boolean;
+  bulko_test_at?: string;
+  bulko_matched_at?: string;
+  bulko_unmatched_at?: string;
   reply_checked_at?: string;
   reply_check_failed_at?: string;
   daily_new_limit: number;

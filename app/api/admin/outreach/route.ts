@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     db
       .from("outreach_settings")
       .select(
-        "enabled,auto_approve,reply_checked_at,reply_check_failed_at,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
+        "enabled,auto_approve,bulko_test_at,bulko_matched_at,bulko_unmatched_at,reply_checked_at,reply_check_failed_at,daily_new_limit,followup_days,updated_at,business_mailing_address,sender_name,business_name,unsubscribe_footer,research_geography",
       )
       .eq("id", 1)
       .single();
@@ -112,7 +112,7 @@ export async function POST(req: Request) {
         ),
         rows(
           "correspondence",
-          "id,organization_id,direction,email_type,response_category,status,delivery_state,delivery_confirmed_at,subject,body,sent_at,received_at,created_at,error_message",
+          "id,organization_id,direction,email_type,response_category,status,delivery_state,bulko_event,delivery_confirmed_at,subject,body,sent_at,received_at,created_at,error_message",
         ),
         rows(
           "backlinks",
@@ -133,7 +133,12 @@ export async function POST(req: Request) {
       ]);
       if (s.error || templates.error) throw Error();
       return ok({
-        settings: s.data,
+        settings: {
+          ...s.data,
+          bulko_configured:
+            process.env.VERCEL_ENV === "production" &&
+            !!process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_"),
+        },
         orgs,
         candidates,
         messages,
@@ -421,6 +426,7 @@ export async function POST(req: Request) {
         })
         .eq("direction", "outgoing")
         .eq("status", "accepted")
+        .is("bulko_event", null)
         .eq("id", b.id)
         .select("id")
         .single();
