@@ -79,6 +79,7 @@ function loadModule(path) {
   const mod = { exports: {} };
 
   function mockRequire(name) {
+    if (name === "./memorial-name-check") return loadModule("lib/memorial-name-check.ts");
     if (name === "server-only") return {};
     if (name === "@supabase/supabase-js") {
       return { createClient: () => db };
@@ -113,7 +114,8 @@ global.fetch = async (_, options) => {
 };
 
 async function main() {
-  const { screenMemorialText, flaggedMemorialNames, checkMemorialName } =
+  const { flaggedMemorialNames } = loadModule("lib/memorial-name-check.ts");
+  const { screenMemorialText, checkMemorialName } =
     loadModule("lib/memorial-moderation.ts");
 
   for (const record of [
@@ -126,6 +128,9 @@ async function main() {
   ]) {
     assert.equal((await screenMemorialText(record, {}, review)).status, 422);
   }
+  assert.ok(flaggedMemorialNames({ first_name: "Adultery Robert", last_name: "Testwell" }).length);
+  assert.ok(flaggedMemorialNames({ first_name: "Adu", last_name: "ltery Testwell" }).length);
+  assert.deepEqual(flaggedMemorialNames({ first_name: "Robert", last_name: "Testwell" }), []);
   const earlierName = { first_name: "Adu" };
   assert.equal((await screenMemorialText({last_name:"ltery Example"}, earlierName, review)).status, 422);
   const stored = { full_name: "Fraud Example" };
