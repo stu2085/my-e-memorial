@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Script from "next/script";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import GooglePageTracking from "./GooglePageTracking";
 import FacebookPixel from "./FacebookPixel";
 import Ga4NavigationTracking from "./Ga4NavigationTracking";
 import PurchaseTracking from "./PurchaseTracking";
@@ -217,7 +217,7 @@ export default function ProductionTracking() {
 )}
         {preferences.analytics && <Ga4NavigationTracking />}
       {(preferences.analytics || preferences.advertising) && (
-        <GoogleAnalytics gaId="G-SLX50BGDQK" />
+        <GooglePageTracking analytics={preferences.analytics} />
       )}
       <PurchaseTracking />
       {preferences.analytics && <CheckoutAnalyticsContext />}
