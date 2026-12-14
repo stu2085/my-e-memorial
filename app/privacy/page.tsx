@@ -341,7 +341,7 @@ export default function PrivacyPage() {
 
             <p className="mt-2">
               We use analytics and advertising measurement services such as
-              Google Analytics, Google Ads, Microsoft Clarity, Microsoft
+              Google Analytics, Google Ads, Microsoft
               Advertising, and Meta Pixel. These services may receive
               information about your browser, device, IP address, pages
               visited, website interactions, and referral information.

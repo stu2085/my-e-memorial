@@ -46,8 +46,7 @@ export default function PrivacyNotice() {
           Your Privacy Matters
         </h2>
         <p className="mt-1 text-sm leading-snug text-stone-700">
-          With your permission, we use analytics (including
-          session recordings) and advertising measurement to
+          With your permission, we use analytics and advertising measurement to
           improve MyEMemorial. You can use our website either
           way and change your choices at any time.
         </p>

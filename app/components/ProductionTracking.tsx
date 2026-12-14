@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import FacebookPixel from "./FacebookPixel";
-import PublicClarity from "./PublicClarity";
+import Ga4NavigationTracking from "./Ga4NavigationTracking";
 import PurchaseTracking from "./PurchaseTracking";
 import { clearPendingPurchaseTracking } from "../../lib/purchase-tracking";
 import CheckoutAnalyticsContext from "./CheckoutAnalyticsContext";
@@ -78,21 +78,6 @@ export default function ProductionTracking() {
           ad_storage: "denied"
         });
       } catch {}
-
-      try {
-        if (window.__myemClarityStarted) {
-          window.clarity?.("consentv2", {
-            ad_Storage: "denied",
-            analytics_Storage: "denied"
-          });
-          window.clarity?.("stop");
-          window.__myemClarityStopped = true;
-        }
-      } catch {}
-
-      document.getElementById(
-        "myem-public-clarity"
-      )?.remove();
 
       setPreferences({
         analytics: false,
@@ -230,7 +215,7 @@ export default function ProductionTracking() {
   `}
 </Script>
 )}
-        {preferences.analytics && <PublicClarity />}
+        {preferences.analytics && <Ga4NavigationTracking />}
       {(preferences.analytics || preferences.advertising) && (
         <GoogleAnalytics gaId="G-SLX50BGDQK" />
       )}
