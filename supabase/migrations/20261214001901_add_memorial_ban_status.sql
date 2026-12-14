@@ -1,0 +1,1 @@
+alter table public.memorials add column ban_status text generated always as (case when moderation_removed_at is not null then '🔴 BANNED'::text else ''::text end) stored; comment on column public.memorials.ban_status is 'Display-only indicator of memorial moderation removal; automatically derived from moderation_removed_at, not the account ban state.';
