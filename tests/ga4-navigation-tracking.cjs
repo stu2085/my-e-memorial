@@ -15,12 +15,13 @@ function compile(file) {
 const sources = {
   environment: compile("lib/tracking-environment.ts"),
   funnel: compile("lib/funnel-tracking.ts"),
-  clarity: compile("app/components/PublicClarity.tsx")
+  navigation: compile("app/components/Ga4NavigationTracking.tsx")
 };
 
 const html = `
 <!doctype html>
 <html><body>
+<a id="plan" href="/create?plan=plus">Plus</a>
 <a id="sample" href="/memorial/daniel-james-whitmore"
  data-ga4-event="sample_memorial_clicked"
  data-ga4-entry-page="home">Sample Memorial</a>
@@ -103,23 +104,15 @@ async function setup(browser, mode = "callback", local = false) {
       window.__testFunnel = funnel;
 
       if (location.pathname === "/") {
-        window.__myemClarityStarted = true;
-        window.clarity = (...args) => record({ clarity: args });
-        window.clarity.v = "mock";
-
-        const clarity = load(sources.clarity, {
+        const navigation = load(sources.navigation, {
           react: {
-            useEffect: fn => fn(),
-            useLayoutEffect: fn => fn()
-          },
-          "next/navigation": {
-            usePathname: () => location.pathname
+            useEffect: fn => fn()
           },
           "../../lib/tracking-environment": environment,
           "../../lib/funnel-tracking": funnel
         });
 
-        clarity.default();
+        navigation.default();
 
         document.querySelectorAll("[data-ga4-event]").forEach(link => {
           link.addEventListener("click", () => {
@@ -160,6 +153,17 @@ async function records(page) {
   }
 
   try {
+    await test("Plan selection works once without loading Clarity", async () => {
+      const { context, page } = await setup(browser);
+      assert.equal(await page.locator('script[src*="clarity.ms"]').count(), 0);
+      await page.locator("#plan").click();
+      await page.waitForURL("**/create?plan=plus");
+      const events = (await records(page)).filter(e => e.name === "plan_selected");
+      assert.equal(events.length, 1);
+      assert.equal(events[0].params.plan, "plus");
+      await context.close();
+    });
+
     for (const [id, event, destination] of [
       ["sample", "sample_memorial_clicked", "/memorial/daniel-james-whitmore"],
       ["recent", "homepage_memorial_clicked", "/memorial/test"],
@@ -177,7 +181,7 @@ async function records(page) {
         if (id === "recent") {
           assert.equal(matches[0].params.carousel_position, "2");
         }
-        assert.ok(events[0].clarity.includes("stop"));
+        assert.equal(events[0].name, event);
         await context.close();
       });
     }

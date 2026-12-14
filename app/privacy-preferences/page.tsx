@@ -43,7 +43,7 @@ export default function PrivacyPreferencesPage() {
       name: "myem_analytics" as const,
       title: "Website Analytics",
       description:
-        "Helps us understand how visitors use MyEMemorial and improve the website. Includes Google Analytics and Microsoft Clarity, including session recordings of website interactions.",
+        "Helps us understand how visitors use MyEMemorial and improve the website. Includes Google Analytics.",
       value: analytics
     },
     {
