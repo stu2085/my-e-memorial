@@ -9,6 +9,22 @@ collect = worker['collect']
 
 
 class WorkerTest(unittest.TestCase):
+    def test_directory(self):
+        pilot = runpy.run_path(str(Path(__file__).with_name('outreach-discovery.py')))
+        row = ['fixture','Example Society','hospice','Albany','US-NY','US',
+               'http://www.example.org/',0.95,[],['Info@example.org']]
+        select = worker['select_batch']
+        result, = select([row,row],'NY',pilot,set())
+        self.assertEqual(result['website_url'],row[6])
+        self.assertEqual(result['status'],'unverified')
+        self.assertNotIn('contact_email',result)
+        self.assertEqual(result['source_provenance']['unverified_role_email'],'info@example.org')
+        for blocked in ('info@example.org','example.org'):
+            self.assertFalse(select([row],'NY',pilot,{blocked}))
+        for addresses in (None,[],['person@example.org'],['info@other.org'],
+                          ['info@example.org','office@example.org']):
+            self.assertFalse(select([row[:-1]+[addresses]],'NY',pilot,set()))
+
     def test_permissions(self):
         row = dict(website_url='https://example.org/')
         for urls in ([],['http://example.org/'],['https://example.org.other.org/']):
