@@ -10,7 +10,6 @@ type GiftDetails = {
   personalMessage: string;
   plan: string;
   giftType: "memorial" | "personal";
-  expiresAt: string | null;
   claimed: boolean;
 };
 
@@ -257,15 +256,9 @@ const loginUrl =
           </p>
         </div>
 
-        {gift.expiresAt && (
-          <p className="mt-5 text-center text-base text-stone-600">
-            Please accept this gift by{" "}
-            <strong>
-              {new Date(gift.expiresAt).toLocaleDateString("en-US")}
-            </strong>
-            .
-          </p>
-        )}
+        <p className="mt-5 text-center text-base text-stone-600">
+          This gift certificate never expires.
+        </p>
 
        {gift.claimed ? (
   signedInEmail ? (

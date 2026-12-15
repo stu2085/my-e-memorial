@@ -51,8 +51,7 @@ export async function POST(
   gift_type,
   status,
   claimed_at,
-  delivery_at,
-  expires_at
+  delivery_at
 `)
       .eq("claim_token", token)
       .single();
@@ -92,15 +91,6 @@ export async function POST(
       return NextResponse.json({error:"This gift is not available yet."},{status:403});
     }
 
-    if (
-      gift.expires_at &&
-      new Date(gift.expires_at).getTime() < Date.now()
-    ) {
-      return NextResponse.json(
-        { error: "This gift invitation has expired." },
-        { status: 410 }
-      );
-    }
 
     const { data: claimed, error: updateError } = await supabaseAdmin
       .from("memorial_gifts")

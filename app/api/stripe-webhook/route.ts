@@ -760,8 +760,6 @@ if (gift.stripe_checkout_session_id !== session.id || session.currency !== "usd"
   return NextResponse.json({error:"Gift payment mismatch."},{status:400});
 }
 const purchasedAt = new Date();
-const expiresAt = new Date(Math.max(purchasedAt.getTime(), gift.delivery_at ? Date.parse(gift.delivery_at) : 0));
-expiresAt.setUTCFullYear(expiresAt.getUTCFullYear()+1);
 
 const {
   data: processedGift,
@@ -777,7 +775,7 @@ const {
     amount_paid: session.amount_total || 0,
     delivery_retry_at: purchasedAt.toISOString(),
     purchased_at: purchasedAt.toISOString(),
-    expires_at: expiresAt.toISOString(),
+    expires_at: null,
   })
   .eq("id", gift.id)
   .eq("status", "pending_payment")

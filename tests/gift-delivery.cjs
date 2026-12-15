@@ -47,7 +47,7 @@ const base = {
   claim_token: "a".repeat(64),
   redemption_code: "1234567890ABCDEF1234",
   status: "purchased",
-  expires_at: "2099-01-01T00:00:00Z",
+  expires_at: null,
   delivery_retry_at: "2001-01-01T00:00:00Z",
 };
 let row;
@@ -125,11 +125,25 @@ const run = () => deliverGift(db, base.id);
     { status: "refunded" },
     { delivery_retry_at: null },
     { status: "pending_payment" },
-    { expires_at: base.delivery_retry_at },
+    { status: "claimed" },
   ]) {
     row = { ...base, ...changes };
     await run();
     assert.equal(sent.length, 2);
+  }
+  row = {
+    ...base,
+    expires_at: base.delivery_retry_at,
+    delivery_mode: "immediate",
+    gift_type: "personal",
+  };
+  await run();
+  assert.equal(sent.length, 4);
+  for (const message of sent) {
+    for (const body of [message.text, message.html]) {
+      assert.ok(body.includes("This gift certificate never expires."));
+      assert.doesNotMatch(body, /claim (it )?by /i);
+    }
   }
   console.log(
     "PASS dates, occasions, PDF attachment, delivery routing, retries and exclusions",
