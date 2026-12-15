@@ -535,11 +535,7 @@ export default function GiftPage() {
               <p className="mt-3">{deliveryNote(deliveryMode, deliveryDate)}</p>
               <p className="mt-2 text-stone-600">
                 The recipient will need the email address above to claim the
-                gift within one year of{" "}
-                {deliveryMode === "scheduled"
-                  ? "scheduled delivery"
-                  : "purchase"}
-                .
+                gift. This gift certificate never expires.
               </p>
             </fieldset>
             <h2 className="mt-8 text-xl font-bold">

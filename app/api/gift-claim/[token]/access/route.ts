@@ -51,8 +51,7 @@ export async function GET(
         status,
         claimed_at,
         claimed_by,
-        delivery_at,
-        expires_at
+        delivery_at
       `)
       .eq("claim_token", token)
       .single();
@@ -89,15 +88,6 @@ export async function GET(
       return NextResponse.json({error:"This gift is not available yet."},{status:403});
     }
 
-    if (
-      gift.expires_at &&
-      new Date(gift.expires_at).getTime() < Date.now()
-    ) {
-      return NextResponse.json(
-        { error: "This gift has expired." },
-        { status: 410 }
-      );
-    }
 
     if (
       gift.plan !== "basic" &&

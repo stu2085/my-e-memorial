@@ -26,7 +26,6 @@ export async function deliverGift(db: SupabaseClient, id: string) {
     .eq("id", id)
     .eq("status", "purchased")
     .lte("delivery_retry_at", now)
-    .gt("expires_at", now)
     .select("*")
     .maybeSingle();
   if (error) throw error;
@@ -56,12 +55,6 @@ export async function deliverGift(db: SupabaseClient, id: string) {
     g.plan.slice(1) +
     (living ? " Living MyEMemorial" : " MyEMemorial");
   const printed = g.delivery_mode === "print";
-  const date =
-    new Date(g.expires_at).toLocaleString("en-US", {
-      timeZone: "America/New_York",
-      dateStyle: "long",
-      timeStyle: "short",
-    }) + " Eastern";
   try {
     if (!g.purchaser_email_sent_at) {
       const note = printed
@@ -73,9 +66,9 @@ export async function deliverGift(db: SupabaseClient, id: string) {
         from,
         to: g.purchaser_email,
         subject: "Your MyEMemorial Gift Purchase Confirmation",
-        text: `Thank you, ${g.purchaser_name}!\n${details}\nPaid ${amount}\n${note}\nClaim by ${date}.`,
+        text: `Thank you, ${g.purchaser_name}!\n${details}\nPaid ${amount}\n${note}\nThis gift certificate never expires.`,
         html: wrap(
-          `<h2>Thank you, ${html(g.purchaser_name)}!</h2><p>${html(details)}<br>Paid ${amount}</p><p>${html(note)}</p><p>Claim by ${date}.</p>`,
+          `<h2>Thank you, ${html(g.purchaser_name)}!</h2><p>${html(details)}<br>Paid ${amount}</p><p>${html(note)}</p><p>This gift certificate never expires.</p>`,
         ),
         attachments: printed
           ? [
@@ -110,7 +103,7 @@ export async function deliverGift(db: SupabaseClient, id: string) {
       ? subtitle(g.plan, living, card, g.recipient_name)
       : g.purchaser_name + " gave you a " + plan;
     const sign = card ? "With love, " + card.from : g.purchaser_name;
-    const instruction = `Your gift is paid for. Sign in or create an account using ${g.recipient_email} to claim it by ${date}.`;
+    const instruction = `Your gift is paid for. Sign in or create an account using ${g.recipient_email} to claim it. This gift certificate never expires.`;
     await transporter.sendMail({
       from,
       to: g.recipient_email,

@@ -13,7 +13,6 @@ export type PrintableGift = {
   personal_message: string;
   plan: string;
   redemption_code: string;
-  expires_at: string;
 };
 
 const navy = rgb(0.04, 0.15, 0.31),
@@ -227,11 +226,7 @@ export async function certificatePdf(g: PrintableGift, claimUrl: string) {
     197,
   );
   text(
-    "Claim by " +
-      new Date(g.expires_at).toLocaleDateString("en-US", {
-        dateStyle: "long",
-        timeZone: "America/New_York",
-      }),
+    "This gift certificate never expires.",
     86,
     bold,
     11,

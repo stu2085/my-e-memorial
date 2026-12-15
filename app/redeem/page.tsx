@@ -22,7 +22,6 @@ async function redeem(form: FormData) {
       .eq("delivery_mode", "print")
       .eq("redemption_code", code)
       .eq("status", "purchased")
-      .gt("expires_at", new Date().toISOString())
       .maybeSingle();
     if (error) redirect("/redeem?retry=1");
     if (data?.claim_token) redirect("/gift/claim/" + data.claim_token);
@@ -58,7 +57,7 @@ export default async function Redeem({
           <p className="text-red-800 mb-3" role="alert">
             {retry
               ? "Please try again shortly."
-              : "Check your code. This gift may already be claimed or expired."}
+              : "Check your code. This gift may already have been claimed or refunded."}
           </p>
         )}
         <button className="bg-[#082454] text-white px-6 py-3 rounded-full">

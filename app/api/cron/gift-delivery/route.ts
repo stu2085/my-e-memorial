@@ -21,7 +21,6 @@ export async function GET(req: Request) {
     .select("id")
     .eq("status", "purchased")
     .lte("delivery_retry_at", now)
-    .gt("expires_at", now)
     .order("delivery_retry_at")
     .limit(10);
   if (error)
