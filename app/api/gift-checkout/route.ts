@@ -8,14 +8,15 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
 );
 
-const PLAN_PRICES: Record<string, number> = {
-  basic: 4995,
-  plus: 6995,
-  premium: 8995,
-};
+import {
+  prices as PLAN_PRICES,
+  modes,
+  occasions,
+  scheduledTime,
+} from "../../../lib/gift-options";
 
 export async function POST(req: Request) {
   try {
@@ -24,7 +25,10 @@ export async function POST(req: Request) {
       purchaserEmail,
       recipientName,
       recipientEmail,
-                  personalMessage,
+      personalMessage,
+      deliveryMode = "immediate",
+      deliveryDate,
+      certificate,
       plan,
       giftType,
       ga4Context,
@@ -51,23 +55,92 @@ export async function POST(req: Request) {
         ? personalMessage.trim().slice(0, 2000)
         : "";
 
-    const cleanPlan =
-      typeof plan === "string" ? plan.trim().toLowerCase() : "";
-    const cleanGiftType =
-      giftType === "personal" ? "personal" : "memorial";
+    const cleanPlan = typeof plan === "string" ? plan.trim().toLowerCase() : "";
+    const cleanGiftType = giftType === "personal" ? "personal" : "memorial";
     if (
       !cleanPurchaserName ||
       !cleanPurchaserEmail ||
       !cleanRecipientName ||
       !cleanRecipientEmail ||
-      !PLAN_PRICES[cleanPlan]
+      !Object.hasOwn(PLAN_PRICES, cleanPlan) ||
+      !modes.includes(deliveryMode) ||
+      !["personal", "memorial"].includes(giftType) ||
+      ![cleanPurchaserEmail, cleanRecipientEmail].every((address) =>
+        /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(address),
+      )
     ) {
       return NextResponse.json(
         { error: "Missing or invalid gift information." },
-        { status: 400 }
+        { status: 400 },
       );
     }
-const claimToken = crypto.randomBytes(32).toString("hex");
+    const deliveryAt =
+      deliveryMode === "scheduled" ? scheduledTime(deliveryDate) : null;
+    if (deliveryMode === "scheduled" && !deliveryAt) {
+      return NextResponse.json(
+        { error: "Choose a future date within one year, Eastern time." },
+        { status: 400 },
+      );
+    }
+    if (
+      deliveryMode !== "immediate" &&
+      cleanRecipientEmail === cleanPurchaserEmail
+    ) {
+      return NextResponse.json(
+        {
+          error: "Use a separate purchaser email to keep this gift a surprise.",
+        },
+        { status: 400 },
+      );
+    }
+    const label = (value: unknown) =>
+      typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+    const card = certificate && {
+      from: label(certificate.from),
+      to: label(certificate.to),
+      honor: cleanGiftType === "personal" ? "" : label(certificate.honor),
+      occasion: label(certificate.occasion),
+    };
+    if (
+      (deliveryMode === "print" && !card) ||
+      (card &&
+        (!occasions.includes(card.occasion) ||
+          !card.from ||
+          !card.to ||
+          (cleanGiftType === "memorial" && !card.honor) ||
+          Math.max(card.from.length, card.to.length, card.honor.length) > 48 ||
+          typeof personalMessage !== "string" ||
+          personalMessage.length > 360))
+    ) {
+      return NextResponse.json(
+        { error: "Check your gift names, occasion and message." },
+        { status: 400 },
+      );
+    }
+    // Reject glyphs missing from the embedded Latin fonts before taking payment.
+    if (deliveryMode === "print") {
+      const printed = [
+        card.from,
+        card.to,
+        card.honor,
+        cleanMessage,
+        cleanGiftType === "personal" ? cleanRecipientName : "",
+      ].join(" ");
+      const unsupported = printed.match(
+        /[^\s\x20-\x7E\u00A0-\u00B4\u00B6-\u00FF‘’“”–—…•]/u,
+      );
+      if (unsupported)
+        return NextResponse.json(
+          {
+            error:
+              "The certificate font cannot print “" +
+              unsupported[0] +
+              "”. Please replace it before checkout.",
+          },
+          { status: 400 },
+        );
+    }
+    const claimToken = crypto.randomBytes(32).toString("hex");
     const { data: gift, error: giftError } = await supabaseAdmin
       .from("memorial_gifts")
       .insert({
@@ -80,6 +153,13 @@ const claimToken = crypto.randomBytes(32).toString("hex");
         gift_type: cleanGiftType,
         status: "pending_payment",
         claim_token: claimToken,
+        delivery_mode: deliveryMode,
+        delivery_at: deliveryAt,
+        certificate: card || null,
+        redemption_code:
+          deliveryMode === "print"
+            ? crypto.randomBytes(10).toString("hex").toUpperCase()
+            : null,
       })
       .select("id")
       .single();
@@ -89,12 +169,11 @@ const claimToken = crypto.randomBytes(32).toString("hex");
 
       return NextResponse.json(
         { error: "Could not create the gift purchase." },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
-    const baseUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -109,33 +188,35 @@ const claimToken = crypto.randomBytes(32).toString("hex");
             unit_amount: PLAN_PRICES[cleanPlan],
             product_data: {
               name: `${
-  cleanGiftType === "personal"
-    ? "Gift a Living MyEMemorial"
-    : "Gift a MyEMemorial"
-} — ${cleanPlan.charAt(0).toUpperCase() + cleanPlan.slice(1)} Plan`,
+                cleanGiftType === "personal"
+                  ? "Gift a Living MyEMemorial"
+                  : "Gift a MyEMemorial"
+              } — ${cleanPlan.charAt(0).toUpperCase() + cleanPlan.slice(1)} Plan`,
 
-description:
-  cleanGiftType === "personal"
-    ? `A Living MyEMemorial gift for ${cleanRecipientName}`
-    : `A MyEMemorial gift for ${cleanRecipientName}`,
+              description:
+                cleanGiftType === "personal"
+                  ? `A Living MyEMemorial gift for ${cleanRecipientName}`
+                  : `A MyEMemorial gift for ${cleanRecipientName}`,
             },
           },
         },
       ],
 
       metadata: {
-  ...checkoutGa4Metadata(req, ga4Context),
-  checkoutType: "gift",
-  giftId: gift.id,
-  plan: cleanPlan,
-  giftType: cleanGiftType,
-},
+        ...checkoutGa4Metadata(req, ga4Context),
+        checkoutType: "gift",
+        deliveryMode,
+        deliveryDate: deliveryAt?.slice(0, 10) || "",
+        giftId: gift.id,
+        plan: cleanPlan,
+        giftType: cleanGiftType,
+      },
 
       success_url: `${baseUrl}/gift/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url:
-  cleanGiftType === "personal"
-    ? `${baseUrl}/gift?type=personal&cancelled=true`
-    : `${baseUrl}/gift?cancelled=true`,
+        cleanGiftType === "personal"
+          ? `${baseUrl}/gift?type=personal&cancelled=true`
+          : `${baseUrl}/gift?cancelled=true`,
     });
 
     const { error: updateError } = await supabaseAdmin
@@ -150,7 +231,7 @@ description:
 
       return NextResponse.json(
         { error: "Could not save the Stripe Checkout session." },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -164,7 +245,7 @@ description:
 
     return NextResponse.json(
       { error: "Could not begin gift checkout." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

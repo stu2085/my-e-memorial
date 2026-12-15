@@ -37,6 +37,7 @@ export async function GET(
   plan,
   gift_type,
   status,
+  delivery_at,
   expires_at,
   claimed_at
 `)
@@ -61,6 +62,10 @@ export async function GET(
     { status: 400 }
   );
 }
+
+    if (gift.delivery_at && Date.parse(gift.delivery_at) > Date.now()) {
+      return NextResponse.json({error:"This gift is not available yet."},{status:403});
+    }
 
     if (
       gift.expires_at &&

@@ -2,6 +2,21 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import {
+  type Certificate,
+  type Mode,
+  modes,
+  occasions,
+  emptyCertificate,
+  suggested,
+  heading,
+  subtitle,
+  dateRange,
+  deliveryNote,
+} from "../../lib/gift-options";
+
+const field =
+  "block mt-2 w-full rounded-xl border border-stone-300 bg-white p-3";
 type GiftPlan = "basic" | "plus" | "premium";
 type GiftType = "memorial" | "personal";
 
@@ -12,6 +27,10 @@ type GiftCheckoutDraft = {
   recipientName: string;
   recipientEmail: string;
   personalMessage: string;
+  certificate: Certificate;
+  deliveryMode: Mode;
+  deliveryDate: string;
+  automatic: boolean;
   plan: GiftPlan;
   agreedToTerms: boolean;
 };
@@ -54,7 +73,18 @@ export default function GiftPage() {
   const [purchaserEmail, setPurchaserEmail] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
-  const [personalMessage, setPersonalMessage] = useState("");
+  const [deliveryMode, setDeliveryMode] = useState<Mode>("immediate");
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [certificate, setCertificate] = useState(emptyCertificate);
+  const [custom, setPersonalMessage] = useState<string | null>(null);
+  const living = giftType === "personal";
+  const print = deliveryMode === "print";
+  const card = {
+    ...certificate,
+    from: certificate.from.trim() || purchaserName.trim(),
+    to: certificate.to.trim() || recipientName.trim(),
+  };
+  const personalMessage = custom ?? suggested(living, certificate);
   const [plan, setPlan] = useState<GiftPlan>("plus");
 
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -84,9 +114,7 @@ export default function GiftPage() {
     setWasCancelled(cancelled);
 
     try {
-      const savedDraft = window.sessionStorage.getItem(
-        GIFT_CHECKOUT_DRAFT_KEY
-      );
+      const savedDraft = window.sessionStorage.getItem(GIFT_CHECKOUT_DRAFT_KEY);
 
       if (!savedDraft) {
         return;
@@ -114,7 +142,11 @@ export default function GiftPage() {
         setRecipientEmail(draft.recipientEmail);
       }
 
-      if (typeof draft.personalMessage === "string") {
+      if (draft.deliveryMode && modes.includes(draft.deliveryMode))
+        setDeliveryMode(draft.deliveryMode);
+      if (draft.deliveryDate) setDeliveryDate(draft.deliveryDate);
+      if (draft.certificate) setCertificate(draft.certificate);
+      if (!draft.automatic && typeof draft.personalMessage === "string") {
         setPersonalMessage(draft.personalMessage);
       }
 
@@ -156,7 +188,7 @@ export default function GiftPage() {
 
     if (!agreedToTerms) {
       setErrorMessage(
-        "Please confirm that you understand how the Gift a MyEMemorial purchase works."
+        "Please confirm that you understand how the Gift a MyEMemorial purchase works.",
       );
       return;
     }
@@ -170,22 +202,23 @@ export default function GiftPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-  purchaserName,
-  purchaserEmail,
-  recipientName,
-  recipientEmail,
-  personalMessage,
-  plan,
-  giftType,
-}),
+          purchaserName,
+          purchaserEmail,
+          recipientName,
+          recipientEmail,
+          personalMessage,
+          deliveryMode,
+          deliveryDate,
+          certificate: card,
+          plan,
+          giftType,
+        }),
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          result?.error || "Could not begin the gift purchase."
-        );
+        throw new Error(result?.error || "Could not begin the gift purchase.");
       }
 
       if (!result.checkoutUrl) {
@@ -200,13 +233,17 @@ export default function GiftPage() {
           recipientName,
           recipientEmail,
           personalMessage,
+          deliveryMode,
+          deliveryDate,
+          certificate,
+          automatic: custom === null,
           plan,
           agreedToTerms,
         };
 
         window.sessionStorage.setItem(
           GIFT_CHECKOUT_DRAFT_KEY,
-          JSON.stringify(draft)
+          JSON.stringify(draft),
         );
       } catch (error) {
         console.error("GIFT CHECKOUT DRAFT SAVE ERROR:", error);
@@ -219,7 +256,7 @@ export default function GiftPage() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Could not begin the gift purchase."
+          : "Could not begin the gift purchase.",
       );
 
       setIsSubmitting(false);
@@ -252,8 +289,8 @@ export default function GiftPage() {
 
               <p className="mt-4 max-w-3xl text-base leading-7 text-stone-600 sm:text-lg">
                 {giftType === "personal"
-                  ? "Purchase a Living MyEMemorial for someone you care about. They will receive an invitation to claim the gift and preserve their story while they can still help tell it themselves."
-                  : "Purchase a MyEMemorial for someone you care about. They will receive an invitation to claim the gift and begin preserving the story and memories of a loved one who has passed away."}
+                  ? "Purchase a Living MyEMemorial for someone you care about. Choose an email invitation or a printable certificate so they can preserve their story while they can still help tell it themselves."
+                  : "Purchase a MyEMemorial for someone you care about. Choose an email invitation or a printable certificate so they can begin preserving the story and memories of a loved one who has passed away."}
               </p>
             </div>
 
@@ -284,8 +321,9 @@ export default function GiftPage() {
             </h2>
 
             <p className="mt-2 text-base text-stone-600">
-              The recipient will receive the plan you select below.
-              Your gift recipient may upgrade their plan at any time by simply paying the difference in price.
+              The recipient will receive the plan you select below. Your gift
+              recipient may upgrade their plan at any time by simply paying the
+              difference in price.
             </p>
 
             <div className="mt-5 grid gap-4 md:grid-cols-3">
@@ -318,7 +356,9 @@ export default function GiftPage() {
 
                     <div className="pr-16">
                       <h3 className="font-bold text-stone-900">
-                        {giftType === "personal" ? `${giftPlan.name.replace(" MyEMemorial", "")} Living MyEMemorial` : `${giftPlan.name.replace(" MyEMemorial", "")} MyEMemorial`}
+                        {giftType === "personal"
+                          ? `${giftPlan.name.replace(" MyEMemorial", "")} Living MyEMemorial`
+                          : `${giftPlan.name.replace(" MyEMemorial", "")} MyEMemorial`}
                       </h3>
 
                       <p className="mt-2 text-2xl font-bold text-stone-900">
@@ -392,15 +432,13 @@ export default function GiftPage() {
           </section>
 
           <section className="border-t border-stone-200 pt-8">
-            <h2 className="text-xl font-bold text-stone-900">
-              Gift Recipient
-            </h2>
+            <h2 className="text-xl font-bold text-stone-900">Gift Recipient</h2>
 
             <p className="mt-2 text-base text-stone-600">
-  {giftType === "personal"
-    ? "This is the person who will receive, claim, and create their own Living MyEMemorial."
-    : "This is the person who will receive the gift and create a memorial for someone who has passed away."}
-</p>
+              {giftType === "personal"
+                ? "This is the person who will receive, claim, and create their own Living MyEMemorial."
+                : "This is the person who will receive the gift and create a memorial for someone who has passed away."}
+            </p>
 
             <div className="mt-5 grid gap-5 md:grid-cols-2">
               <div>
@@ -442,6 +480,123 @@ export default function GiftPage() {
               </div>
             </div>
 
+            <fieldset className="mt-8">
+              <legend className="text-xl font-bold">
+                How would you like to give your gift?
+              </legend>
+              <div className="mt-4 grid gap-3 md:grid-cols-3">
+                {modes.map((mode, i) => (
+                  <label
+                    key={mode}
+                    className={`rounded-xl border p-4 cursor-pointer ${deliveryMode === mode ? "border-amber-600 bg-amber-50" : "border-stone-300"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="deliveryMode"
+                      value={mode}
+                      checked={mode === deliveryMode}
+                      onChange={() => setDeliveryMode(mode)}
+                      className="mr-2 accent-amber-700"
+                    />
+                    <strong>
+                      {
+                        [
+                          "Email now",
+                          "Email on a special date",
+                          "I’ll deliver it personally",
+                        ][i]
+                      }
+                    </strong>
+                    <span className="block mt-2 text-sm">
+                      {
+                        [
+                          "Send after payment.",
+                          "Choose a date up to a year ahead.",
+                          "Email me a printable PDF to wrap and give.",
+                        ][i]
+                      }
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {deliveryMode === "scheduled" && (
+                <label className="mt-4 block">
+                  Delivery date (9 a.m. Eastern)
+                  <input
+                    required
+                    className={field}
+                    type="date"
+                    {...dateRange()}
+                    value={deliveryDate}
+                    onChange={(e) => setDeliveryDate(e.target.value)}
+                  />
+                </label>
+              )}
+              <p className="mt-3">{deliveryNote(deliveryMode, deliveryDate)}</p>
+              <p className="mt-2 text-stone-600">
+                The recipient will need the email address above to claim the
+                gift within one year of{" "}
+                {deliveryMode === "scheduled"
+                  ? "scheduled delivery"
+                  : "purchase"}
+                .
+              </p>
+            </fieldset>
+            <h2 className="mt-8 text-xl font-bold">
+              Personalize your {print ? "certificate" : "invitation"}
+            </h2>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <label>
+                Occasion
+                <select
+                  className={field}
+                  value={certificate.occasion}
+                  onChange={(e) =>
+                    setCertificate({ ...certificate, occasion: e.target.value })
+                  }
+                >
+                  {occasions.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              </label>
+              {(["from", "to", "honor"] as const).map((key) =>
+                living && key === "honor" ? null : (
+                  <label key={key}>
+                    {
+                      {
+                        from: "Who is giving the gift?",
+                        to: "Who is receiving it?",
+                        honor: "Who is being remembered?",
+                      }[key]
+                    }
+                    <input
+                      className={field}
+                      maxLength={48}
+                      required={key === "honor"}
+                      value={certificate[key]}
+                      placeholder={
+                        {
+                          from: purchaserName || "Michael",
+                          to: recipientName || "Mom",
+                          honor: "Dad or a full name",
+                        }[key]
+                      }
+                      onChange={(e) =>
+                        setCertificate({
+                          ...certificate,
+                          [key]: e.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                ),
+              )}
+            </div>
+            <p className="mt-2 text-sm text-stone-600">
+              Leave the giver or recipient blank to use their name above. You
+              can also enter a nickname or family name.
+            </p>
             <div className="mt-5">
               <label
                 htmlFor="personalMessage"
@@ -455,7 +610,7 @@ export default function GiftPage() {
                 id="personalMessage"
                 name="personalMessage"
                 rows={5}
-                maxLength={2000}
+                maxLength={360}
                 value={personalMessage}
                 onChange={(event) => setPersonalMessage(event.target.value)}
                 placeholder="Add a personal message for the recipient..."
@@ -463,26 +618,65 @@ export default function GiftPage() {
               />
 
               <p className="mt-1 text-right text-base text-stone-500">
-                {personalMessage.length}/2000
+                <button
+                  type="button"
+                  className="mr-4 underline"
+                  onClick={() => setPersonalMessage(null)}
+                >
+                  Use suggested message
+                </button>
+                {personalMessage.length}/360
               </p>
+            </div>
+            <div className="mt-5 text-center">
+              <p className="text-sm text-stone-600 mb-2">
+                {print ? "Certificate" : "Invitation"} wording preview
+              </p>
+              <div className="border-double border-4 border-[#ab8641] outline outline-[#102e50] bg-[#fffdf7] p-6 text-[#102e50] [overflow-wrap:anywhere]">
+                <img
+                  className="mx-auto w-40"
+                  src="/Images/myememorial-logo.png"
+                  alt="MyEMemorial"
+                />
+                <p className="uppercase tracking-widest text-xs font-bold text-[#936827]">
+                  {card.occasion === "General" ? "" : card.occasion + " · "}Gift{" "}
+                  {print ? "Certificate" : "Invitation"}
+                </p>
+                <p className="mt-3 text-3xl font-serif">
+                  {heading({ ...card, to: card.to || "Recipient" }, living)}
+                </p>
+                <p className="mt-3 text-emerald-900 font-semibold">
+                  {subtitle(
+                    plan,
+                    living,
+                    { ...card, honor: card.honor || "Your Loved One" },
+                    recipientName || card.to || "Recipient",
+                  )}
+                </p>
+                <p className="mt-4 font-serif italic text-lg">
+                  {personalMessage}
+                </p>
+                <p className="mt-4 text-red-900 font-serif text-xl">
+                  With love, {card.from || "Your name"}
+                </p>
+                {print && (
+                  <p className="mt-4 border-t pt-3 text-sm">
+                    The printed certificate will include a QR code, gift code
+                    and instructions for claiming the gift.
+                  </p>
+                )}
+              </div>
             </div>
           </section>
 
           <section className="border-t border-stone-200 pt-8">
             <div className="rounded-2xl bg-stone-100 p-5">
-              <h2 className="font-bold text-stone-900">
-                How the Gift Works
-              </h2>
+              <h2 className="font-bold text-stone-900">How the Gift Works</h2>
 
               <ol className="mt-3 space-y-2 text-base leading-6 text-stone-700">
                 <li>1. You purchase the selected MyEMemorial plan.</li>
-                <li>
-                  2. You receive an email confirming your Gift purchase.
-                </li>
-                <li>
-                  3. The recipient will receive an invitation to claim the
-                  Gift.
-                </li>
+                <li>2. You receive an email confirming your Gift purchase.</li>
+                <li>3. {deliveryNote(deliveryMode, deliveryDate)}</li>
                 <li>
                   4. After claiming it, the recipient can begin creating their
                   MyEMemorial.
@@ -499,9 +693,10 @@ export default function GiftPage() {
               />
 
               <span className="text-base leading-6 text-stone-700">
-                I understand that I am purchasing a{" "}{giftType === "personal" ? "Living MyEMemorial" : "MyEMemorial"}{" "}plan as a Gift
-                for the recipient listed above. The recipient must claim the
-                Gift before beginning their memorial.
+                I understand that I am purchasing a{" "}
+                {giftType === "personal" ? "Living MyEMemorial" : "MyEMemorial"}{" "}
+                plan as a Gift for the recipient listed above. The recipient
+                must claim the Gift before beginning their memorial.
               </span>
             </label>
           </section>
@@ -527,8 +722,7 @@ export default function GiftPage() {
             </button>
 
             <p className="mt-3 text-center text-base text-stone-500">
-              You will be redirected to Stripe to complete the payment
-              securely.
+              You will be redirected to Stripe to complete the payment securely.
             </p>
           </div>
         </form>
