@@ -109,7 +109,19 @@ def run(db, evidence, apply, refill):
         where o.review_state='approved' and o.status='needs_review'
         and o.contact_verified_at is not null and o.reviewed_at is not null
         and o.manual_followup_date is null and o.contact_source_url like 'https://%'
-        and o.contact_email ~ '^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}
+        and o.contact_email ~ '^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$'
+        and length(trim(o.draft_subject)) between 1 and 300
+        and length(trim(o.draft_body)) between 1 and 20000
+        and o.draft_subject !~ '[[:cntrl:]]'
+        and (o.draft_subject||o.draft_body) !~ '[[][^]]+[]]'
+        and position(s.unsubscribe_footer in o.draft_body)=0
+        
+        and not exists(select from public.outreach_backlinks b where b.organization_id=o.id
+            and (b.status='active' or b.first_verified_at is not null))
+        and not exists(select from public.outreach_suppressions b where b.organization_id=o.id
+            or lower(trim(b.email_address))=lower(o.contact_email))
+        and not exists(select from public.outreach_correspondence c where c.organization_id=o.id
+            or lower(c.to_email)=lower(o.contact_email))""").fetchone()['n']
     gap = max(0,settings['research_target_reserve']-reserve)
     budget = max(0,settings['research_daily_limit']-counts['used'])
     results = Counter()
@@ -130,53 +142,6 @@ def run(db, evidence, apply, refill):
                 (json.dumps(result),row['id'],row['updated_at'])).rowcount
             budget -= changed
     print('Approved reserve',reserve,'Gap',gap,results)
-    if apply and refill:
-        discover(db,min(25,budget,gap-counts['pending']))
-
-
-if __name__=='__main__':
-    import psycopg
-    from psycopg.rows import dict_row
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('evidence',type=Path)
-    parser.add_argument('--apply',action='store_true')
-    parser.add_argument('--discover',action='store_true')
-    args=parser.parse_args()
-    with psycopg.connect(os.environ['OUTREACH_DATABASE_URL'],row_factory=dict_row) as db:
-        run(db,json.loads(args.evidence.read_text(encoding='utf8')),args.apply,args.discover)
-
-        and length(trim(o.draft_subject)) between 1 and 300
-        and length(trim(o.draft_body)) between 1 and 20000
-        and o.draft_subject !~ '[[:cntrl:]]'
-        and (o.draft_subject||o.draft_body) !~ '[[][^]]+[]]'
-        and position(s.unsubscribe_footer in o.draft_body)=0
-        
-        and not exists(select from public.outreach_backlinks b where b.organization_id=o.id
-            and (b.status='active' or b.first_verified_at is not null))
-        and not exists(select from public.outreach_suppressions b where b.organization_id=o.id
-            or lower(trim(b.email_address))=lower(o.contact_email))
-        and not exists(select from public.outreach_correspondence c where c.organization_id=o.id
-            or lower(c.to_email)=lower(o.contact_email))""").fetchone()['n']
-    gap = max(0,settings['research_target_reserve']-ready)
-    budget = max(0,settings['research_daily_limit']-counts['used'])
-    results = Counter()
-    for row in db.execute("""select * from public.outreach_research_candidates
-            where status='pending' order by discovered_at,id""").fetchall():
-        if apply and (budget<=0 or gap<=0):
-            break
-        result = assess(row,evidence,blocked)
-        results[result['reason']]+=1
-        if result.get('email'):
-            blocked.add(result['email'])
-        if apply and result['reason'] not in ('no_snapshot','refresh_source'):
-            changed = db.execute("""update public.outreach_research_candidates set
-                qualification_result=%s::jsonb, qualification_assessed_at=now(),
-                last_researched_at=now(),research_attempts=research_attempts+1,
-                updated_at=now(),status='needs_review'
-                where id=%s and status='pending' and updated_at is not distinct from %s""",
-                (json.dumps(result),row['id'],row['updated_at'])).rowcount
-            budget -= changed
-    print('Ready',ready,'Gap',gap,results)
     if apply and refill:
         discover(db,min(25,budget,gap-counts['pending']))
 
