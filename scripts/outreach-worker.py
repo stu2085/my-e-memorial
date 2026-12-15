@@ -107,7 +107,8 @@ def domain(url):
     return ''
 
 
-ROLES = ('info','office','contact','hello','general','inquiries')
+# Keep directory matching narrower than the reviewed national import.
+ROLES = ('info','office','contact','hello','general')
 
 
 def assess(row, evidence, blocked):
@@ -224,7 +225,10 @@ def run(db, evidence, apply, refill, live=False):
     if (live or apply) and not settings['research_enabled']:
         raise SystemExit('Research disabled')
     blocked = {r['value'] for r in db.execute("""select lower(email_address) as value from public.outreach_suppressions
-        union select lower(to_email) from public.outreach_correspondence
+        union select lower(trim(case when direction='incoming' then from_email else to_email end))
+        from public.outreach_correspondence
+        union select outreach_research.domain_of(source_url) from public.outreach_backlinks
+            where status='active' or first_verified_at is not null
         union select lower(contact_email) from public.outreach_organizations
         union select lower(website_domain) from public.outreach_organizations
         union select qualification_result->>'email' from public.outreach_research_candidates
@@ -234,24 +238,7 @@ def run(db, evidence, apply, refill, live=False):
         from public.outreach_research_candidates""",(settings['timezone'],)).fetchone()
     # Approved recipients wait in needs_review until initial dispatch.
     # Template activation and sending switches do not change reserve size.
-    reserve = db.execute("""select count(distinct lower(o.contact_email)) as n
-        from public.outreach_organizations o cross join public.outreach_settings s
-        where o.review_state='approved' and o.status='needs_review'
-        and o.contact_verified_at is not null and o.reviewed_at is not null
-        and o.manual_followup_date is null and o.contact_source_url like 'https://%'
-        and o.contact_email ~ '^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$'
-        and length(trim(o.draft_subject)) between 1 and 300
-        and length(trim(o.draft_body)) between 1 and 20000
-        and o.draft_subject !~ '[[:cntrl:]]'
-        and (o.draft_subject||o.draft_body) !~ '[[][^]]+[]]'
-        and position(s.unsubscribe_footer in o.draft_body)=0
-
-        and not exists(select from public.outreach_backlinks b where b.organization_id=o.id
-            and (b.status='active' or b.first_verified_at is not null))
-        and not exists(select from public.outreach_suppressions b where b.organization_id=o.id
-            or lower(trim(b.email_address))=lower(o.contact_email))
-        and not exists(select from public.outreach_correspondence c where c.organization_id=o.id
-            or lower(c.to_email)=lower(o.contact_email))""").fetchone()['n']
+    reserve = db.execute("select outreach_research.reserve_count() as n").fetchone()['n']
     gap = max(0,settings['research_target_reserve']-reserve)
     budget = max(0,settings['research_daily_limit']-counts['used'])
     results = Counter()
@@ -280,6 +267,10 @@ def run(db, evidence, apply, refill, live=False):
             result = assess(row,{site:page},blocked)
         else:
             result = assess(row,evidence,blocked)
+        provenance = row.get('source_provenance')
+        hint = provenance.get('unverified_role_email') if isinstance(provenance,dict) else None
+        if hint and result.get('email') and result['email']!=hint:
+            result = dict(reason='conflicting_addresses',source=result['source'])
         results[result['reason']]+=1
         if result.get('email'):
             blocked.add(result['email'])
