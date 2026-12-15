@@ -502,6 +502,13 @@ function CreatePageContent() {
 const isPersonalMode =
   mode === "personal" || mode === "preplan";
   const isGiftFlow = Boolean(searchParams.get("gift"));
+  const giftStorageScope = useRef<string | null>(null);
+
+  function builderStorageKey(key: string) {
+    return giftStorageScope.current
+      ? `giftDraft:${giftStorageScope.current}:${key}`
+      : key;
+  }
   const isExistingMemorialEdit =
   Number(searchParams.get("edit") || 0) > 0;
   const selectedEntryPlan = searchParams.get("plan");
@@ -1437,7 +1444,7 @@ const paymentSuccessBoxRef = useRef<HTMLDivElement | null>(null);
     // Keep selected Files in this mounted page; never navigate it away to log in.
     try {
       const { backupPassword: _backupPassword, secondaryBackupPassword: _secondaryBackupPassword, ...safeDraft } = form;
-      localStorage.setItem("memorialDraft", JSON.stringify(safeDraft));
+      localStorage.setItem(builderStorageKey("memorialDraft"), JSON.stringify(safeDraft));
     } catch {
       // The mounted form and selected media remain available even if storage is full.
     }
@@ -1499,6 +1506,113 @@ const rightAdCategory = adCategoryPair[1];
 useEffect(() => {
   async function verifyPayment() {
     const params = searchParams;
+
+    const incomingGift = params.get("gift");
+    if (incomingGift) {
+      setDraftReady(false);
+      setIsPaid(false);
+      setErrorMessage("");
+
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          const returnPath = `/create?${params.toString()}`;
+          window.location.replace(
+            `/login?mode=choice&redirect=${encodeURIComponent(returnPath)}`
+          );
+          return;
+        }
+
+        const response = await fetch(
+          `/api/gift-claim/${encodeURIComponent(incomingGift)}/access`,
+          {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            cache: "no-store",
+          }
+        );
+
+        const gift = await response.json();
+
+        if (
+          !response.ok ||
+          gift.valid !== true ||
+          !gift.giftId ||
+          !["basic", "plus", "premium"].includes(gift.plan)
+        ) {
+          throw new Error(gift.error || "Your gift could not be verified.");
+        }
+
+        const living = gift.giftType === "personal";
+
+        giftStorageScope.current = String(gift.giftId);
+
+        if (gift.memorialId) {
+          const resumeParams = new URLSearchParams({
+            gift: incomingGift,
+            mode: living ? "personal" : "memorial",
+            edit: String(gift.memorialId),
+          });
+
+          if (params.toString() !== resumeParams.toString()) {
+            window.location.replace(`/create?${resumeParams.toString()}`);
+            return;
+          }
+        } else {
+
+        const nameParts = String(gift.honoreeName || "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+        const firstName = nameParts[0] || "";
+        const lastName = nameParts.length > 1
+          ? nameParts[nameParts.length - 1]
+          : "";
+        const middleName = nameParts.slice(1, -1).join(" ");
+
+        let savedGiftDraft = {};
+        try {
+          savedGiftDraft = JSON.parse(
+            localStorage.getItem(builderStorageKey("memorialDraft")) || "{}"
+          ) || {};
+        } catch {
+          savedGiftDraft = {};
+        }
+
+        setForm({
+          ...initialForm,
+          firstName,
+          middleName,
+          lastName,
+          ...savedGiftDraft,
+          plan: gift.plan,
+          isLivingPreplan: living,
+          betaCode: "",
+        });
+
+        setDraftMemorialId(null);
+        setDraftMemorialSlug("");
+        setPaidExtraVideos(0);
+        setAgreedToTerms(false);
+        setGuidedInitialChapterId("basic-information");
+        setIsPaid(true);
+        setDraftReady(true);
+        setIsResolvingPaymentReturn(false);
+        return;
+        }
+      } catch (error) {
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Your gift could not be verified."
+        );
+        setIsResolvingPaymentReturn(false);
+        return;
+      }
+    }
 
     if (isNewFreePlanEntry) {
       try {
@@ -1786,14 +1900,14 @@ if (!backupEditResponse.ok) {
   if (draftError) {
     console.error("LOAD GUIDED DRAFT ERROR:", draftError);
     setErrorMessage("Could not load this draft memorial.");
-    setDraftReady(true);
+    setDraftReady(!isGiftFlow);
     setIsResolvingPaymentReturn(false);
     return;
   }
 
   if (!draftData) {
     setErrorMessage("This draft memorial could not be found.");
-    setDraftReady(true);
+    setDraftReady(!isGiftFlow);
     setIsResolvingPaymentReturn(false);
     return;
   }
@@ -2225,7 +2339,7 @@ if (
       : draftData.guided_current_chapter || "basic-information";
 
 localStorage.setItem(
-  "guidedDraftCurrentChapter",
+  builderStorageKey("guidedDraftCurrentChapter"),
   savedChapterId
 );
 
@@ -2323,13 +2437,13 @@ if (presentationPublicId) {
      * A newly claimed Presentation must start a new MyEMemorial.
      * Never reuse a browser draft that may belong to another person.
      */
-    localStorage.removeItem("memorialDraft");
-    localStorage.removeItem("guidedDraftMemorialId");
-    localStorage.removeItem("guidedDraftMemorialSlug");
-    localStorage.removeItem("guidedDraftCurrentChapter");
-    localStorage.removeItem("guidedDraftGalleryPhotoUrls");
-    localStorage.removeItem("guidedDraftGalleryPhotoCaptions");
-    localStorage.removeItem("paidExtraVideos");
+    localStorage.removeItem(builderStorageKey("memorialDraft"));
+    localStorage.removeItem(builderStorageKey("guidedDraftMemorialId"));
+    localStorage.removeItem(builderStorageKey("guidedDraftMemorialSlug"));
+    localStorage.removeItem(builderStorageKey("guidedDraftCurrentChapter"));
+    localStorage.removeItem(builderStorageKey("guidedDraftGalleryPhotoUrls"));
+    localStorage.removeItem(builderStorageKey("guidedDraftGalleryPhotoCaptions"));
+    localStorage.removeItem(builderStorageKey("paidExtraVideos"));
 
     setDraftMemorialId(null);
     setDraftMemorialSlug("");
@@ -2359,7 +2473,7 @@ if (presentationPublicId) {
   }
 }
 
-    let rawSavedDraft = localStorage.getItem("memorialDraft");
+    let rawSavedDraft = localStorage.getItem(builderStorageKey("memorialDraft"));
     const nameEntryToken = params.get("name_entry");
     const enteredName = isNewFreePlanEntry && !isPersonalMode
       ? readNameEntry(nameEntryToken) : null;
@@ -2372,7 +2486,7 @@ if (presentationPublicId) {
         const previous = Object.fromEntries(pointerKeys.map(key => [key, localStorage.getItem(key)]));
         localStorage.setItem(`myememorialBeforeNameEntry:${nameEntryToken}`, JSON.stringify(previous));
         rawSavedDraft = JSON.stringify({ ...initialForm, ...enteredName, nameEntryToken, plan: "free", isLivingPreplan: false });
-        localStorage.setItem("memorialDraft", rawSavedDraft);
+        localStorage.setItem(builderStorageKey("memorialDraft"), rawSavedDraft);
         for (const key of pointerKeys) if (key !== "memorialDraft") localStorage.removeItem(key);
         setDraftMemorialId(null);
         setDraftMemorialSlug("");
@@ -2401,13 +2515,13 @@ const sessionId = params.get("session_id");
       savedDraftMatchesExperienceMode ? rawParsedDraft : null;
 
     if (rawSavedDraft && !savedDraftMatchesExperienceMode) {
-      localStorage.removeItem("memorialDraft");
-      localStorage.removeItem("guidedDraftMemorialId");
-      localStorage.removeItem("guidedDraftMemorialSlug");
-      localStorage.removeItem("guidedDraftCurrentChapter");
-      localStorage.removeItem("guidedDraftGalleryPhotoUrls");
-      localStorage.removeItem("guidedDraftGalleryPhotoCaptions");
-      localStorage.removeItem("paidExtraVideos");
+      localStorage.removeItem(builderStorageKey("memorialDraft"));
+      localStorage.removeItem(builderStorageKey("guidedDraftMemorialId"));
+      localStorage.removeItem(builderStorageKey("guidedDraftMemorialSlug"));
+      localStorage.removeItem(builderStorageKey("guidedDraftCurrentChapter"));
+      localStorage.removeItem(builderStorageKey("guidedDraftGalleryPhotoUrls"));
+      localStorage.removeItem(builderStorageKey("guidedDraftGalleryPhotoCaptions"));
+      localStorage.removeItem(builderStorageKey("paidExtraVideos"));
     }
 
     const resumeMemorialId = Number(params.get("resume") || 0);
@@ -2415,11 +2529,11 @@ const sessionId = params.get("session_id");
       resumeMemorialId > 0
         ? resumeMemorialId
         : Number(
-            localStorage.getItem("guidedDraftMemorialId") || 0
+            localStorage.getItem(builderStorageKey("guidedDraftMemorialId")) || 0
           );
 
 const storedGuidedDraftSlug =
-  localStorage.getItem("guidedDraftMemorialSlug") || "";
+  localStorage.getItem(builderStorageKey("guidedDraftMemorialSlug")) || "";
 
 if (
   memorialId <= 0 &&
@@ -2474,9 +2588,9 @@ if (
   if (!restoredGalleryFromDatabase) {
     try {
       const savedGalleryUrlsJson =
-        localStorage.getItem("guidedDraftGalleryPhotoUrls");
+        localStorage.getItem(builderStorageKey("guidedDraftGalleryPhotoUrls"));
       const savedGalleryCaptionsJson =
-        localStorage.getItem("guidedDraftGalleryPhotoCaptions");
+        localStorage.getItem(builderStorageKey("guidedDraftGalleryPhotoCaptions"));
 
       const fallbackGalleryUrls = savedGalleryUrlsJson
         ? JSON.parse(savedGalleryUrlsJson)
@@ -2551,7 +2665,7 @@ promotionCategory:
     : parsedDraft?.promotionCategory || initialForm.promotionCategory,
   });
 
-      if (localStorage.getItem("agreedToTerms") === "true") {
+      if (localStorage.getItem(builderStorageKey("agreedToTerms")) === "true") {
         setAgreedToTerms(true);
       }
     } else {
@@ -2586,11 +2700,11 @@ promotionCategory:
 
     if (extraVideosPaid > 0) {
       const savedExtraVideos = Number(
-        localStorage.getItem("paidExtraVideos") || 0
+        localStorage.getItem(builderStorageKey("paidExtraVideos")) || 0
       );
       const newTotal = savedExtraVideos + extraVideosPaid;
 
-      localStorage.setItem("paidExtraVideos", String(newTotal));
+      localStorage.setItem(builderStorageKey("paidExtraVideos"), String(newTotal));
       setPaidExtraVideos(newTotal);
 
       window.history.replaceState(
@@ -2603,7 +2717,7 @@ promotionCategory:
             : "/create"
       );
     } else {
-      setPaidExtraVideos(Number(localStorage.getItem("paidExtraVideos") || 0));
+      setPaidExtraVideos(Number(localStorage.getItem(builderStorageKey("paidExtraVideos")) || 0));
     }
 
    if (!sessionId && autoCheckout !== "1" && !giftToken) {
@@ -2797,7 +2911,7 @@ const {
 } = form;
 
 localStorage.setItem(
-  "memorialDraft",
+  builderStorageKey("memorialDraft"),
   JSON.stringify({
     ...browserSafeForm,
     isLivingPreplan: shouldBePersonal,
@@ -3427,7 +3541,7 @@ async function handleVideoChange(
         const first = ownerData.user?.user_metadata?.first_name;
         const last = ownerData.user?.user_metadata?.last_name;
         if (ownerError || typeof first !== "string" || !first.trim() || typeof last !== "string" || !last.trim()) {
-          throw new Error("Please return to Basic Information, enter your first and last name under ‘Who is creating this memorial?’, and select Save My Name before publishing.");
+          throw new Error("Please return to Basic Information, enter your first and last name under Ã¢â‚¬ËœWho is creating this memorial?Ã¢â‚¬â„¢, and select Save My Name before publishing.");
         }
       }
       const galleryPhotosForSave = galleryPhotosRef.current;
@@ -3922,11 +4036,11 @@ if (usingBetaCode && form.betaCode.trim()) {
     form.betaCode
   );
 }
-      localStorage.removeItem("memorialDraft");
-localStorage.removeItem("paidExtraVideos");
-localStorage.removeItem("guidedDraftMemorialId");
-localStorage.removeItem("guidedDraftMemorialSlug");
-localStorage.removeItem("guidedDraftCurrentChapter");
+      localStorage.removeItem(builderStorageKey("memorialDraft"));
+localStorage.removeItem(builderStorageKey("paidExtraVideos"));
+localStorage.removeItem(builderStorageKey("guidedDraftMemorialId"));
+localStorage.removeItem(builderStorageKey("guidedDraftMemorialSlug"));
+localStorage.removeItem(builderStorageKey("guidedDraftCurrentChapter"));
 localStorage.removeItem(
   `memorialUnsavedEdit:${completedMemorialId}`
 );
@@ -4965,7 +5079,7 @@ async function handleFreeBuilderUpgrade(
     await saveGuidedDraft(chapter, false, true);
 
     const savedId = Number(
-      window.localStorage.getItem("guidedDraftMemorialId") || 0
+      window.localStorage.getItem(builderStorageKey("guidedDraftMemorialId")) || 0
     );
     const memorialId = draftMemorialId || savedId;
     if (!memorialId) {
@@ -5032,7 +5146,7 @@ async function handleCompletePlanPayment() {
   } as const;
 
   localStorage.setItem(
-    "memorialDraft",
+    builderStorageKey("memorialDraft"),
     JSON.stringify({
       ...form,
       plan: selectedPlan,
@@ -5045,23 +5159,23 @@ async function handleCompletePlanPayment() {
    * can be reconstructed even if the return-page database read is delayed.
    */
   localStorage.setItem(
-    "guidedDraftGalleryPhotoUrls",
+    builderStorageKey("guidedDraftGalleryPhotoUrls"),
     JSON.stringify(savedGalleryPhotoUrlsRef.current)
   );
   localStorage.setItem(
-    "guidedDraftGalleryPhotoCaptions",
+    builderStorageKey("guidedDraftGalleryPhotoCaptions"),
     JSON.stringify(savedGalleryPhotoCaptionsRef.current)
   );
 
   if (draftMemorialId) {
     localStorage.setItem(
-      "guidedDraftMemorialId",
+      builderStorageKey("guidedDraftMemorialId"),
       String(draftMemorialId)
     );
 
     if (draftMemorialSlug) {
       localStorage.setItem(
-        "guidedDraftMemorialSlug",
+        builderStorageKey("guidedDraftMemorialSlug"),
         draftMemorialSlug
       );
     }
@@ -5126,7 +5240,7 @@ async function handleBuyExtraVideos(extraCount: number) {
   const selectedPlan = form.plan || "basic";
 
   localStorage.setItem(
-    "memorialDraft",
+    builderStorageKey("memorialDraft"),
     JSON.stringify({
       ...form,
       plan: selectedPlan,
@@ -5157,10 +5271,10 @@ async function handleBuyExtraVideos(extraCount: number) {
   }
 }
   function clearForm() {
-    localStorage.removeItem("memorialDraft");
-    localStorage.removeItem("memorialPaid");
-    localStorage.removeItem("paidExtraVideos");
-    localStorage.removeItem("agreedToTerms");
+    localStorage.removeItem(builderStorageKey("memorialDraft"));
+    localStorage.removeItem(builderStorageKey("memorialPaid"));
+    localStorage.removeItem(builderStorageKey("paidExtraVideos"));
+    localStorage.removeItem(builderStorageKey("agreedToTerms"));
 
     setForm(initialForm);
     setFeaturedPhoto(null);
@@ -5233,7 +5347,7 @@ async function saveGuidedDraft(
       savedVideoNotesRef.current;
 
     localStorage.setItem(
-      "memorialDraft",
+      builderStorageKey("memorialDraft"),
       JSON.stringify({
         ...form,
         plan: form.plan || "basic",
@@ -5725,12 +5839,12 @@ savedMemorialId = createResult.memorialId;
   setDraftMemorialSlug(slug);
 
   localStorage.setItem(
-    "guidedDraftMemorialId",
+    builderStorageKey("guidedDraftMemorialId"),
     String(createResult.memorialId)
   );
 
   localStorage.setItem(
-    "guidedDraftMemorialSlug",
+    builderStorageKey("guidedDraftMemorialSlug"),
     slug
   );
 }
@@ -5748,11 +5862,11 @@ if (galleryPhotosForSave.length > 0) {
 }
 
 localStorage.setItem(
-  "guidedDraftGalleryPhotoUrls",
+  builderStorageKey("guidedDraftGalleryPhotoUrls"),
   JSON.stringify(galleryPhotoUrls)
 );
 localStorage.setItem(
-  "guidedDraftGalleryPhotoCaptions",
+  builderStorageKey("guidedDraftGalleryPhotoCaptions"),
   JSON.stringify(galleryPhotoCaptions)
 );
 
@@ -5853,7 +5967,7 @@ async function handleObituaryCelebrationPresentation() {
 
     const storedMemorialId =
       typeof window !== "undefined"
-        ? Number(localStorage.getItem("guidedDraftMemorialId") || 0)
+        ? Number(localStorage.getItem(builderStorageKey("guidedDraftMemorialId")) || 0)
         : 0;
 
     const memorialId = draftMemorialId || storedMemorialId;
@@ -6069,6 +6183,30 @@ const isBackupChapterReadOnly = (
     );
   }
 
+  if (isGiftFlow && !draftReady) {
+    return (
+      <main className="min-h-screen bg-stone-100 px-4 py-16">
+        <section className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-bold text-stone-900">
+            {errorMessage ? "Unable to Open Your Gift" : "Preparing Your Gifted MyEMemorial"}
+          </h1>
+          <p className="mt-4 text-stone-700">
+            {errorMessage || "Verifying your gift and preparing your memorial."}
+          </p>
+          {errorMessage && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 rounded-full bg-stone-900 px-6 py-3 font-semibold text-white"
+            >
+              Try Again
+            </button>
+          )}
+        </section>
+      </main>
+    );
+  }
+
   if (isResolvingPaymentReturn) {
     return (
       <main data-clarity-mask="true" className="min-h-screen bg-stone-100 px-4 py-10 md:px-8">
@@ -6150,7 +6288,7 @@ const isBackupChapterReadOnly = (
                 className="mx-auto mt-6 max-w-3xl rounded-xl border border-green-300 bg-green-50 p-5 text-center shadow-sm"
               >
                 <h2 data-clarity-unmask="true" className="text-xl font-bold text-green-800">
-                  ✓ Payment Successful
+                  Ã¢Å“â€œ Payment Successful
                 </h2>
 
                 <p data-clarity-unmask="true" className="mt-2 text-base text-green-700">
@@ -6330,16 +6468,16 @@ const isBackupChapterReadOnly = (
         </p>
 
         <ul className="mt-2 grid gap-2 text-sm text-stone-600 md:grid-cols-2">
-          <li>✓ Basic Information</li>
-          <li>✓ Life Story</li>
-          <li>✓ Featured Photo</li>
-          <li>✓ Up to 5 Gallery Photos</li>
-          <li>✓ Contributors</li>
+          <li>Ã¢Å“â€œ Basic Information</li>
+          <li>Ã¢Å“â€œ Life Story</li>
+          <li>Ã¢Å“â€œ Featured Photo</li>
+          <li>Ã¢Å“â€œ Up to 5 Gallery Photos</li>
+          <li>Ã¢Å“â€œ Contributors</li>
 
           {!form.isLivingPreplan && (
             <>
-              <li>✓ Obituary and Service Information</li>
-              <li>✓ Final Resting Place</li>
+              <li>Ã¢Å“â€œ Obituary and Service Information</li>
+              <li>Ã¢Å“â€œ Final Resting Place</li>
 
             </>
           )}
@@ -6357,21 +6495,21 @@ const isBackupChapterReadOnly = (
             </p>
 
             <ul className="mt-3 grid gap-x-6 gap-y-2 text-base text-stone-600 md:grid-cols-2">
-              <li>• Family Roots</li>
-              <li>• Places Lived</li>
-              <li>• Places Worked</li>
-              <li>• Schools &amp; Awards</li>
-              <li>• Social Media Links</li>
-              <li>• Newspaper Articles</li>
-              <li>• Favorite Songs</li>
-              <li>• More than 5 Gallery Photos</li>
-              <li>• Video Memories</li>
+              <li>Ã¢â‚¬Â¢ Family Roots</li>
+              <li>Ã¢â‚¬Â¢ Places Lived</li>
+              <li>Ã¢â‚¬Â¢ Places Worked</li>
+              <li>Ã¢â‚¬Â¢ Schools &amp; Awards</li>
+              <li>Ã¢â‚¬Â¢ Social Media Links</li>
+              <li>Ã¢â‚¬Â¢ Newspaper Articles</li>
+              <li>Ã¢â‚¬Â¢ Favorite Songs</li>
+              <li>Ã¢â‚¬Â¢ More than 5 Gallery Photos</li>
+              <li>Ã¢â‚¬Â¢ Video Memories</li>
               {(form.isLivingPreplan || (!draftMemorialId && !presentationClaimedInThisSession) ||
                 linkedPresentationStatus === "unlinked") && (
-                <li>• Celebration of Life Presentation</li>
+                <li>Ã¢â‚¬Â¢ Celebration of Life Presentation</li>
               )}
               {form.isLivingPreplan && (
-                <li>• Designated Person &amp; Future Instructions</li>
+                <li>Ã¢â‚¬Â¢ Designated Person &amp; Future Instructions</li>
               )}
             </ul>
 
@@ -6866,7 +7004,7 @@ onSaveAndExit={async (chapter) => {
           <section className="mb-8 rounded-2xl border border-stone-200 bg-white p-5">
             <label className="flex items-start gap-3 text-base text-stone-800">
               <input data-clarity-mask="true" type="checkbox" checked={showCreatorCredit} onChange={(event) => { creatorCreditEditedRef.current = true; setShowCreatorCredit(event.target.checked); }} className="mt-1 h-5 w-5" />
-              <span data-clarity-unmask="true">Display the creator’s name on this memorial</span>
+              <span data-clarity-unmask="true">Display the creatorÃ¢â‚¬â„¢s name on this memorial</span>
             </label>
             {showCreatorCredit && <label className="mt-4 block text-base font-medium text-stone-800">Name to display publicly
               <input data-clarity-mask="true" type="text" value={creatorCredit} maxLength={150} onChange={(event) => { creatorCreditEditedRef.current = true; setCreatorCredit(event.target.value); }} className="mt-1 block w-full rounded-lg border border-stone-400 px-3 py-2 text-base" />
@@ -7200,7 +7338,7 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
           ? "Open Celebration of Life Presentation"
           : form.plan !== "free" && isPaid
             ? "Create Celebration of Life Presentation"
-            : "Create Celebration of Life Presentation — $29.95"
+            : "Create Celebration of Life Presentation Ã¢â‚¬â€ $29.95"
       }
       isCelebrationPresentationBusy={
         isSavingForCelebrationPresentation ||
@@ -7391,7 +7529,7 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
       {!hasPaidPlanAccess && form.plan !== "free" && (
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
           <p data-clarity-unmask="true" className="text-lg font-bold text-amber-900">
-            Payment Pending — Free Access Only
+            Payment Pending Ã¢â‚¬â€ Free Access Only
           </p>
           <p data-clarity-unmask="true" className="mt-2 text-base leading-7 text-amber-900">
             Paid-plan information already saved in this draft is preserved,
@@ -7430,9 +7568,9 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
     form.greatGrandparentsNames &&
       `Great-Grandparents: ${form.greatGrandparentsNames}`,
     form.grandparentsFatherSide &&
-      `Grandparents — Father's Side: ${form.grandparentsFatherSide}`,
+      `Grandparents Ã¢â‚¬â€ Father's Side: ${form.grandparentsFatherSide}`,
     form.grandparentsMotherSide &&
-      `Grandparents — Mother's Side: ${form.grandparentsMotherSide}`,
+      `Grandparents Ã¢â‚¬â€ Mother's Side: ${form.grandparentsMotherSide}`,
     form.parentsNames &&
       `Parents: ${form.parentsNames}`,
     form.siblingsNames &&
@@ -7576,7 +7714,7 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
                 form.funeralTime && `Time: ${form.funeralTime} (venue local time)`,
                 form.funeralVenueName,
                 form.funeralAddress,
-              ].filter(Boolean).join(" — ")}
+              ].filter(Boolean).join(" Ã¢â‚¬â€ ")}
             />
 
             <ReviewItem
@@ -7821,7 +7959,7 @@ function BackupReadOnlyChapter({
       <div className="rounded-2xl border-2 border-stone-300 bg-stone-100 p-5">
         <p data-clarity-unmask="true" className="text-lg font-bold text-stone-900">
           {ownerLiving
-            ? "View Only — Memorial Owner Protected"
+            ? "View Only Ã¢â‚¬â€ Memorial Owner Protected"
             : "Preserved by the Memorial Owner"}
         </p>
 
@@ -8004,10 +8142,10 @@ function MemberSignInRecovery({ message, checking, onContinue, onClose }: {
         rel="noopener"
         autoFocus
         className="mt-6 block rounded-full bg-stone-900 px-5 py-3 text-center text-base font-bold text-white"
-      >Sign In or Create Account — Opens New Tab</a>
+      >Sign In or Create Account Ã¢â‚¬â€ Opens New Tab</a>
       <button data-clarity-unmask="true" type="button" onClick={() => void onContinue()} disabled={checking}
         className="mt-4 min-h-12 w-full rounded-full border border-stone-300 px-5 py-3 text-base font-bold disabled:opacity-50">
-        {checking ? "Checking Sign-In…" : "I Have Signed In — Continue"}
+        {checking ? "Checking Sign-InÃ¢â‚¬Â¦" : "I Have Signed In Ã¢â‚¬â€ Continue"}
       </button>
       {message && <p role="alert" className="mt-4 text-base text-red-700">{message}</p>}
       <button data-clarity-unmask="true" type="button" onClick={onClose} className="mt-4 min-h-12 w-full text-base underline">Keep Editing</button>

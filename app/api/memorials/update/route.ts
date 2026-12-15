@@ -237,6 +237,38 @@ hasBackupAccess =
   }
 }
 
+if (String(giftToken || "").trim()) {
+  const { data: linkedGift, error: linkedGiftError } =
+    await supabaseAdmin
+      .from("memorial_gifts")
+      .select("memorial_id, claimed_by, claimed_at, status, recipient_email")
+      .eq("claim_token", String(giftToken).trim())
+      .maybeSingle();
+
+  if (linkedGiftError) {
+    return NextResponse.json(
+      { error: "Gift verification failed. Please try again." },
+      { status: 503 }
+    );
+  }
+
+  if (
+    !isOwner ||
+    !user ||
+    !linkedGift ||
+    linkedGift.status !== "claimed" ||
+    !linkedGift.claimed_at ||
+    linkedGift.claimed_by !== user.id ||
+    linkedGift.recipient_email.toLowerCase() !== user.email?.toLowerCase() ||
+    String(linkedGift.memorial_id) !== String(memorial.id)
+  ) {
+    return NextResponse.json(
+      { error: "This gift is not assigned to this memorial." },
+      { status: 403 }
+    );
+  }
+}
+
 if (!isOwner && !hasBackupAccess) {
   return NextResponse.json(
     { error: "You do not have permission to edit this memorial." },
