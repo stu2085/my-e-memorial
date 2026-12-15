@@ -285,6 +285,7 @@ export default function GiftPage() {
 
             <p className="mt-2 text-base text-stone-600">
               The recipient will receive the plan you select below.
+              Your gift recipient may upgrade their plan at any time by simply paying the difference in price.
             </p>
 
             <div className="mt-5 grid gap-4 md:grid-cols-3">
