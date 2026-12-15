@@ -107,6 +107,9 @@ def domain(url):
     return ''
 
 
+ROLES = ('info','office','contact','hello','general','inquiries')
+
+
 def assess(row, evidence, blocked):
     site = domain(row['website_url'] or '')
     if not site:
@@ -130,7 +133,7 @@ def assess(row, evidence, blocked):
     email = emails.pop()
     if email in blocked:
         return dict(reason='suppressed_or_previous')
-    if email.split('@')[0] not in ('info','office','contact','hello','general','inquiries') or email.split('@')[1] != site:
+    if email.split('@')[0] not in ROLES or email.split('@')[1] != site:
         return dict(reason='review_mailbox', source=url)
     name = re.findall('[a-z0-9]+',row['organization_name'].lower())
     if (len(name)<2 or not all(re.search(r'\b'+w+r'\b', text) for w in name[:2])
@@ -140,20 +143,64 @@ def assess(row, evidence, blocked):
     return dict(reason='role_address_found', email=email, source=url, checked=page['checked'])
 
 
-def discover(db, limit):
+def directory_hint(row, state, pilot):
+    """A directory match is a research hint only. Keep the original URL."""
+    *fields, addresses = row
+    if not fields[6] or not addresses:
+        return None
+    original = fields[6]
+    # Reuse the pilot's host/category validation, keeping HTTP only as metadata.
+    if original.startswith('http://'):
+        fields[6] = 'https://' + original[7:]
+    candidate = pilot['normalize'](fields, state)
+    if not candidate:
+        return None
+    site = domain(candidate['website_url'])
+    emails = {a.strip().lower() for a in addresses if isinstance(a,str) and a.strip()}
+    if len(emails) != 1:
+        return None
+    email = emails.pop()
+    if email not in {role+'@'+site for role in ROLES}:
+        return None
+    candidate['website_url'] = original
+    candidate['source_category'] = fields[2]
+    candidate['source_provenance'].update(original_site=original,
+                                          unverified_role_email=email)
+    return candidate
+
+
+def select_batch(rows, state, pilot, blocked):
+    records = []
+    seen = set()
+    for row in rows:
+        hint = directory_hint(row,state,pilot)
+        if not hint:
+            continue
+        site = domain(hint['website_url'])
+        email = hint['source_provenance']['unverified_role_email']
+        if site in seen or site in blocked or email in blocked:
+            continue
+        seen.add(site)
+        records.append(hint)
+    return records
+
+
+def discover(db, limit, blocked):
+    if limit <= 0:
+        return
     import duckdb
     pilot = runpy.run_path(str(Path(__file__).with_name('outreach-discovery.py')))
     key = 'ny_overture_pilot_2026_11_18_0'
     source = db.execute("""select next_offset from public.outreach_research_sources
         where source_key=%s and enabled and not exhausted""",(key,)).fetchone()
-    if not source or limit <= 0:
+    if not source:
         return
     offset = source['next_offset']
     conn = duckdb.connect()
     conn.execute("SET threads=2; SET memory_limit='1GB'; INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
     x,y,X,Y = pilot['AREAS']['NY']
     rows = conn.execute(f"""select id,names.primary,taxonomy.primary,addresses[1].locality,
-        addresses[1].region,addresses[1].country,websites[1],confidence,sources
+        addresses[1].region,addresses[1].country,websites[1],confidence,sources,emails
         from read_parquet('{pilot["SOURCE"]}',hive_partitioning=true)
         where bbox.xmin between ? and ? and bbox.ymin between ? and ?
         and taxonomy.primary in (select unnest(?)) and addresses[1].country='US'
@@ -161,9 +208,11 @@ def discover(db, limit):
         and coalesce(operating_status,'open')='open'
         order by confidence desc,id limit ? offset ?""",
         [x,X,y,Y,list(pilot['MAP']),limit,offset]).fetchall()
-    records = [r for row in rows if (r:=pilot['normalize'](row,'NY'))]
-    for r in records:
-        r['source_category']=r['source_provenance']['source_category']
+    # Keep the pilot ordering and raw offset even for skipped or duplicate rows.
+    existing = db.execute("""select website_url from public.outreach_research_candidates
+        where website_url is not null""")
+    excluded = blocked | {domain(item['website_url']) for item in existing}
+    records = select_batch(rows,'NY',pilot,excluded)
     print(db.execute("""select public.outreach_save_discovery_batch(%s,%s,%s,%s,%s::jsonb)""",
           (key,offset,limit,len(rows),json.dumps(records,default=str))).fetchone())
 
@@ -244,7 +293,7 @@ def run(db, evidence, apply, refill, live=False):
             budget -= changed
     print('Approved reserve',reserve,'Gap',gap,results)
     if apply and refill:
-        discover(db,min(25,budget,gap-counts['pending']))
+        discover(db,min(25,budget,gap-counts['pending']),blocked)
 
 
 if __name__=='__main__':
