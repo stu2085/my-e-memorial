@@ -21,9 +21,23 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(result['source_provenance']['unverified_role_email'],'info@example.org')
         for blocked in ('info@example.org','example.org'):
             self.assertFalse(select([row],'NY',pilot,{blocked}))
-        for addresses in (None,[],['person@example.org'],['info@other.org'],
+        for addresses in (None,[],['admin@example.org'],['inquiries@example.org'],['person@example.org'],['info@other.org'],
                           ['info@example.org','office@example.org']):
             self.assertFalse(select([row[:-1]+[addresses]],'NY',pilot,set()))
+
+    def test_national_allocation(self):
+        national = runpy.run_path(str(Path(__file__).with_name('outreach-national.py')))
+        short = national['shortlist']
+        plan = [('2026-12-14','NY',1),('2026-12-14','PA',0),('2026-12-21','PA',2)]
+        rows = [[domain,domain,'hospice','City',region,'US','https://'+domain,
+                 0.91,[],['info@'+domain]]
+                for domain,region in [('first.org','US-NY'),('second.org','NY'),
+                                      ('third.org','PA'),('fourth.org','US-PA')]]
+        self.assertEqual(short(rows,plan,set(),0),[])
+        picks = short(rows,plan,{'first.org'},2)
+        self.assertEqual([p['domain'] for p in picks],['second.org','fourth.org'])
+        self.assertEqual(picks[1]['week'],'2026-12-21')
+        self.assertNotIn('@',str(picks))
 
     def test_permissions(self):
         row = dict(website_url='https://example.org/')
