@@ -1,3 +1,4 @@
+import { confirmGiftPayment } from "../../../lib/confirm-gift-payment";
 import {deliverGift} from "../../../lib/gift-delivery";
 import {prices} from "../../../lib/gift-options";
 import {
@@ -759,48 +760,14 @@ if (gift.stripe_checkout_session_id !== session.id || session.currency !== "usd"
     session.amount_subtotal !== prices[gift.plan] || session.mode !== "payment") {
   return NextResponse.json({error:"Gift payment mismatch."},{status:400});
 }
-const purchasedAt = new Date();
-
-const {
-  data: processedGift,
-  error: giftUpdateError,
-} = await supabase
-  .from("memorial_gifts")
-  .update({
-    status: "purchased",
-    stripe_payment_intent_id:
-      typeof session.payment_intent === "string"
-        ? session.payment_intent
-        : null,
-    amount_paid: session.amount_total || 0,
-    delivery_retry_at: purchasedAt.toISOString(),
-    purchased_at: purchasedAt.toISOString(),
-    expires_at: null,
-  })
-  .eq("id", gift.id)
-  .eq("status", "pending_payment")
-  .eq("stripe_checkout_session_id", session.id)
-  .select("id")
-  .maybeSingle();
-
-if (giftUpdateError) {
-  console.error("Gift purchase update error:", giftUpdateError);
-
-  return NextResponse.json(
-    { error: "Could not update gift purchase." },
-    { status: 500 }
-  );
-}
-
-if (!processedGift) {
-  console.log(
-    `Gift ${gift.id} was already processed. Skipping duplicate webhook emails.`
-  );
-
-  return NextResponse.json({
-    received: true,
-    duplicate: true,
-  });
+try {
+  const result = await confirmGiftPayment(supabase, stripe, gift.id, session);
+  if (result !== "activated") {
+    return NextResponse.json({ received: true, result });
+  }
+} catch (error) {
+  console.error("Gift payment confirmation failed:", error);
+  return NextResponse.json({ error: "Could not confirm gift payment." }, { status: 500 });
 }
 
 const giftPurchaserEmail =
