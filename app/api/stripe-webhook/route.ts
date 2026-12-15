@@ -911,11 +911,16 @@ if (processedError) {
 if (event.type === "charge.refunded") {
   try {
     const charge=event.data.object as Stripe.Charge;
-    if (charge.refunded && typeof charge.payment_intent === "string") {
-      const {error}=await supabase.from("memorial_gifts")
-        .update({status:"refunded",delivery_retry_at:null})
-        .eq("stripe_payment_intent_id",charge.payment_intent).eq("status","purchased");
-      if(error) throw error;
+    const paymentIntent = typeof charge.payment_intent === "string"
+      ? charge.payment_intent : charge.payment_intent?.id;
+    if (paymentIntent && charge.amount_refunded > 0) {
+      const { error } = await supabase.rpc("record_gift_refund", {
+        p_payment_intent: paymentIntent,
+        p_amount_refunded: charge.amount_refunded,
+        p_full_refund: charge.refunded,
+        p_refunded_at: new Date(event.created * 1000).toISOString(),
+      });
+      if (error) throw error;
     }
     await cancelFullyRefundedCelebration(stripe, event.data.object as Stripe.Charge);
     const { error: processedError } = await supabase.from("processed_webhooks")
