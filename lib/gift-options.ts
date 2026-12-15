@@ -10,6 +10,9 @@ export const occasions = [
   "Mother’s Day",
   "Father’s Day",
   "Anniversary",
+  "Easter",
+  "Hanukkah",
+  "Valentine’s Day",
 ];
 export const modes = ["immediate", "scheduled", "print"] as const;
 export type Mode = (typeof modes)[number];
