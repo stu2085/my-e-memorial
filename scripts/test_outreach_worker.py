@@ -3,10 +3,33 @@ import runpy
 import unittest
 from pathlib import Path
 
-assess = runpy.run_path(str(Path(__file__).with_name('outreach-worker.py')))['assess']
+worker = runpy.run_path(str(Path(__file__).with_name('outreach-worker.py')))
+assess = worker['assess']
+collect = worker['collect']
 
 
 class WorkerTest(unittest.TestCase):
+    def test_permissions(self):
+        row = dict(website_url='https://example.org/')
+        for urls in ([],['http://example.org/'],['https://example.org.other.org/']):
+            self.assertIn('reason',collect(row,urls,lambda _:self.fail('unexpected request')))
+        from unittest.mock import patch
+        with patch('socket.getaddrinfo',return_value=[(0,0,0,0,('127.0.0.1',443))]):
+            with patch('socket.create_connection') as connect:
+                self.assertEqual(collect(row,[row['website_url']])['reason'],'retry_page')
+                connect.assert_not_called()
+
+    def test_contact_page(self):
+        row = dict(website_url='https://example.org/',city='Reading',state='PA',
+                   organization_name='Example Society')
+        pages = {'https://example.org/':'<title>Example Society</title>Reading PA<script>bad@example.org</script>',
+                 'https://www.example.org/contact':'<a href="mailto:info%40example.org">Email</a>'}
+        def check():
+            return assess(row,{'example.org':collect(row,pages,pages.get)},set())
+        self.assertEqual(check()['source'],'https://www.example.org/contact')
+        pages['https://www.example.org/contact']+=' office@example.org'
+        self.assertEqual(check()['reason'],'conflicting_addresses')
+
     def test_evidence(self):
         row = dict(website_url='https://www.example.org/', city='Reading',
                    state='PA', organization_name='Example Society')
