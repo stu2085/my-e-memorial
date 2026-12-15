@@ -1,9 +1,10 @@
 """Research only. Python 3.11+. Read indexed public page evidence from JSON.
-python scripts/outreach-worker.py evidence.json [--apply] [--discover]
+python scripts/outreach-worker.py [evidence.json] [--collect] [--apply] [--discover]
 Input keyed by lowercase domain without www, each value {url,text,checked}.
 Use ISO UTC date for checked. Supply rendered text including mailto targets.
 Live mode requires psycopg[binary] and OUTREACH_DATABASE_URL. Discovery
-also needs the pilot's duckdb installation. No website crawling or sending.
+also needs the pilot's duckdb installation. --collect reads only exact HTTPS pages with active candidate-specific
+permissions and requires research_enabled. No link following or sending.
 """
 import argparse
 import datetime as dt
@@ -14,6 +15,86 @@ import runpy
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
+
+
+import http.client
+import ipaddress
+import socket
+import ssl
+from html.parser import HTMLParser
+from urllib.parse import unquote
+
+
+class PageText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('script', 'style', 'template', 'noscript'):
+            self.skip += 1
+        href = dict(attrs).get('href') or ''
+        if not self.skip and tag == 'a' and href.lower().startswith('mailto:'):
+            self.parts.append(unquote(href[7:].split('?')[0]))
+
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style', 'template', 'noscript'):
+            self.skip = max(0, self.skip - 1)
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.parts.append(data)
+
+
+def read_public_html(url):
+    # Use one public IPv4 address for both validation and connection.
+    # Certificate validation and Host still use the approved DNS name.
+    u = urlsplit(url)
+    if (u.scheme != 'https' or not re.fullmatch(r'[a-z0-9.-]+[.][a-z]{2,}', u.netloc)
+            or u.fragment or u.query or '\\' in url or not url.isascii()
+            or any(ord(c) <= 32 or ord(c) == 127 for c in url)):
+        raise ValueError('Invalid page URL')
+    addr = socket.getaddrinfo(u.hostname,443,socket.AF_INET,socket.SOCK_STREAM)[0][4]
+    ip = ipaddress.ip_address(addr[0])
+    if not ip.is_global or ip.is_multicast or ip.is_reserved:
+        raise ValueError('Nonpublic address')
+    context = ssl.create_default_context()
+    conn = http.client.HTTPSConnection(u.hostname, timeout=5, context=context)
+    try:
+        with socket.create_connection(addr,timeout=5) as raw:
+            conn.sock = context.wrap_socket(raw,server_hostname=u.hostname)
+            conn.request('GET',u.path or '/',headers={'User-Agent':'MyEMemorial-Research/1.0'})
+            response = conn.getresponse()
+            if response.status != 200 or response.headers.get_content_type() != 'text/html':
+                raise ValueError('Unsupported response')
+            data = response.read(1000001)
+            if len(data)>1000000:
+                raise ValueError('Page too large')
+            return data.decode(response.headers.get_content_charset() or 'utf-8')
+    finally:
+        conn.close()
+
+
+def collect(row, urls, fetch=read_public_html):
+    site = domain(row['website_url'] or '')
+    pages = []
+    for url in dict.fromkeys(urls):
+        if not site or not url.startswith('https://') or domain(url) != site:
+            return dict(reason='source_mismatch')
+        try:
+            parser = PageText()
+            parser.feed(fetch(url))
+            parser.close()
+        except (OSError, ValueError, LookupError, http.client.HTTPException):
+            return dict(reason='retry_page')
+        pages.append((url,' '.join(' '.join(parser.parts).split())))
+    if not pages:
+        return dict(reason='no_permission')
+    # Keep every address for conflict checks and cite the page containing it.
+    source = next((url for url,body in pages if '@' in body),pages[0][0])
+    return dict(url=source,text=' '.join(body for _,body in pages),
+                checked=dt.datetime.now(dt.timezone.utc).date().isoformat())
 
 
 def domain(url):
@@ -87,11 +168,11 @@ def discover(db, limit):
           (key,offset,limit,len(rows),json.dumps(records,default=str))).fetchone())
 
 
-def run(db, evidence, apply, refill):
+def run(db, evidence, apply, refill, live=False):
     if apply:
         db.execute("select pg_advisory_xact_lock(hashtext('outreach-research-worker'))")
     settings = db.execute("select * from public.outreach_settings").fetchone()
-    if apply and not settings['research_enabled']:
+    if (live or apply) and not settings['research_enabled']:
         raise SystemExit('Research disabled')
     blocked = {r['value'] for r in db.execute("""select lower(email_address) as value from public.outreach_suppressions
         union select lower(to_email) from public.outreach_correspondence
@@ -115,7 +196,7 @@ def run(db, evidence, apply, refill):
         and o.draft_subject !~ '[[:cntrl:]]'
         and (o.draft_subject||o.draft_body) !~ '[[][^]]+[]]'
         and position(s.unsubscribe_footer in o.draft_body)=0
-        
+
         and not exists(select from public.outreach_backlinks b where b.organization_id=o.id
             and (b.status='active' or b.first_verified_at is not null))
         and not exists(select from public.outreach_suppressions b where b.organization_id=o.id
@@ -125,11 +206,31 @@ def run(db, evidence, apply, refill):
     gap = max(0,settings['research_target_reserve']-reserve)
     budget = max(0,settings['research_daily_limit']-counts['used'])
     results = Counter()
+    remaining = min(25, budget, gap)
     for row in db.execute("""select * from public.outreach_research_candidates
             where status='pending' order by discovered_at,id""").fetchall():
         if apply and (budget<=0 or gap<=0):
             break
-        result = assess(row,evidence,blocked)
+        site = domain(row['website_url'] or '')
+        if live and site and site not in blocked:
+            if remaining <= 0:
+                break
+            permissions = db.execute("""select distinct page_url from public.outreach_website_permissions
+                where candidate_id=%s and website_url=%s and revoked_at is null
+                and reviewed_at<=clock_timestamp() and expires_at>clock_timestamp()
+                order by page_url limit 4""",(row['id'],row['website_url'])).fetchall()
+            if len(permissions)>3:
+                results['review_permissions']+=1
+                continue
+            if permissions:
+                remaining -= 1
+            page = collect(row,[p['page_url'] for p in permissions])
+            if 'reason' in page:
+                results[page['reason']]+=1
+                continue
+            result = assess(row,{site:page},blocked)
+        else:
+            result = assess(row,evidence,blocked)
         results[result['reason']]+=1
         if result.get('email'):
             blocked.add(result['email'])
@@ -150,9 +251,14 @@ if __name__=='__main__':
     import psycopg
     from psycopg.rows import dict_row
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('evidence',type=Path)
+    parser.add_argument('evidence',type=Path,nargs='?')
+    parser.add_argument('--collect',action='store_true')
     parser.add_argument('--apply',action='store_true')
     parser.add_argument('--discover',action='store_true')
     args=parser.parse_args()
+    if bool(args.evidence)==args.collect:
+        parser.error('Provide either an evidence file or --collect')
     with psycopg.connect(os.environ['OUTREACH_DATABASE_URL'],row_factory=dict_row) as db:
-        run(db,json.loads(args.evidence.read_text(encoding='utf8')),args.apply,args.discover)
+        run(db,json.loads(args.evidence.read_text(encoding='utf8')) if args.evidence else {},
+            args.apply,args.discover,args.collect)
+
