@@ -1,3 +1,4 @@
+import { deliveryNote } from "../../../lib/gift-options";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Stripe from "stripe";
@@ -109,12 +110,11 @@ export default async function GiftSuccessPage({
           </p>
 
           <p className="mt-4 text-stone-600">
-            We&apos;ve emailed your purchase confirmation.
+            Look for your purchase confirmation by email.
           </p>
 
           <p className="mt-2 text-stone-600">
-            Your recipient will soon receive an invitation to claim their gift
-            and begin creating their MyEMemorial.
+            {deliveryNote(session.metadata?.deliveryMode, session.metadata?.deliveryDate)}
           </p>
 
           {sessionId && (

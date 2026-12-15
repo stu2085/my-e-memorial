@@ -51,6 +51,7 @@ export async function POST(
   gift_type,
   status,
   claimed_at,
+  delivery_at,
   expires_at
 `)
       .eq("claim_token", token)
@@ -87,6 +88,10 @@ export async function POST(
       );
     }
 
+    if (gift.delivery_at && Date.parse(gift.delivery_at) > Date.now()) {
+      return NextResponse.json({error:"This gift is not available yet."},{status:403});
+    }
+
     if (
       gift.expires_at &&
       new Date(gift.expires_at).getTime() < Date.now()
@@ -97,7 +102,7 @@ export async function POST(
       );
     }
 
-    const { error: updateError } = await supabaseAdmin
+    const { data: claimed, error: updateError } = await supabaseAdmin
       .from("memorial_gifts")
       .update({
         status: "claimed",
@@ -105,7 +110,13 @@ export async function POST(
         claimed_by: user.id,
       })
       .eq("id", gift.id)
-      .is("claimed_at", null);
+      .eq("status","purchased")
+      .is("claimed_at", null)
+      .select("id").maybeSingle();
+
+    if (!updateError && !claimed) {
+      return NextResponse.json({error:"This gift is no longer available."},{status:409});
+    }
 
     if (updateError) {
       console.error("Gift claim update error:", updateError);
