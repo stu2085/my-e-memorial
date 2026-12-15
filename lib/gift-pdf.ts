@@ -196,29 +196,23 @@ export async function certificatePdf(g: PrintableGift, claimUrl: string) {
           height: unit + 0.08,
           color: navy,
         });
-  const [user, domain] = g.recipient_email.split("@");
-  text("How to claim your gift", 158, bold, 16, navy, 500, 197);
+
+  text("How to claim your gift", 166, bold, 16, navy, 500, 197);
   text(
-    "Scan the QR code or visit www.myememorial.com/redeem and enter your code.",
-    134,
-    regular,
-    12,
-    navy,
-    514,
-    197,
+    "Scan the QR code with your smartphone camera.",
+    145, regular, 12, navy, 514, 197,
   );
   text(
-    "Sign in or create an account using " + user[0] + "••••@" + domain + ".",
-    114,
-    regular,
-    12,
-    navy,
-    514,
-    197,
+    "OR visit www.myememorial.com/redeem and enter your gift code.",
+    125, regular, 12, navy, 514, 197,
+  );
+  text(
+    "Then sign in or create an account using " + g.recipient_email + ".",
+    105, regular, 12, navy, 514, 197,
   );
   text(
     "GIFT CODE    " + g.redemption_code.match(/.{4}/g)?.join("-"),
-    86,
+    79,
     bold,
     11,
     green,
@@ -227,7 +221,7 @@ export async function certificatePdf(g: PrintableGift, claimUrl: string) {
   );
   text(
     "This gift certificate never expires.",
-    86,
+    79,
     bold,
     11,
     green,
