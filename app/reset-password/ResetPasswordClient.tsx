@@ -79,10 +79,34 @@ export default function ResetPasswordClient() {
       return;
     }
 
-    setMessage("Password updated successfully. Redirecting to login...");
+    let returnPath = "/login";
+
+    try {
+      const pending = JSON.parse(
+        localStorage.getItem("pendingGiftPasswordReturn") || "null"
+      );
+      localStorage.removeItem("pendingGiftPasswordReturn");
+
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (
+        pending &&
+        pending.expires > Date.now() &&
+        user?.email &&
+        pending.email === user.email.toLowerCase() &&
+        typeof pending.path === "string" &&
+        /^\/gift\/claim\/[A-Za-z0-9_-]+(?:\?autoClaim=1)?$/.test(pending.path)
+      ) {
+        returnPath = pending.path;
+      }
+    } catch {
+      // Use normal login if the gift return cannot be restored.
+    }
+
+    setMessage("Password updated successfully. Continuing...");
 
     setTimeout(() => {
-      router.push("/login");
+      router.push(returnPath);
     }, 1200);
   }
 
@@ -95,7 +119,7 @@ export default function ResetPasswordClient() {
 
         <p className="mt-3 text-sm text-stone-600">
           {recoveryState === "checking"
-            ? "Checking your password reset link…"
+            ? "Checking your password reset linkâ€¦"
             : recoveryState === "invalid"
               ? INVALID_LINK
               : "Enter your new password below."}

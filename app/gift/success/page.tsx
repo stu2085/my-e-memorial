@@ -101,7 +101,7 @@ export default async function GiftSuccessPage({
 
       <main className="min-h-screen bg-stone-50 px-4 py-16">
         <div className="mx-auto max-w-3xl rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-sm">
-          <div className="mb-6 text-6xl">🎁</div>
+          <div className="mb-6 text-6xl">Ã°Å¸Å½Â</div>
 
           <h1 className="text-4xl font-bold text-stone-900">Thank You!</h1>
 
@@ -117,13 +117,7 @@ export default async function GiftSuccessPage({
             {deliveryNote(session.metadata?.deliveryMode, session.metadata?.deliveryDate)}
           </p>
 
-          {sessionId && (
-            <div className="mt-8 rounded-xl bg-stone-100 p-4">
-              <p className="text-base text-stone-500">Stripe Session</p>
 
-              <p className="mt-1 break-all font-mono text-base">{sessionId}</p>
-            </div>
-          )}
 
           <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:justify-center">
             <Link

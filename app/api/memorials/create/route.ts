@@ -176,6 +176,8 @@ if (giftToken) {
       .select(`
         id,
         recipient_email,
+        memorial_id,
+        gift_type,
         plan,
         status,
         claimed_at,
@@ -230,6 +232,23 @@ if (giftToken) {
   ) {
     return NextResponse.json(
       { error: "This gift has an invalid memorial plan." },
+      { status: 400 }
+    );
+  }
+
+  if (gift.memorial_id !== null) {
+    return NextResponse.json(
+      { error: "This gift is already assigned to a memorial." },
+      { status: 409 }
+    );
+  }
+
+  if (
+    (gift.gift_type === "personal") !==
+    (memorialData.is_living_preplan === true)
+  ) {
+    return NextResponse.json(
+      { error: "This gift is for a different memorial type." },
       { status: 400 }
     );
   }
@@ -570,6 +589,43 @@ if (!hasVerifiedEntitlement && !isDraft) {
       plan: String(insertData.plan ?? ""),
       extraMinutes: 0,
     });
+
+    if (verifiedGiftPlan) {
+      const videoRows = memorialVideoDurationRows(
+        0, playbackIds, insertData.video_notes, verifiedDurations
+      );
+
+      const { data: giftMemorialId, error: giftCreateError } =
+        await supabaseAdmin.rpc("create_gift_memorial", {
+          p_gift_token: giftToken,
+          p_user_id: user.id,
+          p_user_email: user.email,
+          p_memorial: insertData,
+          p_video_rows: videoRows,
+        });
+
+      if (giftCreateError || !giftMemorialId) {
+        console.error("GIFT MEMORIAL CREATE ERROR:", giftCreateError);
+
+        return NextResponse.json(
+          {
+            error: giftCreateError?.message === "Gift has already been used"
+              ? "This gift has already been used."
+              : "Your gifted memorial could not be created. Please try again.",
+          },
+          {
+            status: giftCreateError?.message === "Gift has already been used"
+              ? 409 : 500,
+          }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        memorialId: Number(giftMemorialId),
+        slug,
+      });
+    }
 
     const { data: createdMemorial, error: insertError } =
       await supabaseAdmin

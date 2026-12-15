@@ -47,6 +47,11 @@ export async function GET(
       .select(`
         id,
         recipient_email,
+        memorial_id,
+        entitlement_used_at,
+        expires_at,
+        gift_type,
+        certificate,
         plan,
         status,
         claimed_at,
@@ -100,9 +105,47 @@ export async function GET(
       );
     }
 
+    if (gift.expires_at && Date.parse(gift.expires_at) < Date.now()) {
+      return NextResponse.json(
+        { error: "This gift has expired." },
+        { status: 410 }
+      );
+    }
+
+    if (gift.entitlement_used_at && !gift.memorial_id) {
+      return NextResponse.json(
+        { error: "This gift has already been used. Please contact MyEMemorial for assistance." },
+        { status: 409 }
+      );
+    }
+
+    if (gift.memorial_id) {
+      const { data: memorial, error: memorialError } =
+        await supabaseAdmin
+          .from("memorials")
+          .select("id, owner_id, moderation_removed_at")
+          .eq("id", gift.memorial_id)
+          .maybeSingle();
+
+      if (
+        memorialError ||
+        !memorial ||
+        memorial.owner_id !== user.id ||
+        memorial.moderation_removed_at
+      ) {
+        return NextResponse.json(
+          { error: "Your gifted memorial is unavailable. Please contact MyEMemorial for assistance." },
+          { status: 403 }
+        );
+      }
+    }
+
     return NextResponse.json({
       valid: true,
       giftId: gift.id,
+      memorialId: gift.memorial_id,
+      giftType: gift.gift_type,
+      honoreeName: gift.certificate?.honor || "",
       plan: gift.plan,
     });
   } catch (error) {

@@ -78,13 +78,25 @@ const [isSubmitting, setIsSubmitting] = useState(false);
         redirectTo: new URL("/reset-password", window.location.origin).href,
       });
 
+      if (!error && /^\/gift\/claim\/[A-Za-z0-9_-]+(?:\?autoClaim=1)?$/.test(redirectTo)) {
+        try {
+          localStorage.setItem("pendingGiftPasswordReturn", JSON.stringify({
+            path: redirectTo,
+            email: accountEmail.toLowerCase(),
+            expires: Date.now() + 3600000,
+          }));
+        } catch {
+          // Password recovery remains available without browser storage.
+        }
+      }
+
       setResetNotice(
         error
-          ? "We couldn’t request a reset email. Check your email address and try again in a few minutes."
-          : "If an account exists for that email address, you’ll receive a password reset link. Check your inbox and junk folder."
+          ? "We couldnâ€™t request a reset email. Check your email address and try again in a few minutes."
+          : "If an account exists for that email address, youâ€™ll receive a password reset link. Check your inbox and junk folder."
       );
     } catch {
-      setResetNotice("We couldn’t request a reset email. Please try again in a few minutes.");
+      setResetNotice("We couldnâ€™t request a reset email. Please try again in a few minutes.");
     } finally {
       resetRequestPending.current = false;
       setSendingReset(false);
@@ -377,7 +389,7 @@ return;
           </h1>
           <p data-clarity-unmask="true" className="mt-4 text-base leading-7 text-stone-700">
             {builderReturnVerified
-              ? "Return to your original Builder tab and select ‘I Have Signed In — Continue.’ Your work is waiting there."
+              ? "Return to your original Builder tab and select â€˜I Have Signed In â€” Continue.â€™ Your work is waiting there."
               : "Please sign in before returning to your Builder."}
           </p>
           {!builderReturnVerified && (
@@ -604,7 +616,7 @@ if (isChoiceMode) {
         disabled={sendingReset}
         className="text-sm font-semibold text-stone-700 underline underline-offset-4 hover:text-stone-900 disabled:opacity-60"
       >
-        {sendingReset ? "Requesting reset email…" : "Forgot Password?"}
+        {sendingReset ? "Requesting reset emailâ€¦" : "Forgot Password?"}
       </button>
       <p data-clarity-unmask="true" role="status" className="mt-2 text-sm text-stone-700 empty:hidden">
         {resetNotice}
@@ -756,7 +768,7 @@ if (isChoiceMode) {
           </a>
         )}
         <p data-clarity-unmask="true" className="mt-6 text-center text-base leading-6 text-stone-600">You can save your progress and return whenever you are ready.</p>
-        <p data-clarity-unmask="true" className="mt-3 text-center font-serif text-base text-blue-950">Where Life’s Stories Are Told.</p>
+        <p data-clarity-unmask="true" className="mt-3 text-center font-serif text-base text-blue-950">Where Lifeâ€™s Stories Are Told.</p>
       </form>
     </main>
   );

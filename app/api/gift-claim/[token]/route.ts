@@ -31,6 +31,7 @@ export async function GET(
      .select(`
   id,
   purchaser_name,
+  certificate,
   recipient_name,
   recipient_email,
   personal_message,
@@ -69,7 +70,7 @@ export async function GET(
 
     return NextResponse.json({
   gift: {
-    purchaserName: gift.purchaser_name,
+    purchaserName: gift.certificate?.from?.trim() || gift.purchaser_name,
     recipientName: gift.recipient_name,
     recipientEmail: gift.recipient_email,
     personalMessage: gift.personal_message,
