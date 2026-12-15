@@ -6288,7 +6288,7 @@ const isBackupChapterReadOnly = (
                 className="mx-auto mt-6 max-w-3xl rounded-xl border border-green-300 bg-green-50 p-5 text-center shadow-sm"
               >
                 <h2 data-clarity-unmask="true" className="text-xl font-bold text-green-800">
-                  Ã¢Å“â€œ Payment Successful
+                  &#10003; Payment Successful
                 </h2>
 
                 <p data-clarity-unmask="true" className="mt-2 text-base text-green-700">
