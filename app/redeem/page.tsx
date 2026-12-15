@@ -21,7 +21,7 @@ async function redeem(form: FormData) {
       .select("claim_token")
       .eq("delivery_mode", "print")
       .eq("redemption_code", code)
-      .eq("status", "purchased")
+      .in("status", ["purchased", "claimed"])
       .maybeSingle();
     if (error) redirect("/redeem?retry=1");
     if (data?.claim_token) redirect("/gift/claim/" + data.claim_token);
@@ -39,8 +39,8 @@ export default async function Redeem({
     <main className="mx-auto max-w-lg my-16 p-8 rounded-xl bg-white shadow text-stone-900">
       <h1 className="text-3xl font-serif">Claim your MyEMemorial gift</h1>
       <p className="my-4">
-        Enter the code on your certificate. You’ll need to sign in or create an
-        account with the recipient’s email address.
+        Enter the code on your certificate. You will need to sign in or create an
+        account with the recipient's email address.
       </p>
       <form action={redeem}>
         <label>
@@ -57,7 +57,7 @@ export default async function Redeem({
           <p className="text-red-800 mb-3" role="alert">
             {retry
               ? "Please try again shortly."
-              : "Check your code. This gift may already have been claimed or refunded."}
+              : "Check your code. This gift may be invalid or refunded."}
           </p>
         )}
         <button className="bg-[#082454] text-white px-6 py-3 rounded-full">
