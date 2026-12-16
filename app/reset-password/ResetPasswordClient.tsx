@@ -147,7 +147,7 @@ export default function ResetPasswordClient() {
 
         <p className="mt-3 text-sm text-stone-600">
           {recoveryState === "checking"
-            ? "Checking your password reset linkâ€¦"
+            ? "Checking your password reset link…"
             : recoveryState === "invalid"
               ? INVALID_LINK
               : "Enter your new password below."}

@@ -525,7 +525,7 @@ async function handleBackupLogin() {
   const files = Array.from(e.target.files || []);
   if (files.length === 0) return;
 
-  // ðŸ”’ 1. Size check
+  // 🔒 1. Size check
   const oversizedFile = files.find(
     (file) => file.size > MAX_VIDEO_SIZE_BYTES
   );
@@ -538,7 +538,7 @@ async function handleBackupLogin() {
     return;
   }
 
-  // ðŸ”’ 2. Plan minute limit
+  // 🔒 2. Plan minute limit
 const baseVideoMinutes =
   form.plan === "premium" ? 60 : form.plan === "plus" ? 30 : 15;
 
@@ -580,7 +580,7 @@ if (totalVideoSeconds > maxVideoMinutes * 60) {
   return;
 }
 
-  // ðŸ”’ 3. Duration check (ADD THIS BACK)
+  // 🔒 3. Duration check (ADD THIS BACK)
   try {
     for (const file of files) {
       const duration = await getVideoDuration(file);
@@ -1307,8 +1307,8 @@ setSelectedVideoDurations([]);
 
       setSuccessMessage(
   videoFiles.length > 0
-    ? `âœ… Changes saved successfully. ${videoFiles.length} video${videoFiles.length === 1 ? "" : "s"} uploaded. Videos may take a few moments to finish processing.`
-    : "âœ… Changes saved successfully."
+    ? `✅ Changes saved successfully. ${videoFiles.length} video${videoFiles.length === 1 ? "" : "s"} uploaded. Videos may take a few moments to finish processing.`
+    : "✅ Changes saved successfully."
 );
     
 
@@ -1490,7 +1490,7 @@ async function handlePublishMemorial() {
       href="/my-memorials"
       className="inline-flex w-fit rounded-full border border-stone-300 bg-white px-4 py-2 text-base font-semibold text-stone-700 hover:bg-stone-100"
     >
-      â† Back to My Memorials
+      ← Back to My Memorials
     </Link>
   </div>
   <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-8 px-4 lg:flex lg:justify-center"></div>

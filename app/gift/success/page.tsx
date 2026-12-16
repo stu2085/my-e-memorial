@@ -101,7 +101,7 @@ export default async function GiftSuccessPage({
 
       <main className="min-h-screen bg-stone-50 px-4 py-16">
         <div className="mx-auto max-w-3xl rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-sm">
-          <div className="mb-6 text-6xl">Ã°Å¸Å½Â</div>
+          <div className="mb-6 text-6xl">🎁</div>
 
           <h1 className="text-4xl font-bold text-stone-900">Thank You!</h1>
 

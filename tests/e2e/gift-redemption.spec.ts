@@ -65,9 +65,10 @@ test("gift redemption isolates previous memorial and prefills honoree", async ({
     localStorage.setItem("guidedDraftMemorialId", "999");
   }, user);
 
-  await page.goto("/create?gift=test-gift&plan=basic");
+  await page.goto("/create?gift=test-gift&plan=premium");
 
   await expect(page.locator('input[name="firstName"]')).toHaveValue("Lisa");
+  await expect(page.getByText("Basic Plan", { exact: true }).first()).toBeVisible();
   await expect(page.locator('input[name="lastName"]')).toHaveValue("Stum");
 
   expect(await page.evaluate(() =>
@@ -81,6 +82,7 @@ test("gift redemption isolates previous memorial and prefills honoree", async ({
   await page.reload();
 
   await expect(page.locator('input[name="firstName"]')).toHaveValue("Lisa");
+  await expect(page.getByText("Basic Plan", { exact: true }).first()).toBeVisible();
   await expect(page.locator('input[name="lastName"]')).toHaveValue("Stum");
 });
 
@@ -177,6 +179,7 @@ test("saved gift resumes only its assigned memorial", async ({ page }) => {
 
   await expect(page).toHaveURL(/edit=123/);
   await expect(page.locator('input[name="firstName"]')).toHaveValue("Lisa");
+  await expect(page.getByText("Basic Plan", { exact: true }).first()).toBeVisible();
   await expect(page.locator('input[name="lastName"]')).toHaveValue("Stum");
 
   expect(await page.evaluate(() =>
