@@ -1,3 +1,4 @@
+import { syncUpgrade } from "../../../lib/upgrade-payment";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
@@ -303,177 +304,13 @@ export async function POST(req: Request) {
         );
       }
 
-      /*
-       * Idempotency: the production webhook may have already applied the
-       * upgrade before the browser calls this route. In that case, confirm
-       * the same paid result instead of treating the second application as
-       * an error.
-       */
-      if (currentMemorial.plan === toPlan) {
-        if (
-          fromPlan === "free" &&
-          currentMemorial.payment_status !== "paid"
-        ) {
-          const { error: paymentStateError } =
-            await supabaseAdmin
-              .from("memorials")
-              .update({
-                payment_status: "paid",
-                payment_source: "stripe",
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", memorialId)
-              .eq("owner_id", user.id);
-
-          if (paymentStateError) {
-            console.error(
-              "VERIFY PAYMENT UPGRADE STATE ERROR:",
-              paymentStateError
-            );
-
-            return NextResponse.json(
-              {
-                paid: false,
-                error: "The paid plan could not be activated.",
-              },
-              { status: 500 }
-            );
-          }
-        }
-
-        await preserveLinkedCelebration(supabaseAdmin, memorialId, user.id);
+      const outcome = await syncUpgrade(supabaseAdmin, stripe, session, user.id);
+      if (outcome === "refunded" || outcome === "changed") {
         return NextResponse.json({
-          paid: true,
-          checkoutType: "upgrade",
-          livemode: session.livemode,
-          ga4Owner: session.metadata?.ga4_owner === "server" ? "server" : "browser",
-          fromPlan,
-          memorialType: session.metadata?.memorial_type || null,
-          transactionId: session.id,
-          conversionValue: Math.max(0,
-            Number(session.amount_total || 0) -
-            Number(session.total_details?.amount_tax || 0)) / 100,
-          conversionCurrency: String(session.currency || "usd").toUpperCase(),
-          memorialId,
-          plan: toPlan,
-          alreadyApplied: true,
-        });
-      }
-
-      if (currentMemorial.plan !== fromPlan) {
-        return NextResponse.json(
-          {
-            paid: false,
-            error:
-              "The MyEMemorial plan changed after this checkout began. Please return to MyEMemorials and review the current plan.",
-          },
-          { status: 409 }
-        );
-      }
-
-      const upgradeFields: Record<string, unknown> = {
-        plan: toPlan,
-        updated_at: new Date().toISOString(),
-      };
-
-      if (fromPlan === "free") {
-        upgradeFields.payment_status = "paid";
-        upgradeFields.payment_source = "stripe";
-      }
-
-      const {
-        data: upgradedMemorial,
-        error: upgradeError,
-      } = await supabaseAdmin
-        .from("memorials")
-        .update(upgradeFields)
-        .eq("id", memorialId)
-        .eq("owner_id", user.id)
-        .eq("plan", fromPlan)
-        .select("id, plan, payment_status")
-        .maybeSingle();
-
-      if (upgradeError) {
-        console.error(
-          "VERIFY PAYMENT PLAN UPGRADE ERROR:",
-          upgradeError
-        );
-
-        return NextResponse.json(
-          {
-            paid: false,
-            error: "The paid plan could not be activated.",
-          },
-          { status: 500 }
-        );
-      }
-
-      if (!upgradedMemorial) {
-        /*
-         * A second browser verification request can race the first one
-         * (for example React development-mode effects). If another valid
-         * request applied the same Stripe upgrade between our initial read
-         * and conditional update, treat the target plan as success.
-         */
-        const {
-          data: racedMemorial,
-          error: racedLookupError,
-        } = await supabaseAdmin
-          .from("memorials")
-          .select("id, owner_id, plan, payment_status")
-          .eq("id", memorialId)
-          .eq("owner_id", user.id)
-          .maybeSingle();
-
-        if (racedLookupError) {
-          console.error(
-            "VERIFY PAYMENT UPGRADE RACE LOOKUP ERROR:",
-            racedLookupError
-          );
-
-          return NextResponse.json(
-            {
-              paid: false,
-              error: "The paid plan could not be confirmed.",
-            },
-            { status: 500 }
-          );
-        }
-
-        if (
-          racedMemorial?.plan === toPlan &&
-          (
-            fromPlan !== "free" ||
-            racedMemorial.payment_status === "paid"
-          )
-        ) {
-          await preserveLinkedCelebration(supabaseAdmin, memorialId, user.id);
-          return NextResponse.json({
-            paid: true,
-            checkoutType: "upgrade",
-          livemode: session.livemode,
-          ga4Owner: session.metadata?.ga4_owner === "server" ? "server" : "browser",
-          fromPlan,
-          memorialType: session.metadata?.memorial_type || null,
-          transactionId: session.id,
-          conversionValue: Math.max(0,
-            Number(session.amount_total || 0) -
-            Number(session.total_details?.amount_tax || 0)) / 100,
-          conversionCurrency: String(session.currency || "usd").toUpperCase(),
-            memorialId,
-            plan: toPlan,
-            alreadyApplied: true,
-          });
-        }
-
-        return NextResponse.json(
-          {
-            paid: false,
-            error:
-              "The plan upgrade could not be applied because the MyEMemorial changed after checkout began.",
-          },
-          { status: 409 }
-        );
+          paid: false,
+          error: outcome === "refunded" ? "This upgrade has a refund on record."
+            : "The memorial changed after checkout began.",
+        }, { status: 409 });
       }
 
       await preserveLinkedCelebration(supabaseAdmin, memorialId, user.id);
@@ -490,8 +327,8 @@ export async function POST(req: Request) {
             Number(session.total_details?.amount_tax || 0)) / 100,
           conversionCurrency: String(session.currency || "usd").toUpperCase(),
         memorialId,
-        plan: upgradedMemorial.plan,
-        alreadyApplied: false,
+        plan: toPlan,
+        alreadyApplied: outcome === "existing",
       });
     }
 

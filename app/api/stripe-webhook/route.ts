@@ -1,3 +1,4 @@
+import { syncUpgrade, importUpgradeRefund } from "../../../lib/upgrade-payment";
 import { confirmGiftPayment } from "../../../lib/confirm-gift-payment";
 import {deliverGift} from "../../../lib/gift-delivery";
 import {prices} from "../../../lib/gift-options";
@@ -633,39 +634,10 @@ const billingPlanLabel =
     );
   }
 
-  const upgradeFields: Record<string, unknown> = {
-    plan: toPlan,
-  };
-
-  if (fromPlan === "free") {
-    upgradeFields.payment_status = "paid";
-    upgradeFields.payment_source = "stripe";
-  }
-
-  if (currentMemorial.plan === fromPlan) {
-    const { error: upgradeError } = await supabase
-      .from("memorials")
-      .update(upgradeFields)
-      .eq("id", memorialId)
-      .eq("plan", fromPlan);
-
-    if (upgradeError) {
-      console.error("Plan upgrade error:", upgradeError);
-      return NextResponse.json({ error: upgradeError.message }, { status: 500 });
-    }
-  }
-
-  if (currentMemorial.plan === toPlan && fromPlan === "free" &&
-      currentMemorial.payment_status !== "paid") {
-    const { error: paidStateError } = await supabase
-      .from("memorials")
-      .update({ payment_status: "paid", payment_source: "stripe" })
-      .eq("id", memorialId)
-      .eq("owner_id", currentMemorial.owner_id);
-
-    if (paidStateError) {
-      return NextResponse.json({ error: "The paid plan state could not be confirmed." }, { status: 500 });
-    }
+  const outcome = await syncUpgrade(supabase, stripe, session, currentMemorial.owner_id);
+  if (outcome === "refunded") return NextResponse.json({ received: true });
+  if (outcome === "changed") {
+    return NextResponse.json({ error: "Upgrade could not be applied." }, { status: 409 });
   }
 
   if (!currentMemorial.owner_id) {
@@ -886,14 +858,15 @@ if (event.type === "charge.refunded") {
         p_refunded_at: new Date(event.created * 1000).toISOString(),
       });
       if (error) throw error;
+      await importUpgradeRefund(supabase, stripe, paymentIntent);
     }
     await cancelFullyRefundedCelebration(stripe, event.data.object as Stripe.Charge);
     const { error: processedError } = await supabase.from("processed_webhooks")
       .upsert({ event_id: eventId }, { onConflict: "event_id", ignoreDuplicates: true });
     if (processedError) throw processedError;
   } catch (refundError) {
-    console.error("CELEBRATION REFUND WEBHOOK ERROR:", refundError);
-    return NextResponse.json({ error: "Presentation refund could not be recorded." }, { status: 500 });
+    console.error("REFUND WEBHOOK ERROR:", refundError);
+    return NextResponse.json({ error: "Refund could not be recorded." }, { status: 500 });
   }
 }
 
