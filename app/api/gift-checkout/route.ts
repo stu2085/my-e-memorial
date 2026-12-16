@@ -1,3 +1,4 @@
+import { confirmPurchase } from "../../../lib/confirm-purchase";
 import crypto from "crypto";
 import { checkoutGa4Metadata } from "../../../lib/ga4-server-config";
 import { NextResponse } from "next/server";
@@ -20,6 +21,7 @@ import {
 
 export async function POST(req: Request) {
   try {
+    const body = await req.json();
     const {
       purchaserName,
       purchaserEmail,
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
       plan,
       giftType,
       ga4Context,
-    } = await req.json();
+    } = body;
 
     const cleanPurchaserName =
       typeof purchaserName === "string" ? purchaserName.trim() : "";
@@ -140,6 +142,12 @@ export async function POST(req: Request) {
           { status: 400 },
         );
     }
+    const confirmation = confirmPurchase(body, {
+      item: (cleanGiftType === "personal" ? "Living MyEMemorial" : "MyEMemorial") +
+        " " + cleanPlan.charAt(0).toUpperCase() + cleanPlan.slice(1) + " gift certificate",
+      cents: PLAN_PRICES[cleanPlan], taxable: false, gift: true,
+    }, JSON.stringify([cleanPurchaserEmail,cleanRecipientEmail,deliveryMode,deliveryAt]));
+    if (confirmation instanceof Response) return confirmation;
     const claimToken = crypto.randomBytes(32).toString("hex");
     const { data: gift, error: giftError } = await supabaseAdmin
       .from("memorial_gifts")
@@ -176,7 +184,6 @@ export async function POST(req: Request) {
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
-      custom_text: { submit: { message: "Request a refund within 24 hours. Redeeming the certificate ends refund eligibility. [Refund Policy and exceptions](https://www.myememorial.com/refund-policy)" } },
       mode: "payment",
 
       customer_email: cleanPurchaserEmail,
@@ -205,6 +212,7 @@ export async function POST(req: Request) {
 
       metadata: {
         ...checkoutGa4Metadata(req, ga4Context),
+        ...confirmation,
         checkoutType: "gift",
         deliveryMode,
         deliveryDate: deliveryAt?.slice(0, 10) || "",

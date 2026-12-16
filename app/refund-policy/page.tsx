@@ -47,25 +47,32 @@ export default function RefundPolicyPage() {
             </h2>
 
             <p>
-              If you bought a memorial plan, upgrade, gift certificate or extra video time
-              by mistake, email <a className="underline" href="mailto:help@myememorial.com">help@myememorial.com</a> within
-              24 hours of the purchase. We use the time you send your request, even if we review it later.
-              Please include your purchase email and receipt number.
+              Please review your selection and price before paying. When you confirm a final sale
+              at checkout, your purchase is final and nonrefundable once payment is complete.
+              This applies to MyEMemorial and Living MyEMemorial plans, upgrades, gift certificates,
+              extra video time and standalone Celebration of Life Presentations.
             </p>
-            <p className="mt-3 font-semibold">When a purchase becomes nonrefundable</p>
-            <ul className="mt-2 list-disc space-y-2 pl-6">
-              <li>Publishing the memorial ends eligibility for a memorial plan refund, even if you later unpublish it.</li>
-              <li>Creating the included Celebration of Life Presentation ends eligibility for a memorial
-                plan refund immediately, even within 24 hours. This applies even if you never finish,
-                download, share or use it, or if you delete it. Canceling before creation or a failed
-                creation attempt does not count.</li>
-              <li>Gift certificates become nonrefundable once redeemed.</li>
-              <li>Extra video time becomes nonrefundable once you use any of the purchased allowance.</li>
-            </ul>
             <p className="mt-3">
-              We review duplicate charges, verified billing errors and unresolved technical failures
-              caused by MyEMemorial separately, even after 24 hours. We honor any refund rights
-              required by applicable law. If we decline your request, we will explain why.
+              The final-sale policy applies even if you change your mind, leave a gift unclaimed,
+              or never publish your memorial or finish your presentation.
+            </p>
+            <h3 className="mt-4 font-semibold">Exceptions and billing problems</h3>
+            <p className="mt-2">
+              We review duplicate charges, billing errors and unresolved technical problems caused
+              by MyEMemorial. We may also grant an exception at our discretion. This policy does
+              not limit any refund rights you have under applicable law.
+            </p>
+            <p className="mt-3">
+              Email <a className="underline" href="mailto:help@myememorial.com">help@myememorial.com</a> with
+              the email address used for your purchase, your receipt number and a description of
+              the problem. If we decline your request, we will explain why.
+            </p>
+            <h3 className="mt-4 font-semibold">Earlier purchases</h3>
+            <p className="mt-2">
+              Your original terms still apply to purchases made before the final-sale confirmation
+              was introduced. If your checkout offered a 24-hour request period, we use the time
+              you sent your request. The original conditions on publication, presentation creation,
+              gift redemption and video time still apply to those purchases.
             </p>
           </section>
 

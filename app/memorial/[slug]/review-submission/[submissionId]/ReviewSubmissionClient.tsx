@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../../../../components/purchaseCheckout";
 import Image from "next/image";
 import Link from "next/link";
 import MuxPlayer from "@mux/mux-player-react";
@@ -223,7 +224,7 @@ export default function ReviewSubmissionClient() {
       return;
     }
 
-    const res = await fetch("/api/checkout", {
+    const res = await purchaseCheckout("/api/checkout", {
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -237,6 +238,7 @@ export default function ReviewSubmissionClient() {
           `?extra_videos_paid=${extraPacksNeeded}`,
       }),
     });
+    if (!res) return;
 
     const result = await res.json();
 
@@ -287,22 +289,8 @@ export default function ReviewSubmissionClient() {
           Number(result.extraPacksNeeded || 1)
         );
 
-        const totalPrice =
-          extraPacksNeeded * 9.95;
-
-        const confirmed = window.confirm(
-          `${result.error}\n\n` +
-            `Purchase ${extraPacksNeeded} 10-minute Video Memory Pack${
-              extraPacksNeeded === 1 ? "" : "s"
-            } for $${totalPrice.toFixed(2)} now?`
-        );
-
-        if (confirmed) {
-          await startExtraVideoCheckout(
-            extraPacksNeeded
-          );
-        }
-
+        setMessage(result.error);
+        await startExtraVideoCheckout(extraPacksNeeded);
         return;
       }
 

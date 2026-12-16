@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../components/purchaseCheckout";
 import { openIncludedPresentation } from "../components/confirmPresentation";
 
 import { funnelContext, trackFunnel, trackPaidCheckoutStart } from "../../lib/funnel-tracking";
@@ -1629,7 +1630,7 @@ useEffect(() => {
         entryCheckoutRequestRef.current = {
           key: requestKey,
           promise: (async () => {
-            const response = await fetch("/api/checkout", {
+            const response = await purchaseCheckout("/api/checkout", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -1639,6 +1640,7 @@ useEffect(() => {
                 cancelUrl: `${window.location.origin}/${isPersonalMode ? "personal-e-memorials" : "memorials"}?checkout=cancelled#pricing`,
               }),
             });
+            if (!response) return entryMode === "personal" ? "/personal-e-memorials#pricing" : "/memorials#pricing";
             const result = await response.json();
             if (!response.ok || typeof result.url !== "string" || !result.url) {
               throw new Error(result.error || "Checkout could not be started. Please try again.");
@@ -2765,7 +2767,7 @@ if (giftToken) {
       autoCheckout === "1" &&
       selectedPlan !== "free"
     ) {
-      const res = await fetch("/api/checkout", {
+      const res = await purchaseCheckout("/api/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2779,6 +2781,7 @@ if (giftToken) {
             `plan=${encodeURIComponent(selectedPlan)}`,
         }),
       });
+      if (!res) { window.location.replace(isPersonalModeFromUrl ? "/personal-e-memorials#pricing" : "/memorials#pricing"); return; }
 
       const data = await res.json();
 
@@ -5076,7 +5079,7 @@ async function handleFreeBuilderUpgrade(
     returnUrl.searchParams.set("edit", String(memorialId));
     returnUrl.searchParams.set("upgrade_success", "true");
 
-    const response = await fetch("/api/checkout", {
+    const response = await purchaseCheckout("/api/checkout", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -5092,6 +5095,7 @@ async function handleFreeBuilderUpgrade(
         returnUrl: returnUrl.toString(),
       }),
     });
+    if (!response) { setIsStartingPlanCheckout(false); return; }
     const result = await response.json();
     if (!response.ok || !result?.url) {
       throw new Error(result?.error || "Upgrade checkout could not be started.");
@@ -5167,7 +5171,7 @@ async function handleCompletePlanPayment() {
   setIsStartingPlanCheckout(true);
 
   try {
-    const res = await fetch("/api/checkout", {
+    const res = await purchaseCheckout("/api/checkout", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -5183,6 +5187,7 @@ async function handleCompletePlanPayment() {
           resumeMemorialQuery,
       }),
     });
+    if (!res) { setIsStartingPlanCheckout(false); return; }
 
     const data = await res.json();
 
@@ -5228,7 +5233,7 @@ async function handleBuyExtraVideos(extraCount: number) {
 
   const amount = extraCount * 995;
 
-  const res = await fetch("/api/checkout", {
+  const res = await purchaseCheckout("/api/checkout", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -5240,6 +5245,7 @@ async function handleBuyExtraVideos(extraCount: number) {
       returnUrl: `${window.location.origin}/create?extra_videos_paid=${extraCount}`,
     }),
   });
+  if (!res) return;
 
   const data = await res.json();
 
@@ -6113,10 +6119,10 @@ const isBackupChapterReadOnly = (
         <div className="mx-auto flex min-h-[60vh] max-w-3xl items-center justify-center">
           <section className="w-full rounded-3xl border border-stone-200 bg-white p-8 text-center shadow-sm">
             <h1 data-clarity-unmask="true" className="text-2xl font-bold text-stone-900">
-              {entryCheckoutError ? "Checkout Could Not Be Opened" : "Opening Secure Checkout"}
+              {entryCheckoutError ? "Checkout Could Not Be Opened" : "Review Your Purchase"}
             </h1>
             <p className="mt-4 text-base leading-7 text-stone-700" role={entryCheckoutError ? "alert" : "status"}>
-              {entryCheckoutError || "Taking you to Stripe to purchase your selected plan."}
+              {entryCheckoutError || "Confirm your selection before continuing to secure payment."}
             </p>
             {entryCheckoutError && (
               <button data-clarity-unmask="true"

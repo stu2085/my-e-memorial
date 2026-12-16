@@ -1,3 +1,4 @@
+import { confirmPurchase } from "../../../../../lib/confirm-purchase";
 import { checkoutGa4Metadata } from "../../../../../lib/ga4-server-config";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -57,13 +58,17 @@ export async function POST(req: NextRequest, context: { params: Promise<{ public
     if (!price.active || price.type !== "one_time" || price.currency !== "usd" || price.unit_amount !== presentation.price_cents) {
       return NextResponse.json({ error: "The presentation price is not configured correctly." }, { status: 503 });
     }
+    const confirmation = confirmPurchase(checkoutBody, {
+      item:"Celebration of Life Presentation · 60 days of hosting", cents:presentation.price_cents, taxable:true,
+    },publicId);
+    if (confirmation instanceof Response) return confirmation;
     const origin = req.nextUrl.origin;
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: presentation.customer_email,
       line_items: [{ price: priceId, quantity: 1 }],
       automatic_tax: { enabled: true },
-      metadata: { ...checkoutGa4Metadata(req, checkoutBody.ga4Context), checkoutType: "celebration_presentation", presentationId: String(presentation.id), publicId },
+      metadata: { ...confirmation, ...checkoutGa4Metadata(req, checkoutBody.ga4Context), checkoutType: "celebration_presentation", presentationId: String(presentation.id), publicId },
       success_url: `${origin}/celebration-of-life-slideshow/create/${publicId}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/celebration-of-life-slideshow/create/${publicId}?payment=cancelled`,
     });

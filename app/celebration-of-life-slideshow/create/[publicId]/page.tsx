@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../../../components/purchaseCheckout";
 import {
   ChangeEvent,
   FormEvent,
@@ -383,9 +384,10 @@ window.clearInterval(timer);
     try {
       setStartingCheckout(true);
       setErrorMessage("");
-      const response = await fetch(`/api/celebration-presentations/${encodeURIComponent(publicId)}/checkout`, {
+      const response = await purchaseCheckout(`/api/celebration-presentations/${encodeURIComponent(publicId)}/checkout`, {
         method: "POST", credentials: "include",
       });
+      if (!response) { setStartingCheckout(false); return; }
       const result = await response.json();
       if (!response.ok || !result?.url) throw new Error(result?.error || "Checkout could not be started.");
       window.location.assign(result.url);
