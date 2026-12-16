@@ -38,9 +38,22 @@ export default function ResetPasswordClient() {
 
   const [recoveryState, setRecoveryState] = useState<"checking" | "ready" | "invalid">("checking");
   const recoveryRequest = useRef<Promise<boolean> | null>(null);
+  const giftRecoveryId = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    if (!recoveryRequest.current) {
+      const url = new URL(window.location.href);
+      const recoveryId = url.searchParams.get("recovery_id");
+
+      if (
+        recoveryId &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(recoveryId)
+      ) {
+        giftRecoveryId.current = recoveryId;
+      }
+    }
+
     recoveryRequest.current ??= establishRecoverySession().catch(() => false);
     void recoveryRequest.current.then((ready) => {
       if (active) setRecoveryState(ready ? "ready" : "invalid");
@@ -82,25 +95,40 @@ export default function ResetPasswordClient() {
     let returnPath = "/login";
 
     try {
-      const pending = JSON.parse(
-        localStorage.getItem("pendingGiftPasswordReturn") || "null"
-      );
-      localStorage.removeItem("pendingGiftPasswordReturn");
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-      const { data: { user } } = await supabase.auth.getUser();
+      if (session?.access_token && giftRecoveryId.current) {
+        const response = await fetch(
+          "/api/gift-password-recovery",
+          {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              requestId: giftRecoveryId.current,
+            }),
+          }
+        );
 
-      if (
-        pending &&
-        pending.expires > Date.now() &&
-        user?.email &&
-        pending.email === user.email.toLowerCase() &&
-        typeof pending.path === "string" &&
-        /^\/gift\/claim\/[A-Za-z0-9_-]+(?:\?autoClaim=1)?$/.test(pending.path)
-      ) {
-        returnPath = pending.path;
+        if (response.ok) {
+          const result = await response.json();
+
+          if (
+            typeof result.returnPath === "string" &&
+            /^\/gift\/claim\/[A-Za-z0-9_-]{1,256}$/.test(
+              result.returnPath
+            )
+          ) {
+            returnPath = result.returnPath;
+          }
+        }
       }
     } catch {
-      // Use normal login if the gift return cannot be restored.
+      // Preserve normal password recovery if unavailable.
     }
 
     setMessage("Password updated successfully. Continuing...");

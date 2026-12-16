@@ -74,21 +74,47 @@ const [isSubmitting, setIsSubmitting] = useState(false);
     resetRequestPending.current = true;
     setSendingReset(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(accountEmail, {
-        redirectTo: new URL("/reset-password", window.location.origin).href,
-      });
+      const giftMatch = redirectTo.match(
+        /^\/gift\/claim\/([A-Za-z0-9_-]{1,256})(?:\?autoClaim=1)?$/
+      );
 
-      if (!error && /^\/gift\/claim\/[A-Za-z0-9_-]+(?:\?autoClaim=1)?$/.test(redirectTo)) {
+      const recoveryUrl = new URL(
+        "/reset-password", window.location.origin
+      );
+
+      if (giftMatch) {
         try {
-          localStorage.setItem("pendingGiftPasswordReturn", JSON.stringify({
-            path: redirectTo,
-            email: accountEmail.toLowerCase(),
-            expires: Date.now() + 3600000,
-          }));
+          const response = await fetch("/api/gift-password-recovery", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: accountEmail,
+              token: giftMatch[1],
+            }),
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+
+            if (
+              typeof result.requestId === "string" &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.requestId)
+            ) {
+              recoveryUrl.searchParams.set(
+                "recovery_id", result.requestId
+              );
+            }
+          }
         } catch {
-          // Password recovery remains available without browser storage.
+          // Normal password recovery remains available.
         }
       }
+
+      const { error } = await supabase.auth.resetPasswordForEmail(accountEmail, {
+        redirectTo: recoveryUrl.href,
+      });
 
       setResetNotice(
         error
