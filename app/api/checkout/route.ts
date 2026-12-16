@@ -346,9 +346,18 @@ const memorialProductDescription =
           font_family: "lora" as const,
           display_name: "MyEMemorial",
         },
-        ...(!checkoutType || checkoutType === "standard" ? {
-          custom_text: { submit: { message: isPersonalCheckout ? "After payment, return to MyEMemorial to create an account or sign in and begin preserving your story." : "After payment, return to MyEMemorial to create an account or sign in and begin preserving their story." } },
-        } : {}),
+        custom_text: { submit: { message: [
+          !checkoutType || checkoutType === "standard"
+            ? "After payment, return to MyEMemorial to create an account or sign in." : "",
+          "Request a refund within 24 hours.",
+          isPersonalCheckout || verifiedMemorialType === "living"
+            ? "Publishing the memorial ends plan refund eligibility."
+            : "Publishing the memorial or creating its included Celebration of Life Presentation ends plan refund eligibility, even if the presentation is unfinished or unused.",
+          "[Refund Policy and exceptions](https://www.myememorial.com/refund-policy)",
+        ].filter(Boolean).join(" ") } },
+      } : {}),
+      ...(plan === "extra_videos" ? {
+        custom_text: { submit: { message: "Request a refund within 24 hours. Using any of the extra time ends refund eligibility. [Refund Policy and exceptions](https://www.myememorial.com/refund-policy)" } },
       } : {}),
       line_items: [
         {

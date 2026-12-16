@@ -1,5 +1,7 @@
 "use client";
 
+import { openIncludedPresentation } from "../components/confirmPresentation";
+
 import { funnelContext, trackFunnel, trackPaidCheckoutStart } from "../../lib/funnel-tracking";
 import { rememberVerifiedPurchase } from "../../lib/purchase-tracking";
 import { readNameEntry } from "../../lib/name-entry";
@@ -1213,32 +1215,9 @@ async function handleCreateIncludedCelebrationPresentation() {
       );
     }
 
-    const response = await fetch(
-      "/api/celebration-presentations/from-memorial",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        credentials: "include",
-        cache: "no-store",
-        body: JSON.stringify({
-          memorialId: draftMemorialId,
-        }),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result?.url) {
-      throw new Error(
-        result?.error ||
-          "The Celebration of Life Presentation could not be created."
-      );
+    if (!await openIncludedPresentation(draftMemorialId, session.access_token)) {
+      setIsCreatingIncludedPresentation(false);
     }
-
-    window.location.assign(result.url);
   } catch (error) {
     console.error(
       "CREATE INCLUDED CELEBRATION PRESENTATION ERROR:",
@@ -6047,32 +6026,9 @@ async function handleObituaryCelebrationPresentation() {
 
     // Paid MyEMemorials include the Presentation.
     if (form.plan !== "free" && isPaid) {
-      const response = await fetch(
-        "/api/celebration-presentations/from-memorial",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          credentials: "include",
-          cache: "no-store",
-          body: JSON.stringify({
-            memorialId,
-          }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result?.url) {
-        throw new Error(
-          result?.error ||
-            "The Celebration of Life Presentation could not be created."
-        );
+      if (!await openIncludedPresentation(memorialId, session.access_token)) {
+        setIsSavingForCelebrationPresentation(false);
       }
-
-      window.location.assign(result.url);
       return;
     }
 

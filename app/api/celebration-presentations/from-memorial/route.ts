@@ -1,3 +1,4 @@
+import { PRESENTATION_POLICY_VERSION } from "../../../../lib/presentation-refund-policy";
 import { createHash, randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -359,7 +360,6 @@ async function reopenExistingPresentation(
 }
 
 export async function POST(req: NextRequest) {
-  let createdPresentationId: number | null = null;
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -512,6 +512,13 @@ export async function POST(req: NextRequest) {
         user.id
       );
     }
+
+    if (body?.policyVersion !== PRESENTATION_POLICY_VERSION) {
+      return NextResponse.json({
+        error: "Please refresh the page and accept the refund condition before creating a presentation.",
+      }, { status: 428 });
+    }
+    const acknowledgedAt = new Date().toISOString();
 
     const [
       memorialVideosResult,
@@ -705,46 +712,77 @@ export async function POST(req: NextRequest) {
         ].slice(0, MAX_MUSIC_TRACKS)
       : [];
 
-    const now = new Date().toISOString();
-    const editToken = createPrivateToken();
-    const editTokenHash = hashToken(editToken);
+    let sortOrder = 0;
 
-    const {
-      data: createdPresentation,
-      error: createError,
-    } = await supabaseAdmin
-      .from("celebration_presentations")
-      .insert({
-        customer_email: user.email.trim().toLowerCase(),
-        person_name:
-          normalizeText(memorial.full_name) ||
-          "MyEMemorial",
-        birth_date: memorial.birth_date || null,
-        death_date: memorial.death_date || null,
-        featured_photo_url:
-          normalizeText(memorial.featured_photo_url) ||
-          null,
-        theme: "classic",
-        status: "active",
-        payment_status: "paid",
-        price_cents: 0,
-        amount_paid_cents: 0,
-        hosting_days: 60,
-        edit_token_hash: editTokenHash,
-        contributions_enabled: false,
-        activated_at: now,
-        expires_at: PRESERVED_EXPIRATION,
-        claimed_by: user.id,
-        claimed_at: now,
-        memorial_id: memorialId,
-        converted_memorial_id: memorialId,
-        converted_at: now,
-        offline_backup_status: "not_requested",
+    const itemRows = [
+      ...photos.map((photo) => ({
+        item_type: "photo",
+        photo_url: photo.url,
+        storage_path: null,
+        mux_asset_id: null,
+        mux_playback_id: null,
+        caption: trimCaption(photo.caption),
+        attribution: photo.attribution,
+        submitted_by_name: photo.submittedByName,
+        source: photo.source,
+        approval_status: "approved",
+        sort_order: sortOrder++,
+        duration_seconds: null,
+      })),
+      ...resolvedVideos.map((video) => ({
+        item_type: "video",
+        photo_url: null,
+        storage_path: null,
+        mux_asset_id: video.assetId,
+        mux_playback_id: video.playbackId,
+        caption: trimCaption(video.caption),
+        attribution: video.attribution,
+        submitted_by_name: video.submittedByName,
+        source: video.source,
+        approval_status: "approved",
+        sort_order: sortOrder++,
+        duration_seconds: video.durationSeconds,
+      })),
+    ];
+
+    const musicRows = favoriteSongs.map(
+      (sourceUrl, index) => ({
+        source_type: isYoutubeUrl(sourceUrl)
+          ? "youtube"
+          : "uploaded",
+        source_url: sourceUrl,
+        storage_path: null,
+        title:
+          normalizeText(
+            favoriteSongNotes[index]
+          ) || `Favorite Song ${index + 1}`,
+        artist: "",
+        sort_order: index,
       })
-      .select("id, public_id")
-      .single();
+    );
 
-    if (createError || !createdPresentation) {
+    const editToken = createPrivateToken();
+    const { data: publicId, error: createError } = await supabaseAdmin.rpc(
+      "create_acknowledged_presentation", {
+        p_parent: {
+          customer_email: user.email.trim().toLowerCase(),
+          person_name: normalizeText(memorial.full_name) || "MyEMemorial",
+          birth_date: memorial.birth_date || null,
+          death_date: memorial.death_date || null,
+          featured_photo_url: normalizeText(memorial.featured_photo_url) || null,
+          edit_token_hash: hashToken(editToken),
+          expires_at: PRESERVED_EXPIRATION,
+          claimed_by: user.id,
+          memorial_id: memorialId,
+        },
+        p_items: itemRows,
+        p_music: musicRows,
+        p_version: PRESENTATION_POLICY_VERSION,
+        p_acknowledged_at: acknowledgedAt,
+      }
+    );
+
+    if (createError || !publicId) {
       console.error(
         "CREATE INCLUDED PRESENTATION ERROR:",
         createError
@@ -782,91 +820,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    createdPresentationId = Number(
-      createdPresentation.id
-    );
-
-    let sortOrder = 0;
-
-    const itemRows = [
-      ...photos.map((photo) => ({
-        presentation_id: createdPresentationId,
-        item_type: "photo",
-        photo_url: photo.url,
-        storage_path: null,
-        mux_asset_id: null,
-        mux_playback_id: null,
-        caption: trimCaption(photo.caption),
-        attribution: photo.attribution,
-        submitted_by_name: photo.submittedByName,
-        source: photo.source,
-        approval_status: "approved",
-        sort_order: sortOrder++,
-        duration_seconds: null,
-      })),
-      ...resolvedVideos.map((video) => ({
-        presentation_id: createdPresentationId,
-        item_type: "video",
-        photo_url: null,
-        storage_path: null,
-        mux_asset_id: video.assetId,
-        mux_playback_id: video.playbackId,
-        caption: trimCaption(video.caption),
-        attribution: video.attribution,
-        submitted_by_name: video.submittedByName,
-        source: video.source,
-        approval_status: "approved",
-        sort_order: sortOrder++,
-        duration_seconds: video.durationSeconds,
-      })),
-    ];
-
-    if (itemRows.length > 0) {
-      const { error: itemInsertError } =
-        await supabaseAdmin
-          .from("celebration_presentation_items")
-          .insert(itemRows);
-
-      if (itemInsertError) {
-        throw itemInsertError;
-      }
-    }
-
-    if (favoriteSongs.length > 0) {
-      const musicRows = favoriteSongs.map(
-        (sourceUrl, index) => ({
-          presentation_id: createdPresentationId,
-          source_type: isYoutubeUrl(sourceUrl)
-            ? "youtube"
-            : "uploaded",
-          source_url: sourceUrl,
-          storage_path: null,
-          title:
-            normalizeText(
-              favoriteSongNotes[index]
-            ) || `Favorite Song ${index + 1}`,
-          artist: "",
-          sort_order: index,
-        })
-      );
-
-      const { error: musicInsertError } =
-        await supabaseAdmin
-          .from("celebration_presentation_music")
-          .insert(musicRows);
-
-      if (musicInsertError) {
-        throw musicInsertError;
-      }
-    }
-
     const response = NextResponse.json({
       success: true,
       alreadyExists: false,
-      publicId: createdPresentation.public_id,
+      publicId,
       url:
         `/celebration-of-life-slideshow/create/` +
-        `${createdPresentation.public_id}`,
+        `${publicId}`,
       imported: {
         photos: photos.length,
         videos: resolvedVideos.length,
@@ -876,7 +836,7 @@ export async function POST(req: NextRequest) {
 
     setEditCookie(
       response,
-      createdPresentation.public_id,
+      publicId,
       editToken,
       req
     );
@@ -887,26 +847,6 @@ export async function POST(req: NextRequest) {
       "CREATE PRESENTATION FROM MYEMEMORIAL ERROR:",
       error
     );
-
-    /*
-     * If creation got as far as the parent row but a child import failed,
-     * remove the new Presentation. Cascades remove imported items/music,
-     * leaving the MyEMemorial untouched and allowing a clean retry.
-     */
-    if (createdPresentationId) {
-      const { error: cleanupError } =
-        await supabaseAdmin
-          .from("celebration_presentations")
-          .delete()
-          .eq("id", createdPresentationId);
-
-      if (cleanupError) {
-        console.error(
-          "INCLUDED PRESENTATION CLEANUP ERROR:",
-          cleanupError
-        );
-      }
-    }
 
     return NextResponse.json(
       {

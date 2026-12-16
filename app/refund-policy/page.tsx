@@ -37,7 +37,7 @@ export default function RefundPolicyPage() {
         </h1>
 
         <p className="mt-2 text-base text-stone-500">
-          Last updated: May 15, 2026
+          Last updated: December 16, 2026
         </p>
 
         <div className="mt-6 space-y-6 text-base leading-relaxed text-stone-700">
@@ -47,13 +47,25 @@ export default function RefundPolicyPage() {
             </h2>
 
             <p>
-              Memorial purchases are generally non-refundable once a memorial
-              page has been created or digital services have been delivered.
+              If you bought a memorial plan, upgrade, gift certificate or extra video time
+              by mistake, email <a className="underline" href="mailto:help@myememorial.com">help@myememorial.com</a> within
+              24 hours of the purchase. We use the time you send your request, even if we review it later.
+              Please include your purchase email and receipt number.
             </p>
-
-            <p className="mt-2">
-              This includes memorial upgrades, additional media purchases, video
-              expansions, and other digital memorial services once activated or used.
+            <p className="mt-3 font-semibold">When a purchase becomes nonrefundable</p>
+            <ul className="mt-2 list-disc space-y-2 pl-6">
+              <li>Publishing the memorial ends eligibility for a memorial plan refund, even if you later unpublish it.</li>
+              <li>Creating the included Celebration of Life Presentation ends eligibility for a memorial
+                plan refund immediately, even within 24 hours. This applies even if you never finish,
+                download, share or use it, or if you delete it. Canceling before creation or a failed
+                creation attempt does not count.</li>
+              <li>Gift certificates become nonrefundable once redeemed.</li>
+              <li>Extra video time becomes nonrefundable once you use any of the purchased allowance.</li>
+            </ul>
+            <p className="mt-3">
+              We review duplicate charges, verified billing errors and unresolved technical failures
+              caused by MyEMemorial separately, even after 24 hours. We honor any refund rights
+              required by applicable law. If we decline your request, we will explain why.
             </p>
           </section>
 

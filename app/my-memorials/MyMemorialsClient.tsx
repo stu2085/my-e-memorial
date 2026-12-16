@@ -49,13 +49,21 @@ function getPlanMediaSummary(plan: string | null) {
 
 export default function MyMemorialsClient() {
   const [memorials, setMemorials] = useState<Memorial[]>([]);
+  const [declines, setDeclines] = useState<{memorial_id:number;reason:string;created_at:string}[]>([]);
+  const [declineError, setDeclineError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
   let cancelled = false;
 
+  let generation = 0;
   async function loadMemorialsForUser(userId: string) {
+    const current = ++generation;
+    setDeclines([]);
+    setDeclineError(false);
+    setMemorials([]);
+    setLoading(true);
     const { data, error } = await supabase
       .from("memorials")
       .select(
@@ -64,7 +72,7 @@ export default function MyMemorialsClient() {
       .eq("owner_id", userId)
       .order("created_at", { ascending: false });
 
-    if (cancelled) return;
+    if (cancelled || current !== generation) return;
 
     if (error) {
       setMessage(error.message);
@@ -72,6 +80,12 @@ export default function MyMemorialsClient() {
       return;
     }
 
+    // RLS restricts these messages to the original recipient, including after ownership changes.
+    const history = await supabase.from("owner_refund_declines")
+      .select("memorial_id,reason,created_at").order("created_at",{ascending:false});
+    if (cancelled || current !== generation) return;
+    setDeclineError(!!history.error);
+    setDeclines(history.data || []);
     setMemorials((data as Memorial[]) || []);
     setMessage("");
     setLoading(false);
@@ -114,7 +128,13 @@ export default function MyMemorialsClient() {
     if (cancelled) return;
 
     if (session?.user) {
-      loadMemorialsForUser(session.user.id);
+      void loadMemorialsForUser(session.user.id);
+    } else if (_event === "SIGNED_OUT") {
+      generation++;
+      setMemorials([]);
+      setDeclines([]);
+      setMessage("Please log in to view your memorials.");
+      setLoading(false);
     }
   });
 
@@ -143,6 +163,18 @@ export default function MyMemorialsClient() {
             {message}
           </p>
         )}
+
+        {!loading && declineError && <p role="alert" className="mt-4">Refund messages could not be loaded. Refresh to try again.</p>}
+        {!loading && declines.map(row => {
+          const memorial = memorials.find(m => m.id === row.memorial_id);
+          return <section data-clarity-mask="true" key={row.memorial_id + row.created_at}
+            className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5 text-stone-900">
+            <h2 className="text-lg font-semibold">Refund request declined — {memorial?.full_name || "Memorial #" + row.memorial_id}</h2>
+            <p className="mt-1 text-sm">{new Date(row.created_at).toLocaleDateString()}</p>
+            <p className="my-3 whitespace-pre-wrap break-words"><strong>Why we declined your request</strong><br />{row.reason}</p>
+            <Link href="/refund-policy" className="underline">Read the Refund Policy and exceptions</Link>
+          </section>;
+        })}
 
         {!loading && !message && memorials.length === 0 && (
           <p className="mt-8 rounded-2xl bg-stone-50 p-4 text-sm text-stone-600">
