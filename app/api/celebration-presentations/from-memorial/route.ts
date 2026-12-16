@@ -1,4 +1,3 @@
-import { PRESENTATION_POLICY_VERSION } from "../../../../lib/presentation-refund-policy";
 import { createHash, randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -513,13 +512,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (body?.policyVersion !== PRESENTATION_POLICY_VERSION) {
-      return NextResponse.json({
-        error: "Please refresh the page and accept the refund condition before creating a presentation.",
-      }, { status: 428 });
-    }
-    const acknowledgedAt = new Date().toISOString();
-
     const [
       memorialVideosResult,
       approvedSubmissionsResult,
@@ -763,7 +755,7 @@ export async function POST(req: NextRequest) {
 
     const editToken = createPrivateToken();
     const { data: publicId, error: createError } = await supabaseAdmin.rpc(
-      "create_acknowledged_presentation", {
+      "create_included_presentation", {
         p_parent: {
           customer_email: user.email.trim().toLowerCase(),
           person_name: normalizeText(memorial.full_name) || "MyEMemorial",
@@ -777,8 +769,6 @@ export async function POST(req: NextRequest) {
         },
         p_items: itemRows,
         p_music: musicRows,
-        p_version: PRESENTATION_POLICY_VERSION,
-        p_acknowledged_at: acknowledgedAt,
       }
     );
 

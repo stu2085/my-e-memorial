@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "./purchaseCheckout";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import {
@@ -52,7 +53,7 @@ export default function PremiumVideoPack({
     setBusy(true);
     setErrorMessage("");
     try {
-      const response = await fetch(endpoint, {
+      const response = await purchaseCheckout(endpoint, {
         method: "POST",
         headers: {
           ...await authorization(),
@@ -60,6 +61,7 @@ export default function PremiumVideoPack({
         },
         body: JSON.stringify({ memorialId }),
       });
+      if (!response) { setBusy(false); return; }
       const result = await response.json();
       if (!response.ok || !result.url) throw new Error(result.error || "Could not open checkout.");
       window.location.assign(result.url);

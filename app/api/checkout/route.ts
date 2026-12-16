@@ -1,3 +1,4 @@
+import { confirmPurchase } from "../../../lib/confirm-purchase";
 import { checkoutGa4Metadata } from "../../../lib/ga4-server-config";
 import { NextResponse, after } from "next/server";
 import { requestTrackingPreferences } from "../../../lib/privacy-preferences";
@@ -336,6 +337,25 @@ const memorialProductDescription =
     const shouldCollectTax =
       plan !== "advertiser" && !isRenewal;
 
+    const advertising = plan === "advertiser" || plan === "advertiser_renewal";
+    const paidPlan = ["basic","plus","premium"].includes(plan);
+    const upgrade = checkoutType === "upgrade";
+    if ((upgrade && (!paidPlan || plan !== toPlan)) || (!paidPlan && plan !== "extra_videos" && !advertising)) {
+      return NextResponse.json({error:"Invalid purchase selection."},{status:400});
+    }
+    const planName = (value:string) => value.charAt(0).toUpperCase() + value.slice(1);
+    const product = (verifiedMemorialType ? verifiedMemorialType === "living" : isPersonalCheckout)
+      ? "Living MyEMemorial" : "MyEMemorial";
+    const item = plan === "extra_videos"
+      ? Number(quantity) * 10 + " extra Video Memory minutes"
+      : upgrade
+        ? product + " upgrade from " + planName(verifiedFromPlan) + " to " + planName(toPlan)
+        : memorialProductName + " Plan";
+    const confirmation = advertising ? {} : confirmPurchase(body, {
+      item, cents: safeUnitAmount, taxable: shouldCollectTax,
+    }, JSON.stringify([memorialId,submissionId,plan,checkoutType]));
+    if (confirmation instanceof Response) return confirmation;
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       ...(["basic", "plus", "premium"].includes(plan) ? {
@@ -346,18 +366,9 @@ const memorialProductDescription =
           font_family: "lora" as const,
           display_name: "MyEMemorial",
         },
-        custom_text: { submit: { message: [
-          !checkoutType || checkoutType === "standard"
-            ? "After payment, return to MyEMemorial to create an account or sign in." : "",
-          "Request a refund within 24 hours.",
-          isPersonalCheckout || verifiedMemorialType === "living"
-            ? "Publishing the memorial ends plan refund eligibility."
-            : "Publishing the memorial or creating its included Celebration of Life Presentation ends plan refund eligibility, even if the presentation is unfinished or unused.",
-          "[Refund Policy and exceptions](https://www.myememorial.com/refund-policy)",
-        ].filter(Boolean).join(" ") } },
-      } : {}),
-      ...(plan === "extra_videos" ? {
-        custom_text: { submit: { message: "Request a refund within 24 hours. Using any of the extra time ends refund eligibility. [Refund Policy and exceptions](https://www.myememorial.com/refund-policy)" } },
+        ...(!checkoutType || checkoutType === "standard" ? {
+          custom_text: { submit: { message: "After payment, return to MyEMemorial to create an account or sign in." } },
+        } : {}),
       } : {}),
       line_items: [
         {
@@ -367,10 +378,10 @@ const memorialProductDescription =
               name: isRenewal
                 ? "Advertiser Renewal"
                 : plan === "extra_videos"
-                  ? "10-Minute Video Memory Pack"
+                  ? item
                   : plan === "advertiser"
                     ? "MyEMemorial Advertising"
-                    : memorialProductName,
+                    : advertising ? memorialProductName : item,
               description: isRenewal
                 ? "Renew advertising placement on MyEMemorial"
                 : plan === "extra_videos"
@@ -402,6 +413,7 @@ const memorialProductDescription =
 
       metadata: {
         ...checkoutGa4Metadata(req, body.ga4Context),
+        ...confirmation,
         plan: plan || "",
         advertiserId: advertiserId || "",
         billingPlan: billingPlan || "",

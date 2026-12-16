@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../components/purchaseCheckout";
 import { FormEvent, useState } from "react";
 
 type GiftPlan = "basic" | "plus" | "premium";
@@ -50,7 +51,6 @@ export default function GiftClient({
   const [personalMessage, setPersonalMessage] = useState("");
   const [plan, setPlan] = useState<GiftPlan>("plus");
 
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [wasCancelled, setWasCancelled] = useState(initialWasCancelled);
@@ -75,17 +75,11 @@ export default function GiftClient({
       return;
     }
 
-    if (!agreedToTerms) {
-      setErrorMessage(
-        "Please confirm that you understand how the Gift a MyEMemorial purchase works."
-      );
-      return;
-    }
 
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/gift-checkout", {
+      const response = await purchaseCheckout("/api/gift-checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -100,6 +94,7 @@ export default function GiftClient({
   giftType,
 }),
       });
+      if (!response) { setIsSubmitting(false); return; }
 
       const result = await response.json();
 
@@ -392,21 +387,7 @@ export default function GiftClient({
               </ol>
             </div>
 
-            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-4">
-              <input
-                type="checkbox"
-                checked={agreedToTerms}
-                onChange={(event) => setAgreedToTerms(event.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-stone-300 text-amber-600 focus:ring-amber-500"
-              />
 
-              <span className="text-base leading-6 text-stone-700">
-                I understand that I am purchasing a{" "}
-                {giftType === "personal" ? "Living MyEMemorial" : "MyEMemorial"}{" "}
-                plan as a Gift for the recipient listed above. The recipient must
-                claim the Gift before beginning their MyEMemorial.
-              </span>
-            </label>
           </section>
 
           {errorMessage && (

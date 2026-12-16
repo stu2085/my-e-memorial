@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../components/purchaseCheckout";
 import { FormEvent, useEffect, useState } from "react";
 
 import {
@@ -32,7 +33,6 @@ type GiftCheckoutDraft = {
   deliveryDate: string;
   automatic: boolean;
   plan: GiftPlan;
-  agreedToTerms: boolean;
 };
 
 const GIFT_CHECKOUT_DRAFT_KEY = "myememorial_gift_checkout_draft";
@@ -87,7 +87,6 @@ export default function GiftPage() {
   const personalMessage = custom ?? suggested(living, certificate);
   const [plan, setPlan] = useState<GiftPlan>("plus");
 
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [wasCancelled, setWasCancelled] = useState(false);
@@ -158,9 +157,7 @@ export default function GiftPage() {
         setPlan(draft.plan);
       }
 
-      if (typeof draft.agreedToTerms === "boolean") {
-        setAgreedToTerms(draft.agreedToTerms);
-      }
+
     } catch (error) {
       console.error("GIFT CHECKOUT DRAFT RESTORE ERROR:", error);
     }
@@ -186,17 +183,11 @@ export default function GiftPage() {
       return;
     }
 
-    if (!agreedToTerms) {
-      setErrorMessage(
-        "Please confirm that you understand how the Gift a MyEMemorial purchase works.",
-      );
-      return;
-    }
 
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/gift-checkout", {
+      const response = await purchaseCheckout("/api/gift-checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -214,6 +205,7 @@ export default function GiftPage() {
           giftType,
         }),
       });
+      if (!response) { setIsSubmitting(false); return; }
 
       const result = await response.json();
 
@@ -238,7 +230,6 @@ export default function GiftPage() {
           certificate,
           automatic: custom === null,
           plan,
-          agreedToTerms,
         };
 
         window.sessionStorage.setItem(
@@ -680,21 +671,7 @@ export default function GiftPage() {
               </ol>
             </div>
 
-            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-4">
-              <input
-                type="checkbox"
-                checked={agreedToTerms}
-                onChange={(event) => setAgreedToTerms(event.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-stone-300 text-amber-600 focus:ring-amber-500"
-              />
 
-              <span className="text-base leading-6 text-stone-700">
-                I understand that I am purchasing a{" "}
-                {giftType === "personal" ? "Living MyEMemorial" : "MyEMemorial"}{" "}
-                plan as a Gift for the recipient listed above. The recipient
-                must claim the Gift before beginning their memorial.
-              </span>
-            </label>
           </section>
 
           {errorMessage && (

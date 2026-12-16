@@ -249,9 +249,10 @@ export default function TermsPage() {
             </p>
 
             <p className="mt-2">
-              Except where required by law or expressly stated otherwise by
-              MyEMemorial, purchases are non-refundable once the purchased
-              service or digital benefit has been provided or made available.
+              Purchases confirmed as final at checkout are nonrefundable once payment is complete,
+              subject to applicable law and the exceptions in our{" "}
+              <a className="underline" href="/refund-policy">Refund Policy</a>.
+              Previous purchases remain subject to the terms in effect at the time of purchase.
             </p>
 
             <p className="mt-2">

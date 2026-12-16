@@ -1,3 +1,4 @@
+import { confirmPurchase } from "../../../lib/confirm-purchase";
 import { randomUUID } from "node:crypto";
 import { checkoutGa4Metadata } from "../../../lib/ga4-server-config";
 import { createClient } from "@supabase/supabase-js";
@@ -74,7 +75,14 @@ export async function POST(request: Request) {
       throw new Error("Preview video pack checkout requires Stripe test mode.");
     }
     const stripe = new Stripe(key, { apiVersion: "2026-04-22.dahlia" });
-    const expiresAt = Math.floor(Date.now() / 1000) + 23 * 60 * 60;
+    const confirmation = confirmPurchase(body,{
+      item:"Premium Video Memories · 30 extra minutes", cents:PREMIUM_VIDEO_PACK_PRICE_CENTS, taxable:true,
+    },String(memorialId));
+    if (confirmation instanceof Response) return confirmation;
+    // The reservation starts immediately after confirmation. Reuse that time
+    // on retries so the Stripe idempotency payload stays identical.
+    const lifetime = 23 * 60 * 60;
+    const expiresAt = Math.floor(Date.parse(confirmation.accepted_at) / 1000) + lifetime;
     const site = process.env.NEXT_PUBLIC_SITE_URL || "https://www.myememorial.com";
     const returnUrl = new URL("/create", site);
     returnUrl.searchParams.set("edit", String(memorialId));
@@ -118,7 +126,6 @@ export async function POST(request: Request) {
     }
 
     const session = await stripe.checkout.sessions.create({
-      custom_text: { submit: { message: "Request a refund within 24 hours. Using any of the extra time ends refund eligibility. [Refund Policy and exceptions](https://www.myememorial.com/refund-policy)" } },
       mode: "payment",
       payment_method_types: ["card"],
       automatic_tax: { enabled: true },
@@ -132,6 +139,8 @@ export async function POST(request: Request) {
         },
       }],
       metadata: {
+        ...confirmation,
+        accepted_at: new Date((checkout.expires_at - lifetime) * 1000).toISOString(),
         checkoutType: PREMIUM_VIDEO_PACK_TYPE,
         memorialId: String(memorialId),
         attemptId: checkout.attempt_id,

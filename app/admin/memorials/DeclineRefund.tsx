@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
-const reasons = [
+const finalSaleReason = "You confirmed at checkout that this purchase was final. We reviewed your request and found that none of the refund exceptions applied.";
+const earlierReasons = [
   "We received your refund request more than 24 hours after the purchase.",
   "This memorial was published before the refund request. Unpublishing it does not restore refund eligibility.",
   "The gift certificate was already redeemed.",
@@ -59,7 +60,7 @@ export default function DeclineRefund({ id, owner, name }: {
     <p role="status" className="mt-2">{busy ? "Checking…" : message}</p>
     {!loaded && !busy && <button onClick={()=>void submit(false)}>Load history</button>}
     {loaded && <>
-      <p className="my-3 text-sm">{presentation || "No presentation acknowledgment on file. Check earlier activity before deciding."}</p>
+      <p className="my-3 text-sm">{presentation || "No earlier presentation acknowledgment on file."}</p>
       {history.map(row=><div key={row.created_at} className="my-3 rounded bg-amber-50 p-3">
         <strong>Refund declined · {new Date(row.created_at).toLocaleDateString()}</strong>
         <p className="whitespace-pre-wrap break-words">{row.reason}</p>
@@ -71,12 +72,15 @@ export default function DeclineRefund({ id, owner, name }: {
         }}>Copy email reply</button>
       </div>)}
       <form className="grid gap-3" onSubmit={e=>{e.preventDefault(); void submit(true);}}>
-        <p className="text-sm">For requests from this owner only. Verify the purchase and request dates before declining. The owner will see this explanation.</p>
+        <p className="text-sm">For owner requests only. Check the original Stripe Checkout Session for final_sale_accepted and the policy version. Use the terms shown at purchase. The owner will see your explanation.</p>
         <select className="min-w-0 w-full rounded border p-2" aria-label="Suggested decline reason" value="" disabled={busy}
           onChange={e=>{setReason(e.target.value);requestId.current="";}}>
           <option value="">Choose a suggested reason or write your own</option>
+          <option value={finalSaleReason}>Final sale confirmed at checkout</option>
+          <optgroup label="Earlier purchases under the 24-hour policy">
           {presentation && <option value={presentation}>Presentation created</option>}
-          {reasons.map(r=><option key={r} value={r}>{r}</option>)}
+          {earlierReasons.map(r=><option key={r} value={r}>{r}</option>)}
+          </optgroup>
         </select>
         <textarea required minLength={12} maxLength={700} disabled={busy} rows={4} value={reason}
           onChange={e=>{setReason(e.target.value);requestId.current="";}}

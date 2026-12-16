@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../components/purchaseCheckout";
 import { getVisitorZip } from "../../lib/visitor-zip";
 
 import { trackFunnel, trackPaidCheckoutStart } from "../../lib/funnel-tracking";
@@ -132,7 +133,7 @@ function PersonalEMemorialPageContent({
     try {
       trackFunnel("plan_selected", { plan, memorial_type: "living" });
 
-      const response = await fetch("/api/checkout", {
+      const response = await purchaseCheckout("/api/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -146,6 +147,7 @@ function PersonalEMemorialPageContent({
             `&plan=${encodeURIComponent(plan)}`,
         }),
       });
+      if (!response) return;
 
       const result = await response.json();
 
@@ -205,7 +207,7 @@ function PersonalEMemorialPageContent({
         return;
       }
 
-      const response = await fetch("/api/checkout", {
+      const response = await purchaseCheckout("/api/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -223,6 +225,7 @@ function PersonalEMemorialPageContent({
             `&mode=personal&upgrade_success=true`,
         }),
       });
+      if (!response) return;
 
       const result = await response.json();
 

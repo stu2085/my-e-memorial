@@ -1,4 +1,5 @@
 "use client";
+import { purchaseCheckout } from "../../../components/purchaseCheckout";
 import { uploadToSupabase } from "../../../../lib/photo-engine/uploadToSupabase";
 
 import EditActionButtons from "../../../components/EditActionButtons";
@@ -278,7 +279,7 @@ function normalizeObituaryUrl(value: string | null | undefined): string {
 }
 export default function MemorialEditClient() {
   const MAX_VIDEO_SIZE_BYTES = 1000 * 1000 * 1000; // 1 GB
-  const EXTRA_VIDEO_PRICE = 9.95;
+
   const params = useParams<{ slug: string }>();
   const slug = params?.slug ?? "";
 const searchParams = useSearchParams();
@@ -903,11 +904,6 @@ async function handleSubmissionStatus(
           0,
           Math.ceil(Number(result?.extraMinutesNeeded || 0))
         );
-        const packLabel =
-          extraPacksNeeded === 1
-            ? "10-minute Video Memory Pack"
-            : "10-minute Video Memory Packs";
-        const purchaseTotal = extraPacksNeeded * EXTRA_VIDEO_PRICE;
         const serverMessage =
           result.error ||
           `This submission needs ${extraMinutesNeeded} additional video minute${
@@ -916,14 +912,7 @@ async function handleSubmissionStatus(
 
         setSubmissionsMessage(serverMessage);
 
-        const shouldPurchase = window.confirm(
-          `${serverMessage}\n\nPurchase ${extraPacksNeeded} ${packLabel} for $${purchaseTotal.toFixed(2)}?`
-        );
-
-        if (shouldPurchase) {
-          await handleBuyExtraVideos(extraPacksNeeded, submissionId);
-        }
-
+        await handleBuyExtraVideos(extraPacksNeeded, submissionId);
         return;
       }
 
@@ -1356,7 +1345,7 @@ async function handleBuyExtraVideos(extraCount: number, submissionId?: number) {
     return;
   }
 
-  const res = await fetch("/api/checkout", {
+  const res = await purchaseCheckout("/api/checkout", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1371,6 +1360,7 @@ async function handleBuyExtraVideos(extraCount: number, submissionId?: number) {
         returnUrl: `${window.location.origin}/memorial/${originalSlug}/edit?extra_videos_paid=${extraCount}${submissionId ? `&approve_submission=${submissionId}` : ""}`,
       }),
     });
+  if (!res) return;
 
     const data = await res.json();
 
@@ -1415,7 +1405,7 @@ async function handleUpgradePlan(toPlan: "basic" | "plus" | "premium") {
     return;
   }
 
-  const res = await fetch("/api/checkout", {
+  const res = await purchaseCheckout("/api/checkout", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1431,6 +1421,7 @@ async function handleUpgradePlan(toPlan: "basic" | "plus" | "premium") {
       returnUrl: `${window.location.origin}/memorial/${originalSlug}/edit?upgrade_success=true`,
     }),
   });
+  if (!res) return;
 
     const data = await res.json();
 

@@ -46,6 +46,22 @@ const fs = require("node:fs");
     assert.equal(await records("celebration_presentation_music"),1);
     await db.exec("delete from celebration_presentations");
     assert.equal(await records("presentation_refund_acknowledgments"),1);
+    await db.exec("reset role");
+    await db.exec(fs.readFileSync("supabase/migrations/20261216190000_included_presentation_creation.sql","utf8"));
+    const included = (music=[], user=owner) => db.query("select create_included_presentation($1,$2,$3)",[
+      JSON.stringify({memorial_id:1,claimed_by:user}),JSON.stringify([{item_type:"photo"}]),JSON.stringify(music)]);
+    await db.exec("set role authenticated");
+    await assert.rejects(included(),/permission denied/);
+    await assert.rejects(records("included_presentation_creations"),/permission denied/);
+    await db.exec("set role service_role");
+    await assert.rejects(included([],null),/no longer eligible/);
+    await assert.rejects(included([{}]),/not-null/);
+    assert.equal(await records("included_presentation_creations"),0);
+    await included();
+    await assert.rejects(included(),/duplicate key/);
+    assert.equal(await records("included_presentation_creations"),1);
+    assert.equal(await records("presentation_refund_acknowledgments"),1);
+    console.log("PASS creation without a new acknowledgment, previous records preserved");
     console.log("PASS consent, authorization, rollback, duplicate creation and retention");
   } finally { await db.close(); }
 })().catch(e=>{console.error(e.message,e.where);process.exitCode=1;});

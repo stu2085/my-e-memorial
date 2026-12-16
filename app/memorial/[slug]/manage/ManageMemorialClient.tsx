@@ -1,5 +1,6 @@
 "use client";
 
+import { purchaseCheckout } from "../../../components/purchaseCheckout";
 import { openIncludedPresentation } from "../../../components/confirmPresentation";
 
 import Link from "next/link";
@@ -428,7 +429,7 @@ if (!ownerAccess && !backupAccessValid) {
     return;
   }
 
-  const res = await fetch("/api/checkout", {
+  const res = await purchaseCheckout("/api/checkout", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -450,6 +451,7 @@ if (!ownerAccess && !backupAccessValid) {
             }`,
         }),
       });
+  if (!res) return;
 
       const data = await res.json();
 
@@ -501,7 +503,7 @@ if (!ownerAccess && !backupAccessValid) {
     return;
   }
 
-  const res = await fetch("/api/checkout", {
+  const res = await purchaseCheckout("/api/checkout", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -519,6 +521,7 @@ if (!ownerAccess && !backupAccessValid) {
           "&upgrade_success=true",
       }),
     });
+  if (!res) return;
 
     const data = await res.json();
 
