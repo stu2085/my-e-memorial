@@ -1723,6 +1723,8 @@ async function handlePublishMemorial() {
     newspaperArticles: value,
   }))
 }
+  newspaperArticleFiles={newspaperArticleFiles}
+  removalSaveAction="select Save Changes"
   setNewspaperArticleFiles={setNewspaperArticleFiles}
   isSaving={isSaving}
   isPublished={isPublished}

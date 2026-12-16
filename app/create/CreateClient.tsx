@@ -7204,6 +7204,8 @@ onSaveAndExit={async (chapter) => {
             splitGalleryPhotos(value)
           );
         }}
+        newspaperArticleFiles={newspaperArticleFiles}
+        removalSaveAction="select Save & Continue or Save & Exit"
         setNewspaperArticleFiles={setNewspaperArticleFiles}
         isSaving={isSubmitting}
         isPublished={false}
