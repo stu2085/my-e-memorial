@@ -1,5 +1,6 @@
 "use client";
 
+import RefundReviews from "./RefundReviews";
 import { useState } from "react";
 import { supabase } from "../../lib/supabase";
 
@@ -164,6 +165,8 @@ export default function MemorialsAdminClient() {
         Remove or reinstate memorials and manage account bans.
         Removed memorial records remain in the database.
       </p>
+
+      <RefundReviews onChange={() => { if (loaded) void load(); }} />
 
       <form
         className="mb-6 flex flex-col gap-3 sm:flex-row"

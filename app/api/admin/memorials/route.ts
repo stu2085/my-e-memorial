@@ -1,3 +1,5 @@
+import Stripe from "stripe";
+import { importUpgradeRefund } from "../../../../lib/upgrade-payment";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
@@ -47,6 +49,44 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
+
+    if (body.action === "refunds") {
+      const { data, error } = await db.from("memorial_refund_queue")
+        .select("*").order("refunded_at", { ascending: false });
+      if (error) return fail("Unable to load refund reviews.", 500);
+      return NextResponse.json({ reviews: data });
+    }
+
+    if (body.action === "importRefund") {
+      const intent = String(body.intent || "").trim();
+      if (!/^pi_[a-zA-Z0-9]{8,100}$/.test(intent)) return fail("Enter a Stripe payment ID beginning with pi_.");
+      if (!process.env.STRIPE_SECRET_KEY) return fail("Stripe is unavailable.", 503);
+      try {
+        const found = await importUpgradeRefund(db, new Stripe(process.env.STRIPE_SECRET_KEY), intent);
+        if (!found) return fail("No matching upgrade found.");
+        return NextResponse.json({ message: "Upgrade refund checked. Previously resolved items stay closed." });
+      } catch {
+        return fail("Could not verify a refunded upgrade. Check the payment ID and try again.", 422);
+      }
+    }
+
+    if (body.action === "resolveRefund") {
+      if (!body.snapshot?.reference || !["restore","restrict","retain"].includes(body.decision) ||
+          typeof body.reason !== "string" || body.reason.trim().length < 5 || body.reason.length > 500) {
+        return fail("Choose an action and give a reason of 5 to 500 characters.");
+      }
+      const { data: slug, error } = await db.rpc("resolve_memorial_refund", {
+        p_snapshot: body.snapshot, p_decision: body.decision,
+        p_reason: body.reason.trim(), p_actor: auth.user.id,
+      });
+      if (error) return fail("This review could not be saved. Refresh and check the current plan.", 409);
+      if (slug && body.decision !== "retain") {
+        for (const path of ["/", "/search", "/memorials", "/my-memorials", "/sitemap.xml", "/memorial/" + slug]) {
+          revalidatePath(path);
+        }
+      }
+      return NextResponse.json({ message: "Decision recorded. No Stripe payment was changed." });
+    }
 
     if (body.action === "list") {
       const search = String(body.search || "").trim().slice(0, 150);
