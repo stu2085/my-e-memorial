@@ -112,7 +112,7 @@ export async function deliverGift(db: SupabaseClient, id: string) {
         "\n\n",
       ),
       html: wrap(
-        `<h2>${html(greeting)}</h2><strong>${html(gift)}</strong><p style="white-space:pre-line;font:italic 20px Georgia">${html(g.personal_message || "")}</p><p>${html(sign)}</p><p>${html(instruction)}</p><a style="display:inline-block;padding:12px 24px;background:#082454;color:white" href="${html(url)}">Claim your gift</a>`,
+        `<h2>${html(greeting)}</h2><strong>${html(gift)}</strong><p style="white-space:pre-line;font:italic 20px Georgia">${html(g.personal_message || "")}</p><p>${html(sign)}</p><p>${html(instruction)}</p><table role="presentation" align="center" cellspacing="0" cellpadding="0"><tr><td bgcolor="#082454" style="background-color:#082454;border-radius:6px;mso-padding-alt:14px 26px"><a href="${html(url)}" style="display:inline-block;padding:14px 26px;background-color:#082454;color:#ffffff !important;font:bold 18px Arial,sans-serif;text-decoration:none;border-radius:6px"><span style="color:#ffffff !important">Claim your gift</span></a></td></tr></table>`,
       ),
     });
     await save({

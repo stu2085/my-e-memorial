@@ -33,6 +33,23 @@ export default function NavBar() {
   const [isEndingBackupAccess, setIsEndingBackupAccess] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  async function handleLogout() {
+    setIsMobileMenuOpen(false);
+    if (/^\/gift\/claim\/[A-Za-z0-9_-]{1,256}$/.test(pathname)) {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) {
+        window.alert("Could not log out. Please try again.");
+        return;
+      }
+      const redirect = encodeURIComponent(pathname + "?autoClaim=1");
+      window.location.replace(`/login?mode=choice&redirect=${redirect}`);
+      return;
+    }
+    await supabase.auth.signOut();
+    router.refresh();
+    router.push("/");
+  }
+
   const mode = searchParams.get("mode");
 
   const isPersonalCreate =
@@ -414,11 +431,7 @@ export default function NavBar() {
           ) : isLoggedIn ? (
             <button
               type="button"
-              onClick={async () => {
-                await supabase.auth.signOut();
-                router.refresh();
-                router.push("/");
-              }}
+              onClick={handleLogout}
               className="inline-flex items-center justify-center whitespace-nowrap rounded-full px-1.5 py-2 text-base font-semibold text-stone-700 transition-all duration-200 ease-in-out hover:scale-105 hover:bg-stone-200 hover:text-stone-900"
             >
               Log Out
@@ -508,12 +521,7 @@ export default function NavBar() {
             ) : isLoggedIn ? (
               <button
                 type="button"
-                onClick={async () => {
-                  setIsMobileMenuOpen(false);
-                  await supabase.auth.signOut();
-                  router.refresh();
-                  router.push("/");
-                }}
+                onClick={handleLogout}
                 className="flex w-full items-center rounded-xl px-4 py-3 text-left text-base font-semibold text-stone-800 transition hover:bg-stone-100"
               >
                 Log Out

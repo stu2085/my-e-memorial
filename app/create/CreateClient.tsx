@@ -3523,7 +3523,7 @@ async function handleVideoChange(
         const first = ownerData.user?.user_metadata?.first_name;
         const last = ownerData.user?.user_metadata?.last_name;
         if (ownerError || typeof first !== "string" || !first.trim() || typeof last !== "string" || !last.trim()) {
-          throw new Error("Please return to Basic Information, enter your first and last name under Ã¢â‚¬ËœWho is creating this memorial?Ã¢â‚¬â„¢, and select Save My Name before publishing.");
+          throw new Error("Please return to Basic Information, enter your first and last name under ‘Who is creating this memorial?’, and select Save My Name before publishing.");
         }
       }
       const galleryPhotosForSave = galleryPhotosRef.current;
@@ -6244,6 +6244,12 @@ const isBackupChapterReadOnly = (
       >
         <div className="mx-auto max-w-6xl">
 
+          {isPaid && ["basic", "plus", "premium"].includes(form.plan) && (
+            <p className="mx-auto my-3 w-fit rounded-full bg-blue-950 px-5 py-2 text-base font-semibold text-white">
+              {form.plan === "premium" ? "Premium" : form.plan === "plus" ? "Plus" : "Basic"} Plan
+            </p>
+          )}
+
             {successMessage === "Payment Successful" && (
               <section
                 ref={paymentSuccessBoxRef}
@@ -6430,16 +6436,16 @@ const isBackupChapterReadOnly = (
         </p>
 
         <ul className="mt-2 grid gap-2 text-sm text-stone-600 md:grid-cols-2">
-          <li>Ã¢Å“â€œ Basic Information</li>
-          <li>Ã¢Å“â€œ Life Story</li>
-          <li>Ã¢Å“â€œ Featured Photo</li>
-          <li>Ã¢Å“â€œ Up to 5 Gallery Photos</li>
-          <li>Ã¢Å“â€œ Contributors</li>
+          <li>✓ Basic Information</li>
+          <li>✓ Life Story</li>
+          <li>✓ Featured Photo</li>
+          <li>✓ Up to 5 Gallery Photos</li>
+          <li>✓ Contributors</li>
 
           {!form.isLivingPreplan && (
             <>
-              <li>Ã¢Å“â€œ Obituary and Service Information</li>
-              <li>Ã¢Å“â€œ Final Resting Place</li>
+              <li>✓ Obituary and Service Information</li>
+              <li>✓ Final Resting Place</li>
 
             </>
           )}
@@ -6457,21 +6463,21 @@ const isBackupChapterReadOnly = (
             </p>
 
             <ul className="mt-3 grid gap-x-6 gap-y-2 text-base text-stone-600 md:grid-cols-2">
-              <li>Ã¢â‚¬Â¢ Family Roots</li>
-              <li>Ã¢â‚¬Â¢ Places Lived</li>
-              <li>Ã¢â‚¬Â¢ Places Worked</li>
-              <li>Ã¢â‚¬Â¢ Schools &amp; Awards</li>
-              <li>Ã¢â‚¬Â¢ Social Media Links</li>
-              <li>Ã¢â‚¬Â¢ Newspaper Articles</li>
-              <li>Ã¢â‚¬Â¢ Favorite Songs</li>
-              <li>Ã¢â‚¬Â¢ More than 5 Gallery Photos</li>
-              <li>Ã¢â‚¬Â¢ Video Memories</li>
+              <li>• Family Roots</li>
+              <li>• Places Lived</li>
+              <li>• Places Worked</li>
+              <li>• Schools &amp; Awards</li>
+              <li>• Social Media Links</li>
+              <li>• Newspaper Articles</li>
+              <li>• Favorite Songs</li>
+              <li>• More than 5 Gallery Photos</li>
+              <li>• Video Memories</li>
               {(form.isLivingPreplan || (!draftMemorialId && !presentationClaimedInThisSession) ||
                 linkedPresentationStatus === "unlinked") && (
-                <li>Ã¢â‚¬Â¢ Celebration of Life Presentation</li>
+                <li>• Celebration of Life Presentation</li>
               )}
               {form.isLivingPreplan && (
-                <li>Ã¢â‚¬Â¢ Designated Person &amp; Future Instructions</li>
+                <li>• Designated Person &amp; Future Instructions</li>
               )}
             </ul>
 
@@ -6966,7 +6972,7 @@ onSaveAndExit={async (chapter) => {
           <section className="mb-8 rounded-2xl border border-stone-200 bg-white p-5">
             <label className="flex items-start gap-3 text-base text-stone-800">
               <input data-clarity-mask="true" type="checkbox" checked={showCreatorCredit} onChange={(event) => { creatorCreditEditedRef.current = true; setShowCreatorCredit(event.target.checked); }} className="mt-1 h-5 w-5" />
-              <span data-clarity-unmask="true">Display the creatorÃ¢â‚¬â„¢s name on this memorial</span>
+              <span data-clarity-unmask="true">Display the creator’s name on this memorial</span>
             </label>
             {showCreatorCredit && <label className="mt-4 block text-base font-medium text-stone-800">Name to display publicly
               <input data-clarity-mask="true" type="text" value={creatorCredit} maxLength={150} onChange={(event) => { creatorCreditEditedRef.current = true; setCreatorCredit(event.target.value); }} className="mt-1 block w-full rounded-lg border border-stone-400 px-3 py-2 text-base" />
@@ -7300,7 +7306,7 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
           ? "Open Celebration of Life Presentation"
           : form.plan !== "free" && isPaid
             ? "Create Celebration of Life Presentation"
-            : "Create Celebration of Life Presentation Ã¢â‚¬â€ $29.95"
+            : "Create Celebration of Life Presentation — $29.95"
       }
       isCelebrationPresentationBusy={
         isSavingForCelebrationPresentation ||
@@ -7491,7 +7497,7 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
       {!hasPaidPlanAccess && form.plan !== "free" && (
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5">
           <p data-clarity-unmask="true" className="text-lg font-bold text-amber-900">
-            Payment Pending Ã¢â‚¬â€ Free Access Only
+            Payment Pending — Free Access Only
           </p>
           <p data-clarity-unmask="true" className="mt-2 text-base leading-7 text-amber-900">
             Paid-plan information already saved in this draft is preserved,
@@ -7530,9 +7536,9 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
     form.greatGrandparentsNames &&
       `Great-Grandparents: ${form.greatGrandparentsNames}`,
     form.grandparentsFatherSide &&
-      `Grandparents Ã¢â‚¬â€ Father's Side: ${form.grandparentsFatherSide}`,
+      `Grandparents — Father's Side: ${form.grandparentsFatherSide}`,
     form.grandparentsMotherSide &&
-      `Grandparents Ã¢â‚¬â€ Mother's Side: ${form.grandparentsMotherSide}`,
+      `Grandparents — Mother's Side: ${form.grandparentsMotherSide}`,
     form.parentsNames &&
       `Parents: ${form.parentsNames}`,
     form.siblingsNames &&
@@ -7676,7 +7682,7 @@ setSavedGalleryPhotoCaptions={setSavedGalleryPhotoCaptions}
                 form.funeralTime && `Time: ${form.funeralTime} (venue local time)`,
                 form.funeralVenueName,
                 form.funeralAddress,
-              ].filter(Boolean).join(" Ã¢â‚¬â€ ")}
+              ].filter(Boolean).join(" — ")}
             />
 
             <ReviewItem
@@ -7921,7 +7927,7 @@ function BackupReadOnlyChapter({
       <div className="rounded-2xl border-2 border-stone-300 bg-stone-100 p-5">
         <p data-clarity-unmask="true" className="text-lg font-bold text-stone-900">
           {ownerLiving
-            ? "View Only Ã¢â‚¬â€ Memorial Owner Protected"
+            ? "View Only — Memorial Owner Protected"
             : "Preserved by the Memorial Owner"}
         </p>
 
@@ -8104,10 +8110,10 @@ function MemberSignInRecovery({ message, checking, onContinue, onClose }: {
         rel="noopener"
         autoFocus
         className="mt-6 block rounded-full bg-stone-900 px-5 py-3 text-center text-base font-bold text-white"
-      >Sign In or Create Account Ã¢â‚¬â€ Opens New Tab</a>
+      >Sign In or Create Account — Opens New Tab</a>
       <button data-clarity-unmask="true" type="button" onClick={() => void onContinue()} disabled={checking}
         className="mt-4 min-h-12 w-full rounded-full border border-stone-300 px-5 py-3 text-base font-bold disabled:opacity-50">
-        {checking ? "Checking Sign-InÃ¢â‚¬Â¦" : "I Have Signed In Ã¢â‚¬â€ Continue"}
+        {checking ? "Checking Sign-In…" : "I Have Signed In — Continue"}
       </button>
       {message && <p role="alert" className="mt-4 text-base text-red-700">{message}</p>}
       <button data-clarity-unmask="true" type="button" onClick={onClose} className="mt-4 min-h-12 w-full text-base underline">Keep Editing</button>

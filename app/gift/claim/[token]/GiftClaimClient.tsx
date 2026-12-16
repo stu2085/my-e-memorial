@@ -72,9 +72,12 @@ useEffect(() => {
     }
   }, [token]);
 async function handleSwitchAccount() {
-  await supabase.auth.signOut();
-
-  window.location.assign(loginUrl);
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) {
+    setClaimError("Could not log out. Please try again.");
+    return;
+  }
+  window.location.replace(loginUrl);
 }
 function handleContinueGift() {
   const createParams = new URLSearchParams({
@@ -189,9 +192,7 @@ useEffect(() => {
 const automaticClaimPath = `${claimPath}?autoClaim=1`;
 
 const loginUrl =
-  `/login?mode=choice&email=${encodeURIComponent(
-    gift.recipientEmail
-  )}&redirect=${encodeURIComponent(automaticClaimPath)}`;
+  `/login?mode=choice&redirect=${encodeURIComponent(automaticClaimPath)}`;
 
   return (
   <main className="min-h-screen bg-gradient-to-b from-blue-50 via-stone-50 to-stone-100 px-4 py-10 md:py-16">
@@ -260,6 +261,9 @@ const loginUrl =
           This gift certificate never expires.
         </p>
 
+        {claimError && signedInEmail?.toLowerCase() !== gift.recipientEmail.toLowerCase() && (
+          <p role="alert" className="mt-4 text-red-800">{claimError}</p>
+        )}
        {gift.claimed ? (
   signedInEmail ? (
     signedInEmail.toLowerCase() ===

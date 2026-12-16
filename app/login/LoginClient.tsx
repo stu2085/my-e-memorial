@@ -25,7 +25,11 @@ const isBuilderReturnMode = mode === "builder-return";
 const [builderReturnVerified, setBuilderReturnVerified] = useState(false);
 const isFreeBuilderReturn = redirectTo.startsWith("/create?") &&
   new URLSearchParams(redirectTo.split("?")[1]).get("plan") === "free";
-  const prefilledEmail = searchParams.get("email") || "";
+  const giftMatch = redirectTo.match(
+        /^\/gift\/claim\/([A-Za-z0-9_-]{1,256})(?:\?autoClaim=1)?$/
+      );
+  const giftToken = giftMatch?.[1];
+  const prefilledEmail = giftToken ? "" : searchParams.get("email") || "";
   const isSignupMode = mode === "signup";
   const accountViewRef = useRef("");
   useEffect(() => {
@@ -43,16 +47,31 @@ const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState("");
   // Keep email prefill in tab storage rather than in a recorded link URL.
   function rememberEmailPrefill() {
+    if (giftToken) return;
     try { sessionStorage.setItem(EMAIL_PREFILL_KEY, email); } catch { /* Prefill is optional. */ }
   }
   useEffect(() => {
+    // Resolve the address from this invitation, even after reload or opening a new tab.
+    if (giftToken && (mode === "login" || isSignupMode)) {
+      const controller = new AbortController();
+      void fetch(`/api/gift-claim/${giftToken}`, {
+        cache: "no-store", signal: controller.signal,
+      }).then(async response => {
+        if (!response.ok) return;
+        const address = (await response.json()).gift?.recipientEmail;
+        if (!controller.signal.aborted && typeof address === "string") {
+          setEmail(current => current || address);
+        }
+      }).catch(() => { /* Manual entry remains available. */ });
+      return () => controller.abort();
+    }
     if (!isSignupMode) return;
     try {
       const saved = sessionStorage.getItem(EMAIL_PREFILL_KEY);
       sessionStorage.removeItem(EMAIL_PREFILL_KEY);
       if (!prefilledEmail && saved) setEmail(saved);
     } catch { /* Signup still works when tab storage is unavailable. */ }
-  }, [isSignupMode, prefilledEmail]);
+  }, [giftToken, mode, isSignupMode, prefilledEmail]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -74,10 +93,6 @@ const [isSubmitting, setIsSubmitting] = useState(false);
     resetRequestPending.current = true;
     setSendingReset(true);
     try {
-      const giftMatch = redirectTo.match(
-        /^\/gift\/claim\/([A-Za-z0-9_-]{1,256})(?:\?autoClaim=1)?$/
-      );
-
       const recoveryUrl = new URL(
         "/reset-password", window.location.origin
       );
@@ -118,11 +133,11 @@ const [isSubmitting, setIsSubmitting] = useState(false);
 
       setResetNotice(
         error
-          ? "We couldnâ€™t request a reset email. Check your email address and try again in a few minutes."
-          : "If an account exists for that email address, youâ€™ll receive a password reset link. Check your inbox and junk folder."
+          ? "We couldn’t request a reset email. Check your email address and try again in a few minutes."
+          : "If an account exists for that email address, you’ll receive a password reset link. Check your inbox and junk folder."
       );
     } catch {
-      setResetNotice("We couldnâ€™t request a reset email. Please try again in a few minutes.");
+      setResetNotice("We couldn’t request a reset email. Please try again in a few minutes.");
     } finally {
       resetRequestPending.current = false;
       setSendingReset(false);
@@ -415,7 +430,7 @@ return;
           </h1>
           <p data-clarity-unmask="true" className="mt-4 text-base leading-7 text-stone-700">
             {builderReturnVerified
-              ? "Return to your original Builder tab and select â€˜I Have Signed In â€” Continue.â€™ Your work is waiting there."
+              ? "Return to your original Builder tab and select ‘I Have Signed In — Continue.’ Your work is waiting there."
               : "Please sign in before returning to your Builder."}
           </p>
           {!builderReturnVerified && (
@@ -642,7 +657,7 @@ if (isChoiceMode) {
         disabled={sendingReset}
         className="text-sm font-semibold text-stone-700 underline underline-offset-4 hover:text-stone-900 disabled:opacity-60"
       >
-        {sendingReset ? "Requesting reset emailâ€¦" : "Forgot Password?"}
+        {sendingReset ? "Requesting reset email…" : "Forgot Password?"}
       </button>
       <p data-clarity-unmask="true" role="status" className="mt-2 text-sm text-stone-700 empty:hidden">
         {resetNotice}
@@ -794,7 +809,7 @@ if (isChoiceMode) {
           </a>
         )}
         <p data-clarity-unmask="true" className="mt-6 text-center text-base leading-6 text-stone-600">You can save your progress and return whenever you are ready.</p>
-        <p data-clarity-unmask="true" className="mt-3 text-center font-serif text-base text-blue-950">Where Lifeâ€™s Stories Are Told.</p>
+        <p data-clarity-unmask="true" className="mt-3 text-center font-serif text-base text-blue-950">Where Life’s Stories Are Told.</p>
       </form>
     </main>
   );

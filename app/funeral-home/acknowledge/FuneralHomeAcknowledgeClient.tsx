@@ -183,7 +183,7 @@ function AcknowledgeContent() {
                 {warningMessage && (
                   <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-6">
                     <p className="text-lg font-bold text-amber-900">
-                      Preference Acknowledged â€” Follow-Up Needed
+                      Preference Acknowledged — Follow-Up Needed
                     </p>
 
                     <p className="mt-3 text-base leading-7 text-amber-900">
