@@ -1,5 +1,6 @@
 "use client";
 
+import DeclineRefund from "./DeclineRefund";
 import RefundReviews from "./RefundReviews";
 import { useState } from "react";
 import { supabase } from "../../lib/supabase";
@@ -305,6 +306,9 @@ export default function MemorialsAdminClient() {
             <p className="break-all text-sm">
               Owner: {memorial.owner_id || "Unknown"}
             </p>
+
+            {memorial.owner_id && <DeclineRefund key={memorial.owner_id} id={memorial.id}
+              owner={memorial.owner_id} name={memorial.full_name || "this memorial"} />}
 
             {memorial.owner_banned_until &&
               Date.parse(memorial.owner_banned_until) > Date.now() && (

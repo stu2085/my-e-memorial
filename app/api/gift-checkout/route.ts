@@ -176,6 +176,7 @@ export async function POST(req: Request) {
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
+      custom_text: { submit: { message: "Request a refund within 24 hours. Redeeming the certificate ends refund eligibility. [Refund Policy and exceptions](https://www.myememorial.com/refund-policy)" } },
       mode: "payment",
 
       customer_email: cleanPurchaserEmail,

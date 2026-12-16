@@ -118,6 +118,7 @@ export async function POST(request: Request) {
     }
 
     const session = await stripe.checkout.sessions.create({
+      custom_text: { submit: { message: "Request a refund within 24 hours. Using any of the extra time ends refund eligibility. [Refund Policy and exceptions](https://www.myememorial.com/refund-policy)" } },
       mode: "payment",
       payment_method_types: ["card"],
       automatic_tax: { enabled: true },

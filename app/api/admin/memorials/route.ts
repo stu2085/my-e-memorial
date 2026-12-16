@@ -50,6 +50,31 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
+    if (body.action === "refundHistory" || body.action === "declineRefund") {
+      if (!Number.isSafeInteger(body.id) || body.id < 1 || !body.owner) return fail("Select a memorial.");
+      const { data: target, error: lookupError } = await db.from("memorials")
+        .select("owner_id").eq("id",body.id).single();
+      if (lookupError || !target || target.owner_id !== body.owner) return fail("Reload the memorial before continuing.",409);
+      if (body.action === "declineRefund") {
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+        if (reason.length < 12 || reason.length > 700 || !/^[0-9a-f-]{36}$/i.test(body.requestId || "")) {
+          return fail("Provide a customer-facing reason of 12 to 700 characters.");
+        }
+        const {error} = await db.from("owner_refund_declines").insert({
+          id:body.requestId, memorial_id:body.id, owner_id:target.owner_id, actor:auth.user.id, reason,
+        });
+        if (error && error.code !== "23505") return fail("Could not save the decline.",500);
+      }
+      const [activity,declines] = await Promise.all([
+        db.from("presentation_refund_acknowledgments").select("created_at")
+          .eq("memorial_id",body.id).order("created_at").limit(1),
+        db.from("owner_refund_declines").select("reason,created_at").eq("memorial_id",body.id)
+          .eq("owner_id",target.owner_id).order("created_at",{ascending:false}),
+      ]);
+      if (activity.error || declines.error) return fail("Unable to confirm history. Reload before retrying.",500);
+      return NextResponse.json({created:activity.data?.[0]?.created_at,history:declines.data});
+    }
+
     if (body.action === "refunds") {
       const { data, error } = await db.from("memorial_refund_queue")
         .select("*").order("refunded_at", { ascending: false });

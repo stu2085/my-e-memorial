@@ -1,5 +1,7 @@
 "use client";
 
+import { openIncludedPresentation } from "../../../components/confirmPresentation";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -656,32 +658,9 @@ async function handleCreateIncludedCelebrationPresentation() {
       );
     }
 
-    const response = await fetch(
-      "/api/celebration-presentations/from-memorial",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        credentials: "include",
-        cache: "no-store",
-        body: JSON.stringify({
-          memorialId: memorial.id,
-        }),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result?.url) {
-      throw new Error(
-        result?.error ||
-          "The Celebration of Life Presentation could not be created."
-      );
+    if (!await openIncludedPresentation(memorial.id, session.access_token)) {
+      setIsCreatingIncludedPresentation(false);
     }
-
-    window.location.assign(result.url);
   } catch (error) {
     console.error(
       "CREATE INCLUDED CELEBRATION PRESENTATION ERROR:",
