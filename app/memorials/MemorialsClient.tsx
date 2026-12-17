@@ -129,7 +129,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
           </p>
         </div>
 
-        <div id="begin-memorial" className="scroll-mt-24">
+        <div id="begin-memorial" className="scroll-mt-24" data-nosnippet="">
           <MemorialStartForm source="memorials" />
         </div>
 
@@ -199,7 +199,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
             <aside className="hidden lg:block">
-              <div className="space-y-4">
+              <div className="space-y-4" data-nosnippet="">
                 <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
                   <p className="text-base font-bold uppercase tracking-[0.16em] text-stone-500">
                     Local Memorial Resources
@@ -309,6 +309,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
 
               <div
                 ref={adGroupRef}
+                data-nosnippet=""
                 className="sticky mt-6 space-y-4 [&:not(:has(a))]:hidden"
                 style={{ top: `${adStickyTop}px` }}
               >
