@@ -153,7 +153,7 @@ useEffect(() => {
             href="/memorials"
             className="inline-flex min-h-[64px] w-full max-w-[390px] items-center justify-center rounded-full bg-white px-4 py-3 text-center text-base font-bold leading-tight text-stone-900 transition hover:bg-stone-200"
           >
-            Explore MyEMemorial Websites & Pricing
+            Create a Memorial Website & View Pricing
           </Link>
         </div>
       </div>
@@ -634,7 +634,7 @@ useEffect(() => {
   href="/memorials"
   className="flex min-h-[84px] items-center justify-center rounded-full bg-white px-5 py-3 text-center text-base font-semibold leading-tight text-stone-900 transition hover:bg-stone-200"
 >
-  <span>Explore MyEMemorials</span>
+  <span>Create a Memorial Website</span>
 </Link>
 
       <Link
