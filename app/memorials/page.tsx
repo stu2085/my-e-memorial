@@ -32,16 +32,14 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Memorial Websites to Honor a Loved One | MyEMemorial",
-    description:
-      "Every loved one has a story worth remembering. Create a beautiful online memorial to honor their life and share photos, videos, stories and memories.",
+    description: memorialSearchMessage,
     url: "/memorials",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Memorial Websites to Honor a Loved One | MyEMemorial",
-    description:
-      "Every loved one has a story worth remembering. Create a beautiful online memorial to honor their life and share photos, videos, stories and memories.",
+    description: memorialSearchMessage,
   },
 };
 
