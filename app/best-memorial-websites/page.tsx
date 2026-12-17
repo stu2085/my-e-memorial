@@ -915,7 +915,10 @@ export default function BestMemorialWebsitesPage() {
                 View a Sample Memorial
               </Link>
             </div>
-            <div className="mt-4 text-center">
+            <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-center">
+              <Link href="/memorials" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
+                Create a Memorial Website — Plans &amp; Pricing
+              </Link>
               <a href="#full-comparison" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
                 See the full comparison
               </a>
