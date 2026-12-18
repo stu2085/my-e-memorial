@@ -1,0 +1,8 @@
+# Internal outreach test email deployment
+
+1. Keep campaign sending paused, and do not change the existing campaign SMTP activation flag.
+2. On a disposable or staging DB, apply the migration and run `tests/outreach-test-mail.sql` before applying the production migration. It rolls back its fixtures and sends no email. The migration copies the old explicitly named internal test (including its original records) to the separate test table, links its existing delivery events, and removes the obsolete campaign records. Unexpected legacy dependencies abort the migration rather than deleting unrelated data.
+3. Apply the reviewed migration before deploying the application.
+4. Set production-only server environment variables `OUTREACH_TEST_GMAIL_ADDRESS` and `OUTREACH_TEST_HOTMAIL_ADDRESS` to the two administrator-approved personal test mailboxes. Do not use NEXT_PUBLIC_ variables or commit addresses. The existing production SMTP credentials and signed Bulko webhook secret are also required. Missing or invalid configuration prevents testing.
+5. In Outreach Administration → Test Email, pick one configured address and confirm. The page records submission and delivery separately; provider acceptance is not inbox placement. Check Inbox and Junk manually. A test can be sent with campaign SMTP activation off, but only when campaign sending is paused in the database. Limit: four tests per rolling 24 hours, one per recipient per ten minutes. No automatic retries.
+6. Verify campaign sending still shows paused, the reserve remains unchanged, the legacy test no longer appears in Activity or follow-ups, and test history displays the delivery confirmation. Do not enable campaign sending as part of this release.
