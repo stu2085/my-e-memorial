@@ -66,6 +66,7 @@ function load(file) {
             },
           }),
         };
+      if (key.endsWith("/smtp")) return load("lib/outreach/smtp.ts");
       if (key.endsWith("/dispatch")) return load("lib/outreach/dispatch.ts");
       throw Error("Unexpected module");
     },
@@ -103,3 +104,4 @@ run().catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });
+

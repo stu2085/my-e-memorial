@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import nodemailer from "nodemailer";
+import { smtpConfigured, submitOutreach } from "../../../../lib/outreach/smtp";
 import { dispatchOne } from "../../../../lib/outreach/dispatch";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,13 +15,8 @@ export async function GET(req: Request) {
     return new Response(null, { status: 403 });
   if (env.OUTREACH_SMTP_ENABLED !== "true")
     return Response.json({ status: "disabled" });
-  const user = env.OUTREACH_SMTP_USER,
-    pass = env.OUTREACH_SMTP_PASSWORD,
-    host = env.OUTREACH_SMTP_HOST;
   if (
-    !user ||
-    !pass ||
-    !host ||
+    !smtpConfigured(env) ||
     !env.NEXT_PUBLIC_SUPABASE_URL ||
     !env.SUPABASE_SERVICE_ROLE_KEY
   )
@@ -49,34 +44,7 @@ export async function GET(req: Request) {
           if (error || (!data && outcome !== "cancelled")) throw Error();
         },
       },
-      async (mail) => {
-        const smtp = nodemailer.createTransport({
-          host,
-          port: 587,
-          secure: false,
-          requireTLS: true,
-          tls: { minVersion: "TLSv1.2", rejectUnauthorized: true },
-          auth: { user, pass },
-          connectionTimeout: 8000,
-          greetingTimeout: 8000,
-          socketTimeout: 15000,
-          disableFileAccess: true,
-          disableUrlAccess: true,
-        });
-        const info = await smtp.sendMail({
-          from: "MyEMemorial <info@outreach.myememorial.com>",
-          replyTo: "info@myememorial.com",
-          to: [{ name: "", address: mail.to }],
-          subject: mail.subject,
-          text: mail.text,
-          messageId: "<" + mail.id + "@outreach.myememorial.com>",
-          headers: {
-            "List-Unsubscribe":
-              "<mailto:info@myememorial.com?subject=Unsubscribe>",
-          },
-        });
-        return info.accepted.length === 1;
-      },
+      (mail) => submitOutreach(mail, env),
     );
     return Response.json(
       { status },
@@ -90,3 +58,4 @@ export async function GET(req: Request) {
     return Response.json({ status: "review required" }, { status: 503 });
   }
 }
+

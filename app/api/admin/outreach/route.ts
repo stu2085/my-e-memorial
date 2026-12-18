@@ -1,4 +1,6 @@
 import { partnerWebsite } from "../../../../lib/partners";
+import { smtpConfigured, submitOutreach } from "../../../../lib/outreach/smtp";
+import { testRecipients, TEST_SUBJECT, TEST_BODY } from "../../../../lib/outreach/test-mail";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -10,6 +12,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const ADMIN_EMAIL = "mike@realchoicerealestate.com";
 
@@ -100,6 +103,7 @@ export async function POST(req: Request) {
         blocked,
         partners,
         templates,
+        testHistory,
       ] = await Promise.all([
         settings(),
         rows(
@@ -130,6 +134,7 @@ export async function POST(req: Request) {
           .from("outreach_templates")
           .select("organization_type,email_type,body_template,subject_template")
           .not("approved_at", "is", null),
+        rows("test_messages", "id,recipient,subject,status,created_at,accepted_at,delivery_confirmed_at,bulko_event"),
       ]);
       if (s.error || templates.error) throw Error();
       return ok({
@@ -146,7 +151,38 @@ export async function POST(req: Request) {
         blocked,
         partners,
         templates: templates.data,
+        testRecipients: smtpConfigured() && process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_") ? testRecipients() : [],
+        testHistory,
       });
+    }
+    if (op === "testSend") {
+      const recipient = testRecipients().find((item) => item.key === b.recipient);
+      if (!recipient || !smtpConfigured() ||
+          !process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_"))
+        return fail("Test destination or production SMTP configuration unavailable.", 503);
+      if (!uuid(b.requestId)) return invalid();
+      const { data: reserved, error: reserveError } = await db.rpc("outreach_reserve_test", {
+        mid: b.requestId,
+        destination: recipient.address,
+        title: TEST_SUBJECT,
+        actor: auth.user.id,
+      });
+      if (reserveError) return fail("Unable to record test. No email sent.", 503);
+      if (reserved !== "reserved")
+        return fail("Test not sent: sending must be paused, address must not be suppressed, and test limits must permit a new message.", 409);
+      let outcome = "uncertain";
+      try {
+        outcome = await submitOutreach({ id: b.requestId, to: recipient.address, subject: TEST_SUBJECT, text: TEST_BODY })
+          ? "queued" : "failed";
+      } catch {
+        // SMTP may have accepted before a disconnect; never retry automatically.
+      }
+      const { error: finishError } = await db.rpc("outreach_finish_test", {
+        mid: b.requestId, outcome,
+      });
+      if (finishError)
+        return fail("Test submission outcome could not be saved. Check Test Email history before trying again.", 503);
+      return ok({ status: outcome });
     }
     const change = async (p: unknown) => {
       const { error } = await db.rpc("outreach_admin_change", {
@@ -485,7 +521,7 @@ export async function POST(req: Request) {
       if (
         !Number.isInteger(b.limit) ||
         b.limit < 0 ||
-        b.limit > 5 ||
+        b.limit > 10 ||
         !b.totals ||
         keys.some((k) => !Number.isInteger(b.totals[k]) || b.totals[k] < 0) ||
         keys.reduce((sum, k) => sum + b.totals[k], 0) !== 100
@@ -515,3 +551,4 @@ export async function POST(req: Request) {
     );
   }
 }
+

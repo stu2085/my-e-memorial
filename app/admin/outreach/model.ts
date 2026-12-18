@@ -88,7 +88,19 @@ export type Settings = {
     start: string;
   };
 };
+export type TestMessage = {
+  id: string;
+  recipient: string;
+  subject: string;
+  status: string;
+  created_at: string;
+  accepted_at: string | null;
+  delivery_confirmed_at: string | null;
+  bulko_event: string | null;
+};
 export type Data = {
+  testRecipients?: {key: string; address: string}[];
+  testHistory?: TestMessage[];
   partners: import("../../../lib/partners").Partner[];
   orgs: Row[];
   candidates: Row[];
@@ -305,3 +317,4 @@ export function outreachProgress(d: Data) {
     emailCount: emails.size,
   };
 }
+

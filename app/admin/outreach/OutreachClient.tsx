@@ -19,6 +19,7 @@ const tabs = [
   "Research",
   "Letters",
   "Activity",
+  "Test Email",
   "No response",
   "Followed up",
   "Active backlinks",
@@ -775,6 +776,44 @@ export default function OutreachClient() {
   );
 }
 
+function TestEmail({ d, save }: { d: Data; save: Save }) {
+  const recipients = d.testRecipients ?? [];
+  const history = [...(d.testHistory ?? [])].sort((a,b) => b.created_at.localeCompare(a.created_at));
+  const time = (v?: string | null) => v ? new Date(v).toLocaleString("en-US", { timeZone: "America/New_York", timeZoneName: "short" }) : "—";
+  return (
+    <section className="oaCard">
+      <h2>Send Test Email</h2>
+      <p>Send one internal test through the production Bulko connection. Campaign sending remains paused. Tests do not count toward outreach or follow-ups.</p>
+      {!recipients.length && <p>Production test addresses or SMTP configuration are unavailable.</p>}
+      {d.settings.enabled && <p>Pause campaign sending before testing.</p>}
+      <form onSubmit={(e) => {
+        const fields = form(e);
+        const recipient = recipients.find(r => r.key === fields.recipient);
+        if (recipient && confirm("Send one internal test to " + recipient.address + "?"))
+          void save("testSend", { recipient: recipient.key, requestId: crypto.randomUUID() }, "Test recorded. Review the delivery status below.");
+      }}>
+        <label>Test recipient
+          <select name="recipient" required defaultValue="">
+            <option value="">Choose test address</option>
+            {recipients.map(r => <option key={r.key} value={r.key}>{r.address}</option>)}
+          </select>
+        </label>
+        <button className="primary" disabled={!recipients.length || d.settings.enabled}>Send Test Email</button>
+      </form>
+      <h3>Internal test history</h3>
+      <p>Delivered means the receiving mail server accepted the message; check your Inbox and Spam/Junk folders separately. An uncertain submission is never retried automatically.</p>
+      {!history.length && <p>No tests recorded.</p>}
+      {history.map(m => <article className="oaCard" key={m.id}>
+        <div className="oaLine"><strong>{m.recipient}</strong><Status v={m.status} /></div>
+        <p>{m.subject}</p>
+        <p>Requested: {time(m.created_at)} · SMTP accepted: {time(m.accepted_at)} · Delivery confirmed: {time(m.delivery_confirmed_at)}</p>
+        {m.accepted_at && m.delivery_confirmed_at && <p>Delivery time: {Math.max(0, Math.round((Date.parse(m.delivery_confirmed_at)-Date.parse(m.accepted_at))/1000))} seconds after SMTP acceptance.</p>}
+        {m.bulko_event && <p>Bulko event: {label(m.bulko_event)}</p>}
+      </article>)}
+    </section>
+  );
+}
+
 function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
   const org = (id: string) =>
     d.orgs.find((o) => o.id === id)?.organization_name || "Unassigned";
@@ -785,6 +824,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
     .map((r) => ({ r, when: followup(d, r) }))
     .filter((x) => x.when)
     .sort((a, b) => a.when.localeCompare(b.when));
+  if (tab === "Test Email") return <TestEmail d={d} save={save} />;
   if (tab === "Partners") return <PartnerAdmin d={d} save={save} />;
   if (tab === "Settings")
     return (
@@ -822,7 +862,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
             : "Turn on automatic approval"}
         </button>
         <p>
-          Sending requires separate provider activation. Up to five new contacts
+          Sending requires separate provider activation. Up to ten new contacts
           per weekday, 9 AM to 5 PM Eastern. One follow-up is eligible seven
           days after confirmed delivery. Bulko can confirm delivery
           automatically once connected. Queued messages wait.
@@ -861,7 +901,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
               name="limit"
               type="number"
               min="0"
-              max="5"
+              max="10"
               required
               defaultValue={d.settings.daily_new_limit}
             />
@@ -1686,3 +1726,4 @@ function PartnerAdmin({ d, save }: { d: Data; save: Save }) {
     </section>
   );
 }
+
