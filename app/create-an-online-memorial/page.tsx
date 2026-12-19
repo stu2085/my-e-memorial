@@ -383,6 +383,14 @@ export default function CreateAnOnlineMemorialPage() {
               payments rather than recurring subscription fees.
             </p>
 
+            <p className="mt-4 text-lg leading-8 text-stone-700">
+              If you are still deciding which service is right for your family,{" "}
+              <Link href="/best-memorial-websites" className="font-semibold text-blue-900 underline underline-offset-4 hover:text-blue-700">
+                compare memorial websites and pricing
+              </Link>{" "}
+              before you begin.
+            </p>
+
             <Link
               href="/free-online-memorial"
               className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-full bg-stone-900 px-6 text-base font-bold text-white transition hover:bg-stone-700"
