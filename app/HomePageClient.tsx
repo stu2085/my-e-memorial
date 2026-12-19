@@ -52,18 +52,21 @@ useEffect(() => {
           <MemorialStartForm source="home" />
 
           <div className="mx-auto mt-5 max-w-3xl space-y-1 text-center">
-            <Link
-              href="/memorials#pricing"
-              className="inline-block text-lg font-bold text-blue-900 underline underline-offset-4 hover:text-blue-700"
-            >
+            <p className="text-lg font-bold text-blue-900">
               Optional Paid Plans From $49.95
-            </Link>
+            </p>
             <p className="text-base text-stone-700">
               One-time payment. No recurring subscription fees.
             </p>
             <p className="text-base font-semibold text-stone-700">
               Celebration of Life Presentation included with every paid plan.
             </p>
+            <Link
+              href="/plans-pricing"
+              className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full border-2 border-blue-900 bg-white px-6 py-2 text-base font-bold text-blue-900 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-900 sm:w-auto"
+            >
+              View Plans &amp; Pricing
+            </Link>
           </div>
           <Link
             href="/memorial/daniel-james-whitmore"
