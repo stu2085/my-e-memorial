@@ -73,7 +73,7 @@ const comparisonRows: ComparisonRow[] = [
     myememorial: "$49.95 / $69.95 / $89.95 — one-time",
     createMemorial: "$199 — one-time Premium",
     everLoved: "$199.99 — one-time Premium",
-    foreverMissed: "$9.95/mo, $79.95/yr, or $159.95 lifetime",
+    foreverMissed: "$9.95/mo, $89.95/yr, or $159.95 lifetime",
     keeper: "$99 — one-time Keeper Plus",
     scan2Remember: "$9.90/mo Plus; $19.90/mo Pro",
     kudoboard: "$99 — one-time Full Memorial",
@@ -616,7 +616,7 @@ const services = [
     body:
       "ForeverMissed offers biographies, stories, photo galleries, music and video galleries, background music, collaborators, privacy controls, and more than 100 themes.",
     pricing:
-      "Free Basic; $9.95 monthly; $79.95 yearly; or $159.95 Lifetime.",
+      "Free Basic; $9.95 monthly; $89.95 yearly; or $159.95 Lifetime.",
     standout:
       "Its Lifetime plan is a one-time payment and its paid plans include unlimited photo storage plus music and video features.",
     href: "https://www.forevermissed.com/ourplans",
