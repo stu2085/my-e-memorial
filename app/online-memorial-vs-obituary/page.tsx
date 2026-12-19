@@ -187,6 +187,14 @@ export default function OnlineMemorialVsObituaryPage() {
               person and share the story with future generations.
             </p>
 
+            <p className="mt-4 text-lg leading-8 text-stone-700">
+              If you are considering an online memorial, our{" "}
+              <Link href="/best-memorial-websites" className="font-semibold text-blue-900 underline underline-offset-4 hover:text-blue-700">
+                memorial website comparison
+              </Link>{" "}
+              explains the features and pricing of different services.
+            </p>
+
             <Link
               href="/memorial-websites"
               className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-full bg-white px-6 text-base font-bold text-stone-900 shadow-sm transition hover:bg-stone-100"
