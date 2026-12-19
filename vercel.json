@@ -30,7 +30,7 @@
     },
     {
       "path": "/api/cron/outreach-replies",
-      "schedule": "3,18,33,48 * * * *"
+      "schedule": "3,13,23,33,43,53 * * * *"
     },
     {
       "path": "/api/cron/outreach-backlinks",
@@ -38,7 +38,7 @@
     },
     {
       "path": "/api/cron/outreach-send",
-      "schedule": "8,38 13-21 * * 1-5"
+      "schedule": "8,28,48 13-21 * * 1-5"
     },
     {
       "path": "/api/cron/gift-checkout-cleanup",
