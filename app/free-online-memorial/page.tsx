@@ -142,6 +142,13 @@ export default function FreeOnlineMemorialPage() {
               video, music, family-history, and presentation features.
             </p>
 
+            <p className="mt-4 text-base leading-7 text-stone-600">
+              To see how other services differ,{" "}
+              <Link href="/best-memorial-websites" className="font-bold text-blue-900 underline underline-offset-4 hover:text-blue-700">
+                compare free and paid memorial websites
+              </Link>.
+            </p>
+
             <Link
               href="/plans-pricing"
               className="mt-5 inline-flex font-bold text-blue-900 hover:underline"
