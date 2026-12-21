@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { transporter } from '../../../lib/email';
 import { cleanReminderName } from '../../../../lib/reminder-names';
-import { dueStage, eligible, reminderMessage, type Candidate } from '../../../../lib/unpublished-reminder';
+import { dueStage, eligible, reminderMessage, FIRST_REMINDER_DELAY_MS, type Candidate } from '../../../../lib/unpublished-reminder';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const db = createClient(url, key, { auth: { persistSession: false } });
   const now = Date.now(); let lastId = 0, sent = 0, failed = 0;
   for (;;) {
-    const batch = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review').is('moderation_removed_at', null).eq('is_living_preplan', false).eq('is_published', false).lte('created_at', new Date(now - 7 * 86400000).toISOString()).gt('id', lastId).order('id').limit(100);
+    const batch = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review').is('moderation_removed_at', null).is('archived_at', null).eq('is_living_preplan', false).eq('is_published', false).lte('created_at', new Date(now - FIRST_REMINDER_DELAY_MS).toISOString()).gt('id', lastId).order('id').limit(100);
     if (batch.error) return NextResponse.json({ error: 'Could not load memorials', sent, failed }, { status: 500 });
     const rows = (batch.data || []) as Candidate[];
     if (!rows.length) break;
@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
       if (!eligible(m, now)) continue;
       const prior = await db.from('unpublished_reminder_deliveries').select('stage,status').eq('memorial_id', m.id);
       if (prior.error) { failed++; continue; }
+      // Preserve the historical first-delivery key so earlier emails are never duplicated.
       const first = prior.data?.find(x => x.stage === 7);
       if (first && first.status !== 'sent') continue;
       const stage = dueStage(m, now, first?.status === 'sent');
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
         if (result.error) throw new Error('Could not update reminder status');
       };
       try {
-        const fresh = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review,first_name,full_name').eq('id', m.id).is('moderation_removed_at', null).maybeSingle();
+        const fresh = await db.from('memorials').select('id,owner_id,created_at,is_living_preplan,is_published,needs_review,first_name,full_name').eq('id', m.id).is('moderation_removed_at', null).is('archived_at', null).maybeSingle();
         if (fresh.error) throw new Error('Could not recheck memorial');
         if (!fresh.data || !eligible(fresh.data as Candidate, now) || fresh.data.owner_id !== m.owner_id) { await finish('skipped'); continue; }
         const content = reminderMessage(stage, fresh.data.needs_review === true, ownerName, cleanReminderName(fresh.data.first_name) || cleanReminderName(fresh.data.full_name));

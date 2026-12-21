@@ -184,9 +184,12 @@ export const GUIDED_CHAPTERS: GuidedChapter[] = [
 ];
 
 export function getGuidedChapters(
-  experienceType: MemorialExperienceType
+  experienceType: MemorialExperienceType,
+  includedChapterIds?: readonly GuidedChapterId[]
 ): GuidedChapter[] {
+  const included = includedChapterIds ? new Set(includedChapterIds) : null;
   return GUIDED_CHAPTERS.filter((chapter) => {
+    if (included && !included.has(chapter.id)) return false;
     if (chapter.availability === "all") {
       return true;
     }
@@ -264,4 +267,14 @@ export function getGuidedChapterDescription(
   }
 
   return chapter.description;
+}
+
+// Recover older checkpoints that point at chapters omitted by the current plan.
+export function resolveGuidedChapterIndex(chapters: readonly GuidedChapter[], savedId: string): number {
+  const exact = chapters.findIndex(chapter => chapter.id === savedId);
+  if (exact >= 0) return exact;
+  const original = GUIDED_CHAPTERS.findIndex(chapter => chapter.id === savedId);
+  if (original < 0) return 0;
+  const next = chapters.findIndex(chapter => GUIDED_CHAPTERS.findIndex(all => all.id === chapter.id) > original);
+  return next >= 0 ? next : Math.max(0, chapters.length - 1);
 }

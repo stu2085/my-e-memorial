@@ -19,6 +19,7 @@ import {
   getGuidedChapterDescription,
   getGuidedChapters,
   getGuidedChapterTitle,
+  resolveGuidedChapterIndex,
   type GuidedChapter,
   type MemorialExperienceType,
 } from "./ChapterConfig";
@@ -29,6 +30,7 @@ type GuidedMemoryBuilderProps = {
   initialChapterId?: string | null;
   isReady?: boolean;
   finalButtonLabel?: string;
+  publicationNotice?: string;
   chapterNavTargetId?: string;
   includedChapterIds?: readonly GuidedChapter["id"][];
   renderChapter: (chapter: GuidedChapter) => ReactNode;
@@ -47,6 +49,7 @@ export default function GuidedMemoryBuilder({
   initialChapterId = null,
   isReady = true,
   finalButtonLabel = "Finish Review",
+  publicationNotice,
   chapterNavTargetId,
   includedChapterIds,
   renderChapter,
@@ -54,19 +57,7 @@ export default function GuidedMemoryBuilder({
   onSaveAndExit,
   onSafetySave,
 }: GuidedMemoryBuilderProps) {
-  const chapters = useMemo(() => {
-    const availableChapters = getGuidedChapters(experienceType);
-
-    if (!includedChapterIds) {
-      return availableChapters;
-    }
-
-    const includedChapterIdSet = new Set(includedChapterIds);
-
-    return availableChapters.filter((chapter) =>
-      includedChapterIdSet.has(chapter.id)
-    );
-  }, [experienceType, includedChapterIds]);
+  const chapters = useMemo(() => getGuidedChapters(experienceType, includedChapterIds), [experienceType, includedChapterIds]);
 
   const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
 const [isChangingChapter, setIsChangingChapter] = useState(false);
@@ -95,24 +86,20 @@ useEffect(() => {
 }, [chapterNavTargetId]);
 
 useEffect(() => {
-  if (hasRestoredInitialChapter.current || !initialChapterId) {
+  if (!isReady || hasRestoredInitialChapter.current || !initialChapterId || !chapters.length) {
     return;
   }
 
-  const savedChapterIndex = chapters.findIndex(
-    (chapter) => chapter.id === initialChapterId
-  );
+  const savedChapterIndex = resolveGuidedChapterIndex(chapters, initialChapterId);
 
   if (savedChapterIndex >= 0) {
     setCurrentChapterIndex(savedChapterIndex);
     hasRestoredInitialChapter.current = true;
   }
-}, [initialChapterId, chapters]);
+}, [initialChapterId, chapters, isReady]);
   const unresolvedInitialChapterIndex =
     !hasRestoredInitialChapter.current && initialChapterId
-      ? chapters.findIndex(
-          (chapter) => chapter.id === initialChapterId
-        )
+      ? resolveGuidedChapterIndex(chapters, initialChapterId)
       : -1;
 
   const effectiveChapterIndex =
@@ -362,6 +349,11 @@ useEffect(() => {
             description={description}
           />
 
+          {publicationNotice && (
+            <p role="status" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+              {publicationNotice}
+            </p>
+          )}
           <div id="guided-chapter" className="mt-8">
             {renderChapter(currentChapter)}
           </div>
