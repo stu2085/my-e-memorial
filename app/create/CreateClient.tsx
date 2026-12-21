@@ -5703,7 +5703,14 @@ const guidedExperienceType =
       ? "personal"
       : "memorial";
 
-const guidedChapters = getGuidedChapters(guidedExperienceType);
+const guidedChapters = getGuidedChapters(
+  guidedExperienceType,
+  form.plan === "free" || !isPaid
+    ? form.isLivingPreplan
+      ? FREE_LIVING_GUIDED_CHAPTER_IDS
+      : FREE_DEPARTED_GUIDED_CHAPTER_IDS
+    : undefined
+);
 
 const currentGuidedChapterIndex = guidedChapters.findIndex(
   (guidedChapter) => guidedChapter.id === chapter.id
@@ -6714,6 +6721,9 @@ const isBackupChapterReadOnly = (
       : undefined
   }
   isSaving={isSubmitting}
+  publicationNotice={!form.isLivingPreplan && !isBackupAccess && existingMemorialIsPublished !== true
+    ? "Your MyEMemorial is not yet published. It remains private until you select Publish MyEMemorial in the final Review chapter and publication succeeds."
+    : undefined}
   initialChapterId={guidedInitialChapterId}
   isReady={draftReady}
     finalButtonLabel={
@@ -6918,6 +6928,10 @@ const isBackupChapterReadOnly = (
 }}
 onSaveAndExit={async (chapter) => {
   try {
+  if (!form.isLivingPreplan && !isBackupAccess && existingMemorialIsPublished !== true &&
+      !window.confirm("Save your progress and exit? Your MyEMemorial will remain private and unpublished. You can return through MyEMemorials and select Publish MyEMemorial in the final Review chapter when you are ready.")) {
+    return;
+  }
   if (chapter.id === "basic-information" && !isBackupAccess && ownerNameRef.current && !(await ownerNameRef.current.save())) {
     return;
   }
