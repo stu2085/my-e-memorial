@@ -1,0 +1,11 @@
+const fs=require('fs'),ts=require('typescript'),assert=require('assert');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,f);
+const {getGuidedChapters,resolveGuidedChapterIndex}=require('../app/components/guided/ChapterConfig.ts');
+const free=['basic-information','life-story','photo-gallery','obituary','final-resting-place','review'];
+const chapters=getGuidedChapters('memorial',free);
+assert.deepEqual(chapters.map(c=>c.id),free);
+for(const [before,after] of [['family-history','life-story'],['places-lived','photo-gallery'],['video-memories','obituary'],['review','review'],['unknown','basic-information']]) assert.equal(chapters[resolveGuidedChapterIndex(chapters,before)].id,after);
+assert.equal(getGuidedChapters('memorial')[1].id,'family-history');
+const living=getGuidedChapters('personal',['basic-information','life-story','photo-gallery','review']);
+assert.equal(living[resolveGuidedChapterIndex(living,'family-history')].id,'life-story');
+console.log('PASS: free chapter order, legacy checkpoints, paid chapter order, living free checkpoint');
