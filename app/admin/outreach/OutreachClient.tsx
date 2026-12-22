@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import {
   routineDraft,
+  researchStatus,
   outreachProgress,
   categories,
   states,
@@ -432,7 +433,7 @@ export default function OutreachClient() {
   const research = tab === "Research";
   const status = (r: Row) =>
     research
-      ? r.status
+      ? researchStatus(r)
       : suppressed(d!, r)
         ? "suppressed"
         : r.review_state || "draft";
@@ -617,7 +618,7 @@ export default function OutreachClient() {
               </div>
               <p>
                 {research
-                  ? "Review the source and business contact before saving a letter. Weekly research reports can be entered using Add organization."
+                  ? "Review the source and business contact before saving a letter. Permission holds need authorization; Doesn’t qualify means the candidate was rejected. Weekly research reports can be entered using Add organization."
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
               <div className="oaLine">
@@ -653,7 +654,7 @@ export default function OutreachClient() {
                 >
                   <option value="">All statuses</option>
                   {(research
-                    ? ["pending", "needs_review", "processed", "rejected"]
+                    ? ["pending", "needs_review", "permission_hold", "processed", "doesn't qualify"]
                     : ["draft", "ready", "approved", "rejected", "suppressed"]
                   ).map((s) => (
                     <option value={s} key={s}>
