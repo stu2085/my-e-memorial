@@ -6,10 +6,10 @@ import type { RecentMemorial } from "./components/RecentMemorialCarousel";
 export const dynamic = "force-dynamic";
 
 const homepageTitle =
-  "Create an Online Memorial for Your Loved One | MyEMemorial";
+  "Online Memorial Websites for Loved Ones | MyEMemorial";
 
 const homepageDescription =
-  "Honor and remember your loved one with an online memorial, or preserve your own life story. Share photos, videos, family history and cherished memories.";
+  "Are you looking for the best way to remember and honor your loved one? Preserve their life story, photos, videos and music with MyEMemorial.";
 
 export const metadata: Metadata = {
   title: {
