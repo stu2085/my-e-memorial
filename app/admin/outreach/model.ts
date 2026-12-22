@@ -32,7 +32,18 @@ export type Row = {
   manual_followup_group?: string;
   followup_due_at?: string;
   research_error?: string;
+  qualification_reason?: string | null;
 };
+// Presentation only: never change persisted decisions or qualification eligibility.
+export function researchStatus(r: Pick<Row, "status" | "qualification_reason">) {
+  if (r.status === "rejected") return "doesn't qualify";
+  if (r.status === "needs_review" && [
+    "website_terms_permission_required",
+    "website_permission_unconfirmed",
+    "website_terms_restrict_automation",
+  ].includes(r.qualification_reason || "")) return "permission_hold";
+  return r.status;
+}
 export type Message = {
   id: string;
   organization_id: string;
