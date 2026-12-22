@@ -110,6 +110,7 @@ export type TestMessage = {
   bulko_event: string | null;
 };
 export type Data = {
+  dashboardCounts?: { approved_sent: number; approved_remaining: number } | null;
   testRecipients?: {key: string; address: string}[];
   testHistory?: TestMessage[];
   partners: import("../../../lib/partners").Partner[];

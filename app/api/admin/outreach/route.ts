@@ -104,6 +104,7 @@ export async function POST(req: Request) {
         partners,
         templates,
         testHistory,
+        dashboardCounts,
       ] = await Promise.all([
         settings(),
         rows(
@@ -135,9 +136,11 @@ export async function POST(req: Request) {
           .select("organization_type,email_type,body_template,subject_template")
           .not("approved_at", "is", null),
         rows("test_messages", "id,recipient,subject,status,created_at,accepted_at,delivery_confirmed_at,bulko_event"),
+        db.rpc("outreach_dashboard_counts"),
       ]);
       if (s.error || templates.error) throw Error();
       return ok({
+        dashboardCounts: dashboardCounts.error ? null : dashboardCounts.data,
         settings: {
           ...s.data,
           bulko_configured:
