@@ -560,6 +560,8 @@ export default function OutreachClient() {
                   (r) => r.review_state === "approved" && !suppressed(d, r),
                 ).length,
               ],
+              ["Approved letters sent", d.dashboardCounts?.approved_sent ?? "Unavailable"],
+              ["Approved letters remaining", d.dashboardCounts?.approved_remaining ?? "Unavailable"],
               ["Total backlinks contacted", progress?.contacted.length],
               ["Backlinks followed up with", progress?.followed.length],
               ["Active backlinks", progress?.active.length],
