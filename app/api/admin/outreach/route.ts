@@ -112,7 +112,7 @@ export async function POST(req: Request) {
         ),
         rows(
           "research_candidates",
-          "id,organization_name,organization_type,city,state,website_url,status,research_error",
+          "id,organization_name,organization_type,city,state,website_url,status,research_error,qualification_reason:qualification_result->>reason",
         ),
         rows(
           "correspondence",
