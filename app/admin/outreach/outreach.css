@@ -206,12 +206,14 @@
   color: #165239;
 }
 .oa .oaTag[data-state="sending paused"],
+.oa .oaTag[data-state="permission_hold"],
 .oa .oaTag[data-state="needs_review"] {
   background: #fff0ce;
   color: #774910;
 }
 .oa .oaError,
 .oa .oaTag[data-state="suppressed"],
+.oa .oaTag[data-state="doesn't qualify"],
 .oa .oaTag[data-state="rejected"] {
   background: #ffe7e0;
   color: #892711;
