@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'; import {researchContact} from '../lib/outreach/contact-research.ts';
+const now=Date.parse('2026-12-22T00:00:00Z');
+const c={id:'test',website_url:'https://example.org/',country:'US',status:'needs_review'};
+const p={candidate_id:'test',website_url:c.website_url,page_url:'https://example.org/contact',permission_basis:'written_permission',reviewed_at:'2026-12-21',expires_at:'2026-12-23',revoked_at:null,evidence_url:'https://example.org/terms',review_notes:'Fixture, not real permission'};
+let calls=0;const read=async()=>{calls++;return {kind:'ok',visibleMailtoLinks:['mailto:office@example.org']}};
+for(const bad of [{...p,candidate_id:'other'},{...p,revoked_at:'2026-12-21'},{...p,expires_at:'2026-12-22'},{...p,page_url:'https://other.org/contact'},{...p,permission_basis:'robots_only'},{...p,review_notes:''}])assert.equal((await researchContact(c,bad,now,read)).result,'permission_hold');
+assert.equal((await researchContact({...c,qualification_reason:'website_terms_restrict_automation'},p,now,read)).result,'permission_hold');assert.equal(calls,0);
+assert.equal((await researchContact(c,p,now,read)).result,'contact_found');assert.equal(calls,1);
+for(const links of [['mailto:person@example.org'],['mailto:info@other.org'],['mailto:office@example.org','mailto:info@example.org'],[]])assert.equal((await researchContact(c,p,now,async()=>({kind:'ok',visibleMailtoLinks:links}))).result,'needs_review');
+assert.equal((await researchContact(c,p,now,async()=>({kind:'blocked'}))).result,'needs_review');console.log('PASS: permission, revoked/expired, cross-domain, role-only, multiple contacts, blocked, no access when held');
+import {researchStatus} from '../app/admin/outreach/model.ts';
+assert.equal(researchStatus({status:'rejected'}),"doesn't qualify");
+assert.equal(researchStatus({status:'needs_review',qualification_reason:'website_permission_unconfirmed'}),'permission_hold');
+for(const status of ['pending','needs_review','processed']) assert.equal(researchStatus({status}),status);
+console.log('PASS: candidate status labels');
