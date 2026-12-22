@@ -33,12 +33,11 @@ useEffect(() => {
       <section className="px-4 py-7 text-center md:px-8 md:py-9">
         <div className="mx-auto max-w-5xl rounded-3xl bg-white/90 p-5 shadow-sm sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight text-stone-900 md:text-5xl">
-            Create a Lasting Online Memorial for Your Loved One
+            Online Memorial Websites to Honor Your Loved One
           </h1>
           <p className="mx-auto mt-3 max-w-4xl text-lg leading-8 text-stone-700 md:text-xl">
-            Share their life story,
-            photos, videos, and music, and give family and friends a place to
-            cherish their memories together.
+            Are you looking for the best way to remember and honor your loved one?
+            Preserve their life story, photos, videos and music with MyEMemorial.
           </p>
           <div className="mx-auto mt-4 max-w-3xl space-y-1 text-center">
             <p className="text-xl font-bold text-[#163a31]">
