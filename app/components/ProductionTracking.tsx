@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Script from "next/script";
 import GooglePageTracking from "./GooglePageTracking";
-import FacebookPixel from "./FacebookPixel";
+import { fetchTrackingDecision } from "../../lib/browser-privacy-preferences";
 import Ga4NavigationTracking from "./Ga4NavigationTracking";
 import PurchaseTracking from "./PurchaseTracking";
 import { clearPendingPurchaseTracking } from "../../lib/purchase-tracking";
@@ -112,35 +111,11 @@ export default function ProductionTracking() {
 
     async function initialize() {
       try {
-        const response = await fetch("/api/privacy-preferences", {
-          cache: "no-store",
-          credentials: "same-origin",
-          signal: controller.signal
-        });
+        const result = await fetchTrackingDecision(controller.signal);
+        if (!result || controller.signal.aborted) return;
 
-        if (!response.ok) return;
-
-        const result = await response.json();
-
-        if (
-          typeof result.analytics !== "boolean" ||
-          typeof result.advertising !== "boolean" ||
-          controller.signal.aborted
-        ) return;
-
-        const browser = navigator as Navigator & {
-          globalPrivacyControl?: boolean;
-        };
-
-        const privacySignal =
-          browser.globalPrivacyControl === true ||
-          browser.doNotTrack === "1";
-
-        const analytics =
-          result.analytics && !privacySignal;
-
-        const advertising =
-          result.advertising && !privacySignal;
+        const analytics = result.analytics;
+        const advertising = false;
 
         const google = window as Window & {
           dataLayer?: unknown[];
@@ -156,8 +131,8 @@ export default function ProductionTracking() {
 
         command("consent", "update", {
           analytics_storage: analytics ? "granted" : "denied",
-          ad_storage: advertising ? "granted" : "denied",
-          ad_user_data: advertising ? "granted" : "denied",
+          ad_storage: "denied",
+          ad_user_data: "denied",
           ad_personalization: "denied"
         });
 
@@ -191,33 +166,11 @@ export default function ProductionTracking() {
   if (!preferences) return null;
   return (
     <>
-        {preferences.advertising && <FacebookPixel />}
-{preferences.advertising && (
-<Script id="microsoft-uet" strategy="afterInteractive">
-  {`
-    (function(w,d,t,u,o){
-      w[u]=w[u]||[],o.ts=(new Date).getTime();
-      var n=d.createElement(t);
-      n.src="https://bat.bing.com/bat.js?ti="+o.ti+("uetq"!=u?"&q="+u:"");
-      n.async=1;
-      n.onload=n.onreadystatechange=function(){
-        var s=this.readyState;
-        s&&"loaded"!=s&&"complete"!=s||
-        (o.q=w[u],w[u]=new UET(o),w[u].push("pageLoad"),
-        n.onload=n.onreadystatechange=null)
-      };
-      var i=d.getElementsByTagName(t)[0];
-      i.parentNode.insertBefore(n,i)
-    })(window,document,"script","uetq",{
-      ti:"97271377",
-      enableAutoSpaTracking:true
-    });
-  `}
-</Script>
-)}
-        {preferences.analytics && <Ga4NavigationTracking />}
-      {(preferences.analytics || preferences.advertising) && (
-        <GooglePageTracking analytics={preferences.analytics} />
+      {preferences.analytics && (
+        <>
+          <Ga4NavigationTracking />
+          <GooglePageTracking analytics={true} />
+        </>
       )}
       <PurchaseTracking />
       {preferences.analytics && <CheckoutAnalyticsContext />}

@@ -4,10 +4,12 @@ import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
+  hasBrowserPrivacySignal,
   readPreference,
   savePrivacyChoices
 } from "../../lib/browser-privacy-preferences";
 import styles from "./PrivacyNotice.module.css";
+import { useTrackingDecision } from "./useTrackingDecision";
 
 function subscribe(refresh: () => void) {
   window.addEventListener("myem:privacy-changed", refresh);
@@ -28,12 +30,13 @@ export default function PrivacyNotice() {
   const pathname = usePathname();
   const visible = useSyncExternalStore(subscribe, needsChoice, () => false);
   const [message, setMessage] = useState("");
+  const { decision, pending } = useTrackingDecision();
 
-  if (!visible || pathname === "/privacy-preferences" ||
-      pathname === "/privacy") return null;
+  if (!visible || pending || decision?.analyticsDefaultAllowed ||
+      decision?.privacySignal || hasBrowserPrivacySignal() ||
+      pathname === "/privacy-preferences" || pathname === "/privacy") return null;
 
   function choose(value: "granted" | "denied") {
-    // Only the Preferences page can change advertising consent.
     if (!savePrivacyChoices({ myem_analytics: value })) {
       setMessage("Your preferences could not be saved. Please try again.");
       return;
@@ -44,7 +47,7 @@ export default function PrivacyNotice() {
   return (
     <aside aria-label="Analytics cookies" className={styles.notice}>
       <div>
-        <p>Click “OK” to help us improve your MyEMemorial experience through the use of analytics cookies.</p>
+        <p>May we use optional analytics cookies to help improve MyEMemorial? You can decline or change your choice at any time.</p>
         <div className={styles.links}>
           <button type="button" onClick={() => choose("denied")}>Decline analytics</button>
           <span aria-hidden="true">·</span>
@@ -55,7 +58,7 @@ export default function PrivacyNotice() {
         {message && <p role="alert" className="text-red-700">{message}</p>}
       </div>
       <button type="button" className={styles.accept} onClick={() => choose("granted")}>
-        OK
+        Allow analytics
       </button>
     </aside>
   );

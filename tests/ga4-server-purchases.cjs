@@ -97,7 +97,9 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
  for (const [name, headers, defaultAllowed, expected] of [
    ['explicit permission', {cookie:'myem_analytics=granted'}, false, true],
    ['explicit decline', {cookie:'myem_analytics=denied','x-vercel-ip-country':'US'}, true, false],
-   ['US default enabled', {'x-vercel-ip-country':'US'}, true, true],
+   ['Approved US state default enabled', {'x-vercel-ip-country':'US','x-vercel-ip-country-region':'PA'}, true, true],
+   ['Unapproved US state', {'x-vercel-ip-country':'US','x-vercel-ip-country-region':'WA'}, true, false],
+   ['Unknown US state', {'x-vercel-ip-country':'US'}, true, false],
    ['US default disabled', {'x-vercel-ip-country':'US'}, false, false],
    ['unknown country', {}, true, false],
    ['European default denied', {'x-vercel-ip-country':'DE'}, true, false],
@@ -107,6 +109,7 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
    await test('purchase privacy: '+name,()=>{
      process.env.VERCEL_ENV='production';
      process.env.MYEM_US_ANALYTICS_DEFAULT=String(defaultAllowed);
+     process.env.MYEM_US_ANALYTICS_STATES='PA';
 
      const result=metadata(
        new Request(
@@ -125,6 +128,7 @@ let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++}con
  }
 
  delete process.env.MYEM_US_ANALYTICS_DEFAULT;
+ delete process.env.MYEM_US_ANALYTICS_STATES;
  process.env.VERCEL_ENV='preview';
 
  await test('analytics webhook disabled outside production',async()=>assert.equal((await POST(new Request('http://localhost/api',{method:'POST'}))).status,503));

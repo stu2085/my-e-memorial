@@ -1,12 +1,12 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import {
-  requestTrackingPreferences
+  requestTrackingDecision
 } from "../../../lib/privacy-preferences";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const preferences = requestTrackingPreferences(req);
+  const preferences = requestTrackingDecision(req);
 
   return NextResponse.json(preferences, {
     headers: {
