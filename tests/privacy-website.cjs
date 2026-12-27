@@ -43,6 +43,7 @@ const origin = "https://www.myememorial.com";
 const decisionPath = "/api/privacy-preferences";
 const defaultScenario = {country:"US",region:"PA",master:true,approved:"PA"};
 let passed = 0;
+const realTag = process.env.GA4_TEST_SCRIPT ? fs.readFileSync(process.env.GA4_TEST_SCRIPT, "utf8") : null;
 
 (async () => {
   const browser = await chromium.launch({
@@ -54,6 +55,7 @@ let passed = 0;
       const opts = {...defaultScenario, ...options};
       const context = await browser.newContext({serviceWorkers:"block"});
       const requests = [];
+      const payloads = [];
       try {
         if (opts.cookies) await context.addCookies(Object.entries(opts.cookies).map(([name,value]) =>
           ({name,value,url:origin})));
@@ -72,7 +74,13 @@ let passed = 0;
           if (url.origin === origin && request.isNavigationRequest()) {
             return route.fulfill({contentType:"text/html",body:"<!doctype html><title>PrivateMarker Person</title><div id='root'></div>"});
           }
-          if (url.origin !== origin) requests.push(url.href);
+          if (url.origin !== origin) {
+            requests.push(url.href);
+            payloads.push([url.href, request.postData() || "", (await request.allHeaders()).referer || ""]);
+          }
+          if (realTag && url.hostname === "www.googletagmanager.com" && url.pathname === "/gtag/js") {
+            return route.fulfill({status:200,contentType:"application/javascript",body:realTag});
+          }
           // Never send a real third-party request, even if a regression loads a tracker.
           return route.fulfill({status:200,contentType:"application/javascript",body:""});
         });
@@ -139,8 +147,25 @@ let passed = 0;
             assert.doesNotMatch(JSON.stringify(commands),/PrivateMarker/);
             assert.equal(commands.find(x => x[0] === "consent")[2].ad_storage,"denied");
           }
-          assert.ok(requests.every(url => new URL(url).hostname === "www.googletagmanager.com"),
-            "Unexpected external tracker: " + requests.join(", "));
+          if (realTag && analytics) {
+            const deadline = Date.now() + 15000;
+            while (Date.now() < deadline && !/en=page_view\b/.test(payloads.flat().join("&"))) await page.waitForTimeout(250);
+            // Allow any dispatch following the page_view to occur.
+            await page.waitForTimeout(3000);
+            const summary = payloads.map(([url, body]) => {
+              const parsed = new URL(url);
+              const params = [parsed.searchParams, ...body.split("\n").map(line => new URLSearchParams(line))];
+              return {host: parsed.hostname, events: params.map(p => p.get("en")).filter(Boolean)};
+            });
+            console.log("Full consent actual tag request summary:", JSON.stringify(summary));
+            assert.match(payloads.flat().join("&"), /en=page_view\b/);
+            assert.doesNotMatch(payloads.flat().join("&"), /PrivateMarker/i);
+            assert.ok(requests.every(url => /^(www\.googletagmanager\.com|analytics\.google\.com|(?:[a-z0-9-]+\.)?google-analytics\.com)$/.test(new URL(url).hostname)),
+              "Unexpected external tracker hosts: " + [...new Set(requests.map(url => new URL(url).hostname))].join(", "));
+          } else {
+            assert.ok(requests.every(url => new URL(url).hostname === "www.googletagmanager.com"),
+              "Unexpected external tracker: " + requests.join(", "));
+          }
           assert.deepEqual(errors,[]);
         }
         await run({page,notice,tag,goto,verify});
@@ -154,6 +179,10 @@ let passed = 0;
       await verify(true,false);
       assert.equal((await page.evaluate(()=>window.__myemTrackingPreferences)).advertising,false);
     });
+    if (realTag) {
+      console.log("PASS full production consent + actual Google tag; requests intercepted");
+      return;
+    }
     await scenario("Master switch off: no tracking, banner", {master:false},
       async ({goto,verify}) => {await goto();await verify(false,true);});
     await scenario("Nonapproved state: no tracking, banner", {region:"WA"},

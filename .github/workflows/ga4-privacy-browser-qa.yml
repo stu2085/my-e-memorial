@@ -1,4 +1,4 @@
-name: GA4 actual tag privacy verification
+name: GA4 full consent actual tag verification
 on:
   push:
     branches: ["qa/analytics-browser-20261227"]
@@ -22,4 +22,4 @@ jobs:
       - name: Test actual tag with every outgoing request intercepted
         env:
           GA4_TEST_SCRIPT: /tmp/myem-ga4-tag.js
-        run: node tests/ga4-page-privacy.cjs
+        run: node tests/privacy-website.cjs
