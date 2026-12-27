@@ -81,7 +81,16 @@ const ga = "G-SLX50BGDQK";
       window.renderTracker();
       window.gtag("event", "plan_selected", { plan: "basic", send_to: "G-SLX50BGDQK" });
     });
-    if (tag) await page.waitForTimeout(2700);
+    if (tag) {
+      // Google's tag may batch subsequent hits. Wait for the expected intercepted
+      // events instead of assuming a fixed 2.7-second network delivery time.
+      const until = Date.now() + 15000;
+      while (Date.now() < until) {
+        const payload = requests.flat().join("&");
+        if ((payload.match(/en=page_view\b/g) || []).length >= 2 && /en=plan_selected/.test(payload)) break;
+        await page.waitForTimeout(250);
+      }
+    }
     const commands = await page.evaluate(() => window.dataLayer
       .filter(item => ["config", "event"].includes(item[0])).map(item => Array.from(item)));
     assert.doesNotMatch(JSON.stringify(commands), /PrivateMarker/i);
@@ -95,6 +104,11 @@ const ga = "G-SLX50BGDQK";
       assert.ok(requests.every(request => !/PrivateMarker/i.test(request.join(""))),
         "Unexpected private marker in a network request");
       const payload = requests.flat().join("&");
+      console.log("Intercepted event summary:", JSON.stringify(requests.map(([url, body]) => {
+        const parsed = new URL(url);
+        const events = [parsed.searchParams, ...body.split("\n").map(line => new URLSearchParams(line))];
+        return { host: parsed.hostname, events: events.map(params => params.get("en")).filter(Boolean) };
+      })));
       assert.equal((payload.match(/en=page_view\b/g) || []).length, 2);
       assert.match(payload, /en=plan_selected/);
     }
