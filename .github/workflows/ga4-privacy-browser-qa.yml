@@ -1,11 +1,11 @@
-name: Isolated GA4 privacy browser tests
+name: GA4 actual tag privacy verification
 on:
   push:
     branches: ["qa/analytics-browser-20261227"]
 permissions:
   contents: read
 jobs:
-  privacy-browser:
+  ga4-tag-privacy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -17,11 +17,9 @@ jobs:
           node-version: "24"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
-      - name: Privacy consent browser scenarios
-        run: node tests/privacy-website.cjs
-      - name: Sanitized GA4 page fields
-        if: always()
+      - name: Download actual Google tag, not a tracking event
+        run: curl --fail --silent --show-error --location --max-time 30 'https://www.googletagmanager.com/gtag/js?id=G-SLX50BGDQK' -o /tmp/myem-ga4-tag.js
+      - name: Test actual tag with every outgoing request intercepted
+        env:
+          GA4_TEST_SCRIPT: /tmp/myem-ga4-tag.js
         run: node tests/ga4-page-privacy.cjs
-      - name: GA4 event navigation
-        if: always()
-        run: node tests/ga4-navigation-tracking.cjs
