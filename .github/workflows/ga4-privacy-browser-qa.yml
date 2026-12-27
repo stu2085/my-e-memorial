@@ -1,0 +1,27 @@
+name: Isolated GA4 privacy browser tests
+on:
+  push:
+    branches: ["qa/analytics-browser-20261227"]
+permissions:
+  contents: read
+jobs:
+  privacy-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Privacy consent browser scenarios
+        run: node tests/privacy-website.cjs
+      - name: Sanitized GA4 page fields
+        if: always()
+        run: node tests/ga4-page-privacy.cjs
+      - name: GA4 event navigation
+        if: always()
+        run: node tests/ga4-navigation-tracking.cjs
