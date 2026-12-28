@@ -418,7 +418,8 @@ export default function OutreachClient() {
   const [tab, setTab] = useState(tabs[0]),
     [search, find] = useState(""),
     [filter, setFilter] = useState(""),
-    [state, setState] = useState("");
+    [state, setState] = useState(""),
+    [sortBy, setSortBy] = useState<"name" | "status">("name");
   const [selected, pick] = useState<string[]>([]),
     [edit, open] = useState<Edit>();
   const guard = useRef(false);
@@ -500,7 +501,10 @@ export default function OutreachClient() {
           .toLowerCase()
           .includes(search.toLowerCase()),
     )
-    .sort((a, b) => a.organization_name.localeCompare(b.organization_name));
+    .sort((a, b) => {
+      const byStatus = sortBy === "status" ? label(status(a)).localeCompare(label(status(b))) : 0;
+      return byStatus || a.organization_name.localeCompare(b.organization_name);
+    });
   const chosen = visible.filter((r) => selected.includes(r.id));
   function decide(rows: Row[], approve = false) {
     if (
@@ -711,6 +715,17 @@ export default function OutreachClient() {
                       {label(s)}
                     </option>
                   ))}
+                </select>
+                <select
+                  aria-label="Sort records"
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value === "status" ? "status" : "name");
+                    pick([]);
+                  }}
+                >
+                  <option value="name">Sort: Name (A–Z)</option>
+                  <option value="status">Sort: Status (A–Z)</option>
                 </select>
               </div>
               {!research && (
