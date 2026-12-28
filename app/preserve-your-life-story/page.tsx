@@ -3,10 +3,10 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Preserve Your Life Story Online | MyEMemorial",
+    absolute: "Preserve Your Life Story Online | Start Free | MyEMemorial",
   },
   description:
-    "Learn how to preserve your life story online while you can tell it in your own words. Save memories, photos, videos, family history, favorite music, and important life experiences for future generations.",
+    "Are you looking for a way to preserve your life story? Start a free Living MyEMemorial and share your stories and photos with future generations.",
   keywords: [
     "preserve your life story",
     "preserve my life story",
@@ -25,17 +25,17 @@ export const metadata: Metadata = {
     canonical: "/preserve-your-life-story",
   },
   openGraph: {
-    title: "Preserve Your Life Story Online | MyEMemorial",
+    title: "Preserve Your Life Story Online | Start Free | MyEMemorial",
     description:
-      "Preserve your life story, memories, photos, videos, family history, and meaningful experiences in your own words for the people you love.",
+      "Are you looking for a way to preserve your life story? Start a free Living MyEMemorial and share your stories and photos with future generations.",
     url: "/preserve-your-life-story",
     type: "article",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Preserve Your Life Story Online | MyEMemorial",
+    title: "Preserve Your Life Story Online | Start Free | MyEMemorial",
     description:
-      "Learn how to preserve your own life story and memories online for family and future generations.",
+      "Are you looking for a way to preserve your life story? Start a free Living MyEMemorial and share your stories and photos with future generations.",
   },
 };
 
@@ -123,10 +123,9 @@ export default function PreserveYourLifeStoryPage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-stone-200">
-              Your family may know many things about you, but only you know the whole
-              story. Preserving your life story while you are living lets you record
-              the memories, people, places, experiences, values, and moments you want
-              future generations to understand.
+              Are you looking for a way to preserve your life story? Start a free Living MyEMemorial
+              and share your stories and photos with future generations. Your family may know many
+              things about you, but only you know the whole story. Tell it in your own words.
             </p>
 
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
@@ -134,7 +133,7 @@ export default function PreserveYourLifeStoryPage() {
                 href="/personal-e-memorials"
                 className="inline-flex min-h-[56px] w-full max-w-[320px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
               >
-                Explore Living MyEMemorials
+                Explore Living Plans — Start Free
               </Link>
 
               <Link
