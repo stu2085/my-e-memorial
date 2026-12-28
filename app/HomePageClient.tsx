@@ -382,7 +382,7 @@ useEffect(() => {
             href="/free-online-memorial"
             className="text-lg font-semibold text-blue-950 underline decoration-stone-300 underline-offset-4 hover:decoration-blue-950"
           >
-            How to Create a Free Online Memorial
+            Create a Free Memorial Website
           </Link>
           <Link
             href="/online-memorial-vs-obituary"
