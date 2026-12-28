@@ -97,6 +97,8 @@ export type Settings = {
     totals: Record<string, number>;
     rotation: string[];
     start: string;
+    weekly_multiplier?: number;
+    weekly_multiplier_start?: string;
   };
 };
 export type TestMessage = {
@@ -144,6 +146,12 @@ export function url(value?: string) {
       return u.href;
   } catch {}
   return "";
+}
+// The geography inputs remain 100 distribution weights. The database scales
+// allocated targets, not the weights or sending settings.
+export function researchAllocation(geo: Settings["research_geography"]) {
+  const multiplier = geo.weekly_multiplier === 3 ? 3 : 1;
+  return { multiplier, weeklySlots: 25 * multiplier, fourWeekSlots: 100 * multiplier };
 }
 export function allocate(totals: Record<string, number>) {
   const weeks = Array.from({ length: 4 }, () => ({}) as Record<string, number>);
