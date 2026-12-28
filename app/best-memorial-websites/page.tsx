@@ -759,9 +759,9 @@ export default function BestMemorialWebsitesPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <section className="px-4 py-10 md:px-8 md:py-14">
+      <section className="px-4 py-6 md:px-8 md:py-8">
         <div className="mx-auto max-w-6xl">
-          <div className="rounded-[2rem] bg-blue-950 px-6 py-10 text-center text-white shadow-sm md:px-10 md:py-14">
+          <div className="rounded-[2rem] bg-blue-950 px-6 py-7 text-center text-white shadow-sm md:px-10 md:py-9">
             <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-300">
               2026 Online Memorial Page & Website Comparison
             </p>
@@ -777,127 +777,20 @@ export default function BestMemorialWebsitesPage() {
               can contribute. MyEMemorial paid plans start at $49.95 with a
               one-time payment and no subscription required. Every paid plan includes a Celebration of Life Presentation.
             </p>
-
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/create?mode=memorial&plan=free" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-5 text-center text-base font-bold text-stone-900 hover:bg-amber-300">
+                Start a Free Memorial
+              </Link>
+              <Link href="/memorial/daniel-james-whitmore" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-white bg-white px-5 text-center text-base font-bold text-blue-950 hover:bg-stone-100">
+                View a Sample Memorial
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       <section className="px-4 pb-12 md:px-8 md:pb-16">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <section
-            aria-labelledby="memorial-websites-at-a-glance"
-            className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9"
-          >
-            <h2
-              id="memorial-websites-at-a-glance"
-              className="text-3xl font-bold text-stone-900"
-            >
-              Memorial Websites at a Glance
-            </h2>
-
-            <p className="mt-3 text-base leading-7 text-stone-700">
-              Quickly compare what is free, what requires payment, and the main limitations before viewing the full feature table.
-            </p>
-            <div className="mt-5 space-y-3">
-              {[
-                { name: "MyEMemorial", key: "myememorial" as const, note: "Guided life story, owner approval and a Celebration of Life Presentation included with every paid plan. More media requires a paid plan." },
-                { name: "CreateMemorial", key: "createMemorial" as const, note: "Ad-free memorial with privacy options. Unlimited photos, video and audio require Premium." },
-                { name: "Ever Loved", key: "everLoved" as const, note: "Funeral information, fundraising and a Memories section. Visitor password and posting controls require Premium." },
-                { name: "ForeverMissed", key: "foreverMissed" as const, note: "Traditional memorial themes and tributes. Music and video galleries require a paid plan." },
-                { name: "Keeper", key: "keeper" as const, note: "Living memorials and family-tree tools. Five media files total on Free." },
-                { name: "MuchLoved", key: "muchLoved" as const, note: "Tribute pages and UK charity fundraising. The 200 MB free media allowance is shared by photos, music and video." },
-                { name: "GetMemorial", key: "getMemorial" as const, note: "Mobile apps and 50 free photos. Video and background music require Premium." },
-                { name: "Willowise", key: "willowise" as const, note: "Free webpage or professional design and event services. Free-page monetization removal costs $350." },
-              ].map(({ name, key, note }) => (
-                <article key={key} className={`rounded-xl border p-4 ${key === "myememorial" ? "border-blue-300 bg-blue-50" : "border-stone-200 bg-stone-50"}`}>
-                  <div className="grid gap-3 sm:grid-cols-[minmax(120px,0.8fr)_minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1.7fr)]">
-                    <h3 className="text-lg font-bold text-stone-900">{name}</h3>
-                    <div className="text-sm leading-6 text-stone-700">
-                      <p className="font-semibold text-stone-900">Free option</p>
-                      <p>{comparisonRows[0][key]}</p>
-                    </div>
-                    <div className="text-sm leading-6 text-stone-700">
-                      <p className="font-semibold text-stone-900">Paid pricing</p>
-                      <p className={`whitespace-pre-line ${key === "myememorial" ? "font-semibold text-blue-950" : ""}`}>{comparisonRows[1][key]}</p>
-                    </div>
-                    <div className="text-sm leading-6 text-stone-700">
-                      <p className="font-semibold text-stone-900">Strengths &amp; limits</p>
-                      <p>{note}</p>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/create?mode=memorial&plan=free"
-                className="inline-flex min-h-[56px] w-full max-w-[300px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
-              >
-                Start a Free Memorial
-              </Link>
-
-              <Link
-                href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[56px] w-full max-w-[310px] items-center justify-center rounded-full border-2 border-stone-300 bg-white px-6 text-center text-base font-bold text-stone-900 transition hover:bg-stone-100"
-              >
-                View a Sample Memorial
-              </Link>
-            </div>
-            <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-center">
-              <Link href="/memorials" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
-                Create a Memorial Website — Plans &amp; Pricing
-              </Link>
-              <a href="#full-comparison" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
-                See the full comparison
-              </a>
-            </div>
-          </section>
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              How This Comparison Was Prepared
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              This guide is published by MyEMemorial. We therefore have an
-              obvious interest in explaining what makes MyEMemorial different.
-              To keep the comparison useful, competitor prices and features
-              below are based on information publicly listed on each
-              company&apos;s own website rather than assumptions about what a
-              service may or may not provide.
-            </p>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              Pricing and major plan features were checked on <strong>December 28, 2026</strong>. Other detailed feature information for existing providers was originally reviewed on September 10, 2026. We rely on public provider information, not hands-on tests of every service. Confirm current details with the provider before purchasing.
-            </p>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <p className="text-base font-bold uppercase tracking-[0.16em] text-blue-900">
-              Online Memorial Pages Explained
-            </p>
-            <h2 className="mt-2 text-3xl font-bold text-stone-900">
-              Online Memorial Pages vs. Memorial Websites: What&apos;s the Difference?
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              People often use <strong>online memorial page</strong> and
-              <strong> memorial website</strong> to mean the same thing: a
-              dedicated online place for preserving and sharing the story and
-              memories of a person&apos;s life. Some services center everything on
-              one tribute page, while others organize the memorial into multiple
-              sections for stories, photos, video, music, family history,
-              obituary information, and contributions from family and friends.
-            </p>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              This comparison includes both types. If you are searching for the
-              best online memorial pages, the important differences are not the
-              label a provider uses, but what the memorial can preserve, how
-              family and friends can participate, what it costs, and how the
-              memorial can be managed over time.
-            </p>
-          </section>
-
+        <div className="mx-auto max-w-6xl space-y-4 md:space-y-6">
           <section
             id="full-comparison"
             className="relative left-1/2 w-[calc(100vw-1rem)] max-w-[1690px] -translate-x-1/2 scroll-mt-6 rounded-[2rem] bg-white p-6 shadow-sm md:p-9"
@@ -907,8 +800,7 @@ export default function BestMemorialWebsitesPage() {
                 Online Memorial Website Feature Comparison
               </h2>
               <p className="mt-4 text-lg leading-8 text-stone-700">
-                Compare eight providers below. On smaller screens, scroll the
-                table sideways to see every provider.
+                Compare MyEMemorial and seven other providers. Scroll sideways on smaller screens.
               </p>
             </div>
 
@@ -935,7 +827,7 @@ export default function BestMemorialWebsitesPage() {
                 </span>
               </div>
               <p className="mt-3 text-sm leading-6 text-stone-600">
-                “Offered” means the provider describes a similar capability; the cell specifies plan restrictions or fees. “Limited / different” means the provider describes a related capability rather than the same feature. “Not listed” means the provider’s reviewed public information does not establish that the feature exists. “Not offered” is used only when the provider confirms it is unavailable.
+                Cells show plan restrictions and fees. “Not listed” means the feature was not documented on the provider’s public pages; “not offered” means the provider confirms it is unavailable.
               </p>
             </div>
 
@@ -1054,104 +946,32 @@ export default function BestMemorialWebsitesPage() {
             </div>
 
             <p className="mt-4 text-base leading-7 text-stone-600">
-              A gray cell identifies a feature not listed in the provider’s reviewed public materials. Confirm directly with a provider if that feature is essential to you. Plan-specific limitations are identified in the applicable cell.
+              Published by MyEMemorial using public provider information. Pricing and major plan details checked December 28, 2026. Confirm current details with each provider before purchasing.
             </p>
           </section>
 
-          <section className="rounded-[2rem] bg-blue-950 p-6 text-white shadow-sm md:p-9">
-            <p className="text-base font-bold uppercase tracking-[0.16em] text-amber-300">
-              MyEMemorial
-            </p>
-            <h2 className="mt-2 text-3xl font-bold">
-              Best for Preserving the Complete Story of a Life
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center shadow-sm md:p-7">
+            <h2 className="text-2xl font-bold text-stone-900">
+              Preserve Their Life Story With MyEMemorial
             </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-200">
-              MyEMemorial is designed around a simple idea:{" "}
-              <strong className="text-white">Where Life&apos;s Stories Are Told.</strong>{" "}
-              Instead of focusing only on an obituary, guest book, slideshow or
-              photo board, it gives families a structured place to preserve the
-              many parts of a person&apos;s story together.
+            <p className="mt-2 text-base leading-7 text-stone-700">
+              Start free. Paid plans start at $49.95 one time, with a Celebration of Life Presentation included and no subscription required.
             </p>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                "Life story",
-                "Family history",
-                "Places lived & worked",
-                "Schools & awards",
-                "Newspaper articles",
-                "Favorite music",
-                "Photo gallery",
-                "Video Memories",
-                "Built-in desktop, laptop & phone camera recording",
-                "Obituary information",
-                "Final resting place details",
-                "Family & friend submissions",
-                "Shared Memories Approval",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="flex items-start gap-3 rounded-xl bg-white/10 px-4 py-3 text-base font-semibold leading-7"
-                >
-                  <span className="font-bold text-amber-200">✓</span>
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-7 rounded-2xl border border-amber-300/40 bg-white/10 p-5">
-              <h3 className="text-2xl font-bold text-amber-200">
-                Celebration of Life Presentation — Free With Every Paid Plan
-              </h3>
-              <p className="mt-3 text-lg leading-8 text-stone-100">
-                Basic, Plus and Premium MyEMemorial plans include the optional
-                Celebration of Life Presentation at no additional charge. It
-                uses approved photos, captions, Video Memories and favorite
-                music already preserved in the MyEMemorial and can be shown
-                full-screen on a television or projector at a funeral,
-                memorial service or Celebration of Life. A temporary viewing
-                link can also be provided to a funeral home or used at the
-                Celebration of Life event.
-              </p>
-              <p className="mt-4 text-base leading-7 text-stone-100">
-                Looking for a dedicated funeral or memorial slideshow tool?{" "}
-                <Link
-                  href="/memorial-slideshow-maker"
-                  className="font-bold text-amber-200 underline underline-offset-4 hover:text-amber-100"
-                >
-                  Learn about our Memorial Slideshow Maker
-                </Link>
-                .
-              </p>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-white p-5 text-stone-900">
-              <h3 className="text-2xl font-bold">
-                Living MyEMemorial + Designated Person
-              </h3>
-              <p className="mt-3 text-lg leading-8 text-stone-700">
-                A Living MyEMemorial lets someone preserve their own story while
-                they are living. After independent death verification, an
-                authorized Designated Person can handle permitted after-death
-                updates without changing the life story the member preserved. A
-                member can also record Video Memories directly into the Living
-                MyEMemorial using the built-in camera system on a desktop, laptop,
-                or phone, making it possible to preserve stories in their own voice.
-              </p>
-              <Link
-                href="/personal-e-memorials"
-                className="mt-5 inline-flex min-h-[52px] items-center justify-center rounded-full bg-blue-950 px-6 text-base font-bold text-white transition hover:bg-blue-900"
-              >
-                Explore Living MyEMemorials
+            <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/create?mode=memorial&plan=free" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-5 text-center font-bold text-stone-900 hover:bg-amber-300">
+                Start a Free Memorial
+              </Link>
+              <Link href="/memorials" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-5 text-center font-bold text-white hover:bg-blue-900">
+                View Plans &amp; Pricing
+              </Link>
+              <Link href="/memorial/daniel-james-whitmore" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-stone-300 bg-white px-5 text-center font-bold text-stone-900 hover:bg-stone-100">
+                View Sample Memorial
               </Link>
             </div>
           </section>
 
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              The Memorial Websites Compared
-            </h2>
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-xl font-bold text-stone-900">Provider details and official websites</summary>
 
             <div className="mt-7 space-y-6">
               {services.map((service) => (
@@ -1215,141 +1035,10 @@ export default function BestMemorialWebsitesPage() {
                 </article>
               ))}
             </div>
-          </section>
+          </details>
 
-          <section className="rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Which Memorial Website May Be Best for Your Family?
-            </h2>
-
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
-              {[
-                [
-                  "Choose MyEMemorial if...",
-                  "You want a comprehensive, guided life story with photos, Video Memories, favorite music, family history and other life details; you want to record stories directly using your desktop, laptop or phone camera; you value one-time paid pricing; or you want a Living MyEMemorial and a Celebration of Life Presentation included with every paid plan.",
-                ],
-                [
-                  "Choose Ever Loved if...",
-                  "Fundraising, funeral RSVPs, event information, livestream details and community participation are central to what your family needs.",
-                ],
-                [
-                  "Choose MuchLoved if...",
-                  "You want a free tribute page with charitable fundraising, especially for a UK charity, and the 200 MB starting media allowance meets your needs.",
-                ],
-                [
-                  "Choose GetMemorial if...",
-                  "You value an iPhone or Android app, a generous free photo gallery, and simple family participation, with paid options for video and music.",
-                ],
-                [
-                  "Choose Keeper if...",
-                  "You want a living memorial option, family relationships, multiple administrators and a broad collection of photos, videos, Stories and tributes.",
-                ],
-                [
-                  "Choose Willowise if...",
-                  "You want professionals to help build the memorial website and coordinate a hosted virtual memorial service or reception.",
-                ],
-              ].map(([title, copy]) => (
-                <div
-                  key={title}
-                  className="rounded-2xl border border-stone-200 bg-white p-5"
-                >
-                  <h3 className="text-xl font-bold text-stone-900">{title}</h3>
-                  <p className="mt-2 text-base leading-7 text-stone-700">{copy}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              What About Dignity Memorial?
-            </h2>
-            <p className="mt-3 text-lg leading-8 text-stone-700">
-              Dignity Memorial is a network of funeral, cremation, and cemetery providers. Its funeral homes offer online obituaries and tributes to accompany their services, with service details, photographs, videos, and shared memories. This differs from a self-service memorial website created independently of funeral arrangements. A standalone memorial website price is not listed.
-            </p>
-            <a href="https://www.dignitymemorial.com/obituaries" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-semibold text-blue-900 underline">
-              Explore Dignity Memorial&apos;s obituary and tribute service
-            </a>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              A Note About Long-Term Availability
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              Long-term availability matters when choosing any memorial
-              service. Some companies specifically advertise lifetime or
-              indefinite hosting, while others use subscriptions or annual
-              hosting charges. MyEMemorial&apos;s paid plans use one-time
-              purchase pricing rather than monthly or annual subscription
-              fees. <strong>Our goal is to preserve every MyEMemorial and keep
-              it available indefinitely</strong> so the stories, memories,
-              photos, videos, and voices entrusted to us can remain accessible
-              to future generations. Like most online services, however, our
-              Terms of Service cannot provide an absolute guarantee of
-              permanent or indefinite availability.
-            </p>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              Families should review the current terms of any memorial service
-              they choose, especially when a provider uses words such as
-              “forever,” “permanent,” or “lifetime.”
-            </p>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Sources Used for Competitor Information
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              The comparison above was checked against current public pages
-              published by the providers themselves. These links are provided
-              so readers can verify details directly.
-            </p>
-
-            <div className="mt-6 grid gap-3 md:grid-cols-2">
-              {[
-                ["CreateMemorial Pricing", "https://creatememorial.com/pricing"],
-                ["CreateMemorial Features & Templates", "https://creatememorial.com/templates"],
-                ["Ever Loved Memorial Websites", "https://everloved.com/online-memorials/"],
-                ["Ever Loved Example Memorial", "https://everloved.com/life-of/memorial-website-example/"],
-                ["Ever Loved Feature and Photo Details", "https://support.everloved.com/article/104-what-features-are-available-on-memorial-websites"],
-                ["ForeverMissed Plans", "https://www.forevermissed.com/ourplans"],
-                ["Keeper Pricing", "https://www.mykeeper.com/pricing"],
-                ["Keeper Contribution Approval", "https://faq.mykeeper.com/en/docs/memorial-management/privacy-settings/moderate-memorial-content"],
-                ["Keeper Features & Resting Place", "https://www.mykeeper.com/en/how-it-works"],
-                ["Keeper Living Memorial", "https://faq.mykeeper.com/en/docs/memorial-management/living-memorial/living-memorial-overview"],
-                ["MuchLoved Free Tribute & Storage", "https://www.muchloved.com/gateway/tributes-are-free/"],
-                ["MuchLoved Features & Privacy", "https://www.muchloved.com/gateway/common-questions/"],
-                ["GetMemorial Pricing", "https://www.getmemorial.com/pricing"],
-                ["GetMemorial Features", "https://www.getmemorial.com/blog/what-is-getmemorial?locale=en"],
-                ["Willowise Pricing", "https://willowise.com/pricing/"],
-                ["Willowise Website Plans", "https://willowise.com/memorial-websites/"],
-                ["Dignity Memorial Obituary & Services", "https://www.dignitymemorial.com/obituaries"],
-              ].map(([label, href]) => (
-                <a
-                  key={href}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-base font-bold text-blue-900 transition hover:border-blue-300 hover:bg-blue-50"
-                >
-                  {label} ↗
-                </a>
-              ))}
-            </div>
-
-            <p className="mt-5 text-base leading-7 text-stone-600">
-              Article updated December 28, 2026. Pricing and major plan features checked December 28, 2026; other existing provider feature details originally reviewed September 10, 2026.
-            </p>
-          </section>
-
-          <section className="rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Frequently Asked Questions
-            </h2>
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-xl font-bold text-stone-900">Frequently Asked Questions</summary>
 
             <div className="mt-6 space-y-4">
               {faqItems.map((item) => (
@@ -1370,166 +1059,73 @@ export default function BestMemorialWebsitesPage() {
                 </details>
               ))}
             </div>
-          </section>
+          </details>
 
-          <section className="rounded-[2rem] border border-amber-200 bg-amber-50 p-6 text-center shadow-sm md:p-9">
-            <p className="text-base font-bold uppercase tracking-[0.16em] text-blue-900">
-              Where Life&apos;s Stories Are Told.
-            </p>
-            <h2 className="mt-2 text-3xl font-bold text-stone-900">
-              See What a MyEMemorial Can Preserve
-            </h2>
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-xl font-bold text-stone-900">Research sources and comparison methodology</summary>
 
-            <p className="mx-auto mt-4 max-w-3xl text-lg leading-8 text-stone-700">
-              Start free, compare paid plans, or experience a sample
-              MyEMemorial before deciding what is right for your family.
-            </p>
-
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/memorials"
-                className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-6 text-center text-base font-bold text-white transition hover:bg-blue-900"
-              >
-                View MyEMemorial Plans & Pricing
-              </Link>
-
-              <Link
-                href="/personal-e-memorials"
-                className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-stone-900 px-6 text-center text-base font-bold text-white transition hover:bg-stone-700"
-              >
-                Explore Living MyEMemorials
-              </Link>
-
-              <Link
-                href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
-              >
-                Experience a Sample
-              </Link>
-            </div>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Continue Comparing Memorial Options
-            </h2>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Link
-                href="/memorial-websites"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Memorial Websites: What to Look For
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Learn what memorial websites can preserve and which features
-                  may matter most to your family.
-                </p>
-              </Link>
-              <Link
-                href="/what-is-an-online-memorial"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  What Is an Online Memorial?
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-700">
-                  Learn how an online memorial helps families preserve a life story.
-                </p>
-              </Link>
-
-              <Link
-                href="/create-an-online-memorial"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  How to Create an Online Memorial
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Follow a practical guide to gathering memories and building
-                  a memorial website.
-                </p>
-              </Link>
-              <Link
-                href="/free-online-memorial"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Free Online Memorials
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-700">
-                  Discover what you can include in a free MyEMemorial.
-                </p>
-              </Link>
-
-              <Link
-                href="/online-memorial-vs-obituary"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Online Memorial vs. Obituary
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Compare the role of an obituary with the broader story a
-                  memorial website can preserve.
-                </p>
-              </Link>
-
-              <Link
-                href="/memorial-slideshow-maker"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Memorial Slideshow Maker
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Create a funeral or memorial slideshow with photos, videos,
-                  captions, and meaningful music, then share it online or
-                  download an MP4.
-                </p>
-              </Link>
-            </div>
-          </section>
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-2xl font-bold text-stone-900">
-              From family memories to an online memorial
-            </h2>
             <p className="mt-4 text-lg leading-8 text-stone-700">
-              If you found Love, Maddily while looking for ways to preserve family
-              photos and stories, an online memorial gives you a place to bring
-              those memories together and share them with family and friends.
-              With MyEMemorial, you can start free with your loved one’s life
-              story and a small photo gallery, then choose a paid plan if you
-              want more room for photos or want to add videos and music.
+              MyEMemorial publishes this guide and has an interest in explaining its features. We use public provider information rather than hands-on testing every feature. These links let readers verify the information directly.
             </p>
-            <Link
-              href="/memorials"
-              className="mt-4 inline-block font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950"
-            >
-              Start a free online memorial
-            </Link>
-          </section>
-        </div>
-      </section>
 
-      {/* RELATED MEMORIAL SLIDESHOW COMPARISON */}
-      <section className="mx-auto max-w-5xl px-4 pb-12 sm:pb-16">
-        <div className="rounded-3xl border border-stone-200 bg-white px-6 py-8 text-center shadow-sm sm:px-10">
-          <h2 className="text-2xl font-bold text-stone-900">
-            Comparing Memorial Slideshow Makers Too?
-          </h2>
-          <p className="mx-auto mt-3 max-w-3xl text-base leading-7 text-stone-700">
-            Our separate slideshow comparison looks at major memorial brands and Canva, including online sharing, offline playback, memorial connections, and pricing.
-          </p>
-          <Link
-            href="/best-memorial-slideshow-makers"
-            className="mt-5 inline-flex min-h-[52px] items-center justify-center rounded-full bg-blue-950 px-6 text-center text-base font-bold text-white transition hover:bg-blue-900"
-          >
-            See the Memorial Slideshow Maker Comparison
-          </Link>
+            <div className="mt-6 grid gap-3 md:grid-cols-2">
+              {[
+                ["CreateMemorial Pricing", "https://creatememorial.com/pricing"],
+                ["CreateMemorial Features & Templates", "https://creatememorial.com/templates"],
+                ["Ever Loved Memorial Websites", "https://everloved.com/online-memorials/"],
+                ["Ever Loved Example Memorial", "https://everloved.com/life-of/memorial-website-example/"],
+                ["Ever Loved Feature and Photo Details", "https://support.everloved.com/article/104-what-features-are-available-on-memorial-websites"],
+                ["ForeverMissed Plans", "https://www.forevermissed.com/ourplans"],
+                ["Keeper Pricing", "https://www.mykeeper.com/pricing"],
+                ["Keeper Contribution Approval", "https://faq.mykeeper.com/en/docs/memorial-management/privacy-settings/moderate-memorial-content"],
+                ["Keeper Features & Resting Place", "https://www.mykeeper.com/en/how-it-works"],
+                ["Keeper Living Memorial", "https://faq.mykeeper.com/en/docs/memorial-management/living-memorial/living-memorial-overview"],
+                ["MuchLoved Free Tribute & Storage", "https://www.muchloved.com/gateway/tributes-are-free/"],
+                ["MuchLoved Features & Privacy", "https://www.muchloved.com/gateway/common-questions/"],
+                ["GetMemorial Pricing", "https://www.getmemorial.com/pricing"],
+                ["GetMemorial Features", "https://www.getmemorial.com/blog/what-is-getmemorial?locale=en"],
+                ["Willowise Pricing", "https://willowise.com/pricing/"],
+                ["Willowise Website Plans", "https://willowise.com/memorial-websites/"],
+              ].map(([label, href]) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-base font-bold text-blue-900 transition hover:border-blue-300 hover:bg-blue-50"
+                >
+                  {label} ↗
+                </a>
+              ))}
+            </div>
+
+            <p className="mt-5 text-base leading-7 text-stone-600">
+              Article updated December 28, 2026. Pricing and major plan features checked December 28, 2026; other existing provider feature details originally reviewed September 10, 2026. Prices and features may change. One-time pricing does not guarantee permanent website availability; review each provider’s terms.
+            </p>
+          </details>
+
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-lg font-bold text-stone-900">Helpful information</summary>
+            <p className="mt-3 text-sm leading-6 text-stone-700">
+              Whether you found us through Love, Maddily or are exploring how to preserve family memories, you can start free and add stories, photos and more over time.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-blue-900">
+              {[
+                ["/free-online-memorial", "What is included in a free memorial?"],
+                ["/personal-e-memorials", "Living MyEMemorials"],
+                ["/create-an-online-memorial", "How to create an online memorial"],
+                ["/memorial-websites", "What to look for in a memorial website"],
+                ["/what-is-an-online-memorial", "What is an online memorial?"],
+                ["/online-memorial-vs-obituary", "Online memorial vs. obituary"],
+                ["/memorial-slideshow-maker", "Memorial slideshow maker"],
+                ["/best-memorial-slideshow-makers", "Compare slideshow makers"],
+              ].map(([href, label]) => (
+                <Link key={href} href={href} className="underline underline-offset-4">{label}</Link>
+              ))}
+            </div>
+          </details>
         </div>
       </section>
-</main>
+    </main>
   );
 }
