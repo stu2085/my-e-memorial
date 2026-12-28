@@ -25,8 +25,14 @@ export default function CelebrationOfLifeSamplePage() {
           <p className="mx-auto mt-4 max-w-3xl text-lg leading-8 text-[#344f43]">
             This is an example of a finished presentation that can be played online or saved for an event without internet access.
           </p>
+          <p className="mx-auto mt-2 max-w-3xl text-base leading-7 text-[#344f43]">
+            Customize your Presentation with music that is meaningful to you. The song in this sample is just an example.
+          </p>
+          <p className="mx-auto mt-3 max-w-3xl text-base font-semibold leading-7 text-[#244f40]">
+            Included with every paid plan or purchase separately for $29.95.
+          </p>
 
-          <div className="mt-8 overflow-hidden rounded-2xl bg-black shadow-lg">
+          <div className="mt-6 overflow-hidden rounded-2xl bg-black shadow-lg">
             <video
               className="aspect-video w-full"
               controls
@@ -42,20 +48,26 @@ export default function CelebrationOfLifeSamplePage() {
             </video>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/plans-pricing"
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#244f40] px-6 py-3 text-lg font-bold text-white transition hover:bg-[#193b30] sm:w-auto"
+            >
+              View Plans &amp; Pricing
+            </Link>
             <Link
               href="/celebration-of-life-presentation"
-              className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#244f40] px-8 py-4 text-lg font-bold text-white transition hover:bg-[#193b30]"
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-full border-2 border-[#244f40] bg-white px-6 py-3 text-lg font-bold text-[#244f40] transition hover:bg-[#edf4ef] sm:w-auto"
             >
-              Create Their Presentation
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex min-h-14 items-center justify-center rounded-full border-2 border-[#244f40] bg-white px-8 py-4 text-lg font-bold text-[#244f40] transition hover:bg-[#edf4ef]"
-            >
-              Return to MyEMemorial
+              Explore Standalone Presentation
             </Link>
           </div>
+          <Link
+            href="/"
+            className="mt-4 inline-block text-base font-semibold text-[#244f40] underline underline-offset-4 hover:text-[#193b30]"
+          >
+            Return to MyEMemorial
+          </Link>
         </div>
       </div>
     </main>
