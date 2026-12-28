@@ -167,10 +167,24 @@ export default function MemorialsPage({ introduction }: { introduction: string }
   </Link>
 </div>
       </div>
-      {/* Gift and sample links */}
-      <section className="px-4 py-4 md:px-8 md:py-6">
+      {/* MAIN VALUE PROPOSITION + Gift and sample links */}
+      <section className="px-4 py-4 md:px-8 md:py-6" aria-labelledby="memorial-value-heading">
         <div className="mx-auto max-w-7xl">
           <div className="overflow-hidden rounded-[2rem] bg-white/90 shadow-sm">
+            <div className="px-4 pt-6 text-center md:px-8 md:pt-8">
+              <p className="text-base font-bold uppercase tracking-[0.18em] text-blue-900">
+                More Than an Obituary
+              </p>
+              <h2 id="memorial-value-heading" className="mt-2 text-2xl font-bold text-stone-900 md:text-3xl">
+                An Online Memorial Is More Than an Obituary
+              </h2>
+              <p className="mx-auto mt-3 max-w-3xl text-lg leading-8 text-stone-600">
+                An obituary records important facts. A MyEMemorial is a
+                digital memorial that brings those facts to life with the stories,
+                photographs, video, music, family history, and memories that show
+                who they really were.
+              </p>
+            </div>
             <div className="grid w-full max-w-[748px] auto-rows-fr grid-cols-1 gap-3 bg-white/90 px-6 py-6 sm:grid-cols-2 md:py-7 mx-auto">
               <Link
                 href="/gift?type=memorial"
@@ -189,6 +203,24 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                 <span aria-hidden="true" className="text-xl leading-none">▶</span>
                 Experience a Sample MyEMemorial
               </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 px-4 pb-6 sm:grid-cols-2 md:px-8 md:pb-8 lg:grid-cols-4">
+              {[
+                ["📖", "Their Story", "Preserve the experiences and memories that made their life unique."],
+                ["📷", "Photos, Video & Music", "Keep meaningful media together in one lasting place."],
+                ["👨‍👩‍👧‍👦", "Loved Ones Sharing", "Invite family and friends to submit stories, photos and videos."],
+                ["🌳", "Future Generations", "Give family a place to know and remember them for years to come."],
+              ].map(([icon, title, copy]) => (
+                <div key={title} className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-center sm:p-5">
+                  <div className="text-3xl" aria-hidden="true">{icon}</div>
+                  <h3 className="mt-2 text-xl font-bold text-stone-900">
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-base leading-7 text-stone-600">
+                    {copy}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -551,59 +583,6 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                   </Link>
                 </div>
               </section>
-
-              {/* MAIN VALUE PROPOSITION */}
-              <details className="group rounded-[2rem] bg-white shadow-sm">
-                <summary className="cursor-pointer p-6 marker:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-blue-900 md:p-8">
-                  <p className="text-base font-bold uppercase tracking-[0.18em] text-blue-900">
-                    More Than an Obituary
-                  </p>
-                  <h2 className="mt-2 text-2xl font-bold text-stone-900 md:text-3xl">
-                    An Online Memorial Is More Than an Obituary
-                  </h2>
-                  <span className="mt-2 block text-base font-semibold text-blue-900 group-open:hidden">
-                    View why a MyEMemorial is more than an obituary
-                  </span>
-                  <span className="mt-2 hidden text-base font-semibold text-blue-900 group-open:block">
-                    Hide details
-                  </span>
-                </summary>
-
-                <div className="px-6 pb-6 md:px-8 md:pb-8">
-                  <div className="grid items-center gap-8 lg:grid-cols-[0.85fr_1.15fr]">
-                    <div>
-                      <p className="text-lg leading-8 text-stone-600">
-                        An obituary records important facts. A MyEMemorial is a
-                        digital memorial that brings those facts to life with the stories,
-                        photographs, video, music, family history, and memories that show
-                        who they really were.
-                      </p>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {[
-                        ["📖", "Their Story", "Preserve the experiences and memories that made their life unique."],
-                        ["📷", "Photos, Video & Music", "Keep meaningful media together in one lasting place."],
-                        ["👨‍👩‍👧‍👦", "Loved Ones Sharing", "Invite family and friends to submit stories, photos and videos."],
-                        ["🌳", "Future Generations", "Give family a place to know and remember them for years to come."],
-                      ].map(([icon, title, copy]) => (
-                        <div
-                          key={title}
-                          className="rounded-2xl border border-stone-200 bg-stone-50 p-5"
-                        >
-                          <div className="text-3xl">{icon}</div>
-                          <h3 className="mt-2 text-xl font-bold text-stone-900">
-                            {title}
-                          </h3>
-                          <p className="mt-2 text-base leading-7 text-stone-600">
-                            {copy}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </details>
 
               {/* HOW IT WORKS */}
               <details className="group rounded-[2rem] bg-[#eee7dc] p-6 text-stone-900 shadow-sm md:p-8">
