@@ -25,6 +25,9 @@ export default function CelebrationOfLifeSamplePage() {
           <p className="mx-auto mt-4 max-w-3xl text-lg leading-8 text-[#344f43]">
             This is an example of a finished presentation that can be played online or saved for an event without internet access.
           </p>
+          <p className="mx-auto mt-2 max-w-3xl text-base leading-7 text-[#344f43]">
+            Customize your Presentation with music that is meaningful to you. The song in this sample is just an example.
+          </p>
           <p className="mx-auto mt-3 max-w-3xl text-base font-semibold leading-7 text-[#244f40]">
             Included with every paid plan or purchase separately for $29.95.
           </p>
