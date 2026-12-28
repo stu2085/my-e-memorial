@@ -777,9 +777,12 @@ export default function BestMemorialWebsitesPage() {
               can contribute. MyEMemorial paid plans start at $49.95 with a
               one-time payment and no subscription required. Every paid plan includes a Celebration of Life Presentation.
             </p>
-            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
               <Link href="/create?mode=memorial&plan=free" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-5 text-center text-base font-bold text-stone-900 hover:bg-amber-300">
                 Start a Free Memorial
+              </Link>
+              <Link href="/memorials#paid-plans" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-white bg-white px-5 text-center text-base font-bold text-blue-950 hover:bg-stone-100">
+                View Paid Plans &amp; Pricing
               </Link>
               <Link href="/memorial/daniel-james-whitmore" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-white bg-white px-5 text-center text-base font-bold text-blue-950 hover:bg-stone-100">
                 View a Sample Memorial
@@ -961,8 +964,8 @@ export default function BestMemorialWebsitesPage() {
               <Link href="/create?mode=memorial&plan=free" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-5 text-center font-bold text-stone-900 hover:bg-amber-300">
                 Start a Free Memorial
               </Link>
-              <Link href="/memorials" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-5 text-center font-bold text-white hover:bg-blue-900">
-                View Plans &amp; Pricing
+              <Link href="/memorials#paid-plans" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-5 text-center font-bold text-white hover:bg-blue-900">
+                View Paid Plans &amp; Pricing
               </Link>
               <Link href="/memorial/daniel-james-whitmore" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-stone-300 bg-white px-5 text-center font-bold text-stone-900 hover:bg-stone-100">
                 View Sample Memorial
