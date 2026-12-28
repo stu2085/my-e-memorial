@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         </h1>
 
         <p className="mt-2 text-base text-stone-500">
-          Last updated: December 12, 2026
+          Last updated: December 27, 2026
         </p>
 
         <div className="mt-6 space-y-6 text-base leading-relaxed text-stone-700">
@@ -192,7 +192,7 @@ export default function PrivacyPage() {
 
             <p className="mt-3">
               Current providers may include services such as Supabase, Mux,
-              Stripe, Vercel, Google Analytics, OpenAI, and Meta advertising tools.
+              Stripe, Vercel, Google Analytics, and OpenAI.
             </p>
 
             <p className="mt-2">
@@ -340,11 +340,14 @@ export default function PrivacyPage() {
             </p>
 
             <p className="mt-2">
-              We use analytics and advertising measurement services such as
-              Google Analytics, Google Ads, Microsoft
-              Advertising, and Meta Pixel. These services may receive
-              information about your browser, device, IP address, pages
-              visited, website interactions, and referral information.
+              We use Google Analytics to measure website traffic and understand
+              how visitors use MyEMemorial. Google Analytics may receive
+              analytics identifiers, information about your browser and device,
+              approximate location, page categories, website interactions,
+              and referral information. We configure analytics to limit personal
+              information, disable Google Signals and advertising personalization,
+              and avoid transmitting memorial contents. Optional Google Ads,
+              Microsoft advertising and Meta Pixel tracking are currently paused.
             </p>
 
             <p className="mt-2">
@@ -356,14 +359,18 @@ export default function PrivacyPage() {
             </p>
 
             <p className="mt-2">
-              Advertising and analytics providers may use cookies or similar
-              technologies according to their own privacy policies and
-              settings.
+              Analytics uses cookies or similar technologies. In regions where
+              default analytics is permitted and enabled, it may run without
+              a prior selection; in other or unknown regions it remains off
+              until you allow it. You can decline analytics at any time, and
+              we honor recognized browser privacy signals. See how
+              <a href="https://policies.google.com/technologies/partner-sites"
+                className="text-blue-900 underline"> Google uses information from sites that use its services</a>.
             </p>
 
             <p className="mt-2">
-              You can manage optional website analytics and advertising
-              measurement through our{" "}
+              You can manage optional website analytics and view the status of
+              advertising measurement through our{" "}
               <a
                 href="/privacy-preferences"
                 className="text-blue-900 underline"

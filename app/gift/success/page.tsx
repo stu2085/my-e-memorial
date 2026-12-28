@@ -2,7 +2,6 @@ import { deliveryNote } from "../../../lib/gift-options";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Stripe from "stripe";
-import GiftPurchaseMetaEvent from "./GiftPurchaseMetaEvent";
 
 export const metadata: Metadata = {
   title: {
@@ -82,23 +81,8 @@ export default async function GiftSuccessPage({
     );
   }
 
-  const amountPaid =
-    typeof session.amount_total === "number" ? session.amount_total / 100 : null;
-
-  const currency = session.currency?.toUpperCase() ?? null;
-
   return (
     <>
-      {sessionId && amountPaid !== null && currency && (
-        <GiftPurchaseMetaEvent
-          sessionId={sessionId}
-          value={amountPaid}
-          currency={currency}
-          plan={session.metadata?.plan}
-          giftType={session.metadata?.giftType}
-        />
-      )}
-
       <main className="min-h-screen bg-stone-50 px-4 py-16">
         <div className="mx-auto max-w-3xl rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-sm">
           <div className="mb-6 text-6xl">🎁</div>

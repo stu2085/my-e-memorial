@@ -1,3 +1,5 @@
+import type { TrackingDecision } from "./privacy-preferences";
+
 export type Preference = "granted" | "denied" | "unset";
 
 export function readPreference(name: string): Preference {
@@ -76,4 +78,38 @@ export function savePrivacyChoices(
   return entries.every(([name, value]) =>
     readPreference(name) === value
   );
+}
+
+
+export function hasBrowserPrivacySignal(): boolean {
+  const browser = navigator as Navigator & { globalPrivacyControl?: boolean };
+  return browser.globalPrivacyControl === true || browser.doNotTrack === "1";
+}
+
+// A blocked/failed preference request never authorizes optional tracking.
+export async function fetchTrackingDecision(signal?: AbortSignal): Promise<TrackingDecision | null> {
+  try {
+    const response = await fetch("/api/privacy-preferences", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal
+    });
+    if (!response.ok || signal?.aborted) return null;
+    const result = await response.json();
+    if (signal?.aborted ||
+        typeof result?.analytics !== "boolean" ||
+        result.advertising !== false ||
+        typeof result.analyticsDefaultAllowed !== "boolean" ||
+        typeof result.privacySignal !== "boolean") return null;
+
+    const privacySignal = result.privacySignal || hasBrowserPrivacySignal();
+    return {
+      analytics: result.analytics && !privacySignal,
+      advertising: false,
+      analyticsDefaultAllowed: result.analyticsDefaultAllowed && !privacySignal,
+      privacySignal
+    };
+  } catch {
+    return null;
+  }
 }
