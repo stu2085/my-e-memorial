@@ -169,7 +169,7 @@ const comparisonRows: ComparisonRow[] = [
   },
   {
     feature: "Funeral / Celebration of Life presentation",
-    myememorial: "Included with every paid plan from $49.95; standalone presentation $29.95",
+    myememorial: "Included with every paid plan\nOR\nPurchase separately for $29.95",
     createMemorial: "Slideshow export uses 300 credits; 3,000 included with $199 Premium",
     everLoved: "Funeral livestream tools; dedicated service presentation not listed",
     foreverMissed: "Music/video galleries; dedicated service presentation not listed",
