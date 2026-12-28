@@ -395,7 +395,7 @@ export default function CreateAnOnlineMemorialPage() {
               href="/free-online-memorial"
               className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-full bg-stone-900 px-6 text-base font-bold text-white transition hover:bg-stone-700"
             >
-              Explore the Free Memorial Plan
+              Explore Our Free Memorial Website Plan
             </Link>
           </section>
 
