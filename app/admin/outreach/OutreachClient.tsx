@@ -502,8 +502,15 @@ export default function OutreachClient() {
           .includes(search.toLowerCase()),
     )
     .sort((a, b) => {
-      const byStatus = sortBy === "status" ? label(status(a)).localeCompare(label(status(b))) : 0;
-      return byStatus || a.organization_name.localeCompare(b.organization_name);
+      const order = research
+        ? ["pending", "needs_review", "permission_hold", "processed", "doesn't qualify"]
+        : ["draft", "approved", "previously_contacted", "responded", "interested", "no_response", "backlink_added", "rejected", "suppressed"];
+      const rank = (r: Row) => {
+        const index = order.indexOf(status(r));
+        return index < 0 ? order.length : index;
+      };
+      return (sortBy === "status" ? rank(a) - rank(b) : 0) ||
+        a.organization_name.localeCompare(b.organization_name);
     });
   const chosen = visible.filter((r) => selected.includes(r.id));
   function decide(rows: Row[], approve = false) {
@@ -725,7 +732,7 @@ export default function OutreachClient() {
                   }}
                 >
                   <option value="name">Sort: Name (A–Z)</option>
-                  <option value="status">Sort: Status (A–Z)</option>
+                  <option value="status">Sort: Status</option>
                 </select>
               </div>
               {!research && (
