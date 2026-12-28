@@ -105,6 +105,8 @@ export async function POST(req: Request) {
         templates,
         testHistory,
         dashboardCounts,
+        unreviewedDomains,
+        heldDomains,
       ] = await Promise.all([
         settings(),
         rows(
@@ -137,10 +139,21 @@ export async function POST(req: Request) {
           .not("approved_at", "is", null),
         rows("test_messages", "id,recipient,subject,status,created_at,accepted_at,delivery_confirmed_at,bulko_event"),
         db.rpc("outreach_dashboard_counts"),
+        db.from("outreach_competitor_domains")
+          .select("domain", { head: true, count: "exact" })
+          .eq("status", "pending"),
+        db.from("outreach_competitor_domains")
+          .select("domain", { head: true, count: "exact" })
+          .in("status", ["needs_review", "deferred"]),
       ]);
       if (s.error || templates.error) throw Error();
       return ok({
         dashboardCounts: dashboardCounts.error ? null : dashboardCounts.data,
+        domainQueue:
+          unreviewedDomains.error || heldDomains.error ||
+          unreviewedDomains.count === null || heldDomains.count === null
+            ? null
+            : { unreviewed: unreviewedDomains.count, on_hold: heldDomains.count },
         settings: {
           ...s.data,
           bulko_configured:
