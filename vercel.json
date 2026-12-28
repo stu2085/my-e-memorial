@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/outreach-research-identity",
       "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/outreach-research-contact",
+      "schedule": "37 * * * *"
     }
   ]
 }
