@@ -543,29 +543,29 @@ export default function OutreachClient() {
       )}
       {d && (
         <fieldset disabled={busy}>
-          <div className="oaStats">
+          <div className="oaStats" aria-label="Backlink outreach statistics">
+            <div>
+              <small>Prospect Domains Awaiting Qualification</small>
+              <strong>
+                {d.domainQueue
+                  ? d.domainQueue.unreviewed + d.domainQueue.on_hold
+                  : "Unavailable"}
+              </strong>
+              <small style={{ display: "block", marginTop: 6 }}>
+                {d.domainQueue
+                  ? `${d.domainQueue.unreviewed} unreviewed domains · ${d.domainQueue.on_hold} domains deferred or under review`
+                  : "Competitor domain backlog unavailable"}
+              </small>
+              <small style={{ display: "block" }}>
+                {d.candidates.filter((r) => ["pending", "needs_review"].includes(r.status)).length} candidates needing research or review · {d.orgs.filter((r) => ready(r) && !suppressed(d, r)).length} letters awaiting approval
+              </small>
+            </div>
             {[
-              [
-                "Open candidates",
-                d.candidates.filter((r) =>
-                  ["pending", "needs_review"].includes(r.status),
-                ).length,
-              ],
-              [
-                "Ready for approval",
-                d.orgs.filter((r) => ready(r) && !suppressed(d, r)).length,
-              ],
-              [
-                "Approved letters",
-                d.orgs.filter(
-                  (r) => r.review_state === "approved" && !suppressed(d, r),
-                ).length,
-              ],
-              ["Approved letters sent", d.dashboardCounts?.approved_sent ?? "Unavailable"],
-              ["Approved letters remaining", d.dashboardCounts?.approved_remaining ?? "Unavailable"],
-              ["Total backlinks contacted", progress?.contacted.length],
-              ["Backlinks followed up with", progress?.followed.length],
-              ["Active backlinks", progress?.active.length],
+              ["Approved Letters Ready to Send", d.dashboardCounts?.approved_remaining ?? "Unavailable"],
+              ["Approved Letters Sent", d.dashboardCounts?.approved_sent ?? "Unavailable"],
+              ["Total Organizations Contacted", progress?.contacted.length],
+              ["Organizations Followed Up With", progress?.followed.length],
+              ["Active Backlinks", progress?.active.length],
             ].map(([k, n]) => (
               <div key={k}>
                 <small>{k}</small>
@@ -574,10 +574,10 @@ export default function OutreachClient() {
             ))}
           </div>
           <small>
-            Contacts and follow-ups count each organization or website once.{" "}
-            {progress?.emailCount} follow-up{" "}
-            {progress?.emailCount === 1 ? "email" : "emails"} sent. Active
-            backlinks count individual verified links.
+            Domain, research and approval stages may overlap. Sent counts accepted
+            initial letters once per approved organization. Contacts include earlier
+            recorded outreach; contacts and follow-ups count each organization once.
+            Active backlinks count individual verified links.
           </small>
           <nav aria-label="Outreach sections">
             {tabs.map((t) => (
