@@ -172,6 +172,22 @@ export function suppressed(d: Data, r: Row) {
     ) || r.status === "suppressed"
   );
 }
+// Review labels reflect historical outreach independently of letter review status.
+export function letterReviewStatus(d: Data, r: Row) {
+  if (suppressed(d, r)) return "suppressed";
+  if (r.status === "contacted") return "previously_contacted";
+  if (["responded", "interested", "backlink_added", "no_response"].includes(r.status)) return r.status;
+  return r.review_state || "draft";
+}
+
+// Legacy contacts without a recorded message or pending follow-up may have
+// their contact information refreshed, but never return to the approval queue.
+export function historicalContactEditable(d: Data, r: Row) {
+  return r.status === "contacted" && r.review_state === "draft" &&
+    !suppressed(d, r) && !r.followup_due_at && !r.manual_followup_date &&
+    !d.messages.some((m) => m.organization_id === r.id);
+}
+
 export function followup(d: Data, r: Row) {
   const history = d.messages.filter((m) => m.organization_id === r.id);
   if (

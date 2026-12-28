@@ -212,6 +212,8 @@ export async function POST(req: Request) {
           "This website or email already belongs to an organization.",
           409,
         );
+      if (error.message === "Historical domain mismatch")
+        return fail("Use the original organization's website domain when updating historical contacts.", 409);
       if (error.message === "Suppressed")
         return fail("This address or organization is suppressed.", 409);
       if (error.message === "Not eligible")
@@ -279,6 +281,23 @@ export async function POST(req: Request) {
         .select("id")
         .single();
       return error ? conflict() : ok();
+    }
+    if (op === "saveHistoricalContact") {
+      // Preview deployments may display this form, but must not edit live contact records.
+      if (process.env.VERCEL_ENV !== "production")
+        return fail("Preview only: contact details have not been changed.", 409);
+      const state = field("state"),
+        website = web(field("website", 2048)),
+        source = web(field("source", 2048));
+      if (!uuid(b.id) || !uuid(b.version) || !states.includes(state) ||
+          !website || !source || !email(address) || typeof b.verified !== "boolean")
+        return invalid();
+      return await change({
+        id: b.id, version: b.version, state, website, source,
+        domain: new URL(website).hostname.toLowerCase().replace(/^www\./, ""),
+        email: address, verified: b.verified,
+        city: field("city"), contact: field("contact"),
+      });
     }
     if (op === "save") {
       const name = field("name"),

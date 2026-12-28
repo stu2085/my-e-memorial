@@ -5,6 +5,8 @@ import { supabase } from "../../lib/supabase";
 import {
   routineDraft,
   researchStatus,
+  letterReviewStatus,
+  historicalContactEditable,
   researchAllocation,
   outreachProgress,
   categories,
@@ -82,6 +84,7 @@ function Picker({ d }: { d: Data }) {
 }
 function ready(r: Row) {
   return !!(
+    ["candidate", "needs_review", "eligible", "declined"].includes(r.status) &&
     r.contact_verified_at &&
     r.contact_email &&
     r.contact_source_url &&
@@ -109,6 +112,52 @@ async function request(action: string, values: Record<string, unknown> = {}) {
   return json;
 }
 type Edit = { r?: Row; candidate?: boolean };
+function HistoricalContactEditor({ r, close, save }: {
+  r: Row;
+  close: () => void;
+  save: Save;
+}) {
+  const [verified, verify] = useState(!!r.contact_verified_at);
+  return (
+    <section className="oaCard">
+      <div className="oaLine">
+        <h2>{r.organization_name}</h2>
+        <button onClick={close}>Back to list</button>
+      </div>
+      <Status v="previously_contacted" />
+      <p>This organization was contacted previously. Update its contact information only. Outreach history is retained; no new letter will be approved, queued or sent.</p>
+      <form onSubmit={(e) => {
+        const fields = form(e);
+        void save("saveHistoricalContact", {
+          ...fields, id: r.id, version: r.review_version, verified,
+        }, "Contact information saved. Outreach history unchanged. No email sent.", "Letters");
+      }}>
+        <div className="oaFields">
+          <label>State
+            <select name="state" required defaultValue={r.state || ""}>
+              <option value="">Select</option>
+              {states.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+          <label>City<input name="city" defaultValue={r.city || ""} /></label>
+          <label>Website<input name="website" required type="url" defaultValue={r.website_url || ""} onChange={() => verify(false)} /></label>
+          <label>Contact source page<input name="source" required type="url" placeholder="https://" defaultValue={r.contact_source_url || ""} onChange={() => verify(false)} /></label>
+          <label>Business email<input name="email" required type="email" defaultValue={r.contact_email || ""} onChange={() => verify(false)} /></label>
+          <label>Contact or team<input name="contact" defaultValue={r.contact_name || ""} placeholder="Team" onChange={() => verify(false)} /></label>
+        </div>
+        <div className="oaLine">
+          <External href={r.website_url}>Website</External>
+          <External href={r.contact_source_url}>Contact source</External>
+        </div>
+        <label className="oaCheck">
+          <input type="checkbox" checked={verified} onChange={(e) => verify(e.target.checked)} />{" "}
+          I verified this business contact on the official website and confirmed it is appropriate for outreach.
+        </label>
+        <button className="primary">Save contact details</button>
+      </form>
+    </section>
+  );
+}
 function Editor({
   d,
   edit,
@@ -157,7 +206,8 @@ function Editor({
   const blocked = r && suppressed(d, r);
   const locked =
     !!blocked ||
-    !!(r && !candidate && d.messages.some((m) => m.organization_id === r.id));
+    !!(r && !candidate && (d.messages.some((m) => m.organization_id === r.id) ||
+      !["candidate", "needs_review", "eligible", "declined"].includes(r.status)));
   return (
     <section className="oaCard">
       <div className="oaLine">
@@ -368,7 +418,8 @@ export default function OutreachClient() {
   const [tab, setTab] = useState(tabs[0]),
     [search, find] = useState(""),
     [filter, setFilter] = useState(""),
-    [state, setState] = useState("");
+    [state, setState] = useState(""),
+    [sortBy, setSortBy] = useState<"name" | "status">("name");
   const [selected, pick] = useState<string[]>([]),
     [edit, open] = useState<Edit>();
   const guard = useRef(false);
@@ -435,9 +486,7 @@ export default function OutreachClient() {
   const status = (r: Row) =>
     research
       ? researchStatus(r)
-      : suppressed(d!, r)
-        ? "suppressed"
-        : r.review_state || "draft";
+      : letterReviewStatus(d!, r);
   const list = d ? (research ? d.candidates : d.orgs) : [];
   const visible = list
     .filter(
@@ -452,7 +501,17 @@ export default function OutreachClient() {
           .toLowerCase()
           .includes(search.toLowerCase()),
     )
-    .sort((a, b) => a.organization_name.localeCompare(b.organization_name));
+    .sort((a, b) => {
+      const order = research
+        ? ["pending", "needs_review", "permission_hold", "processed", "doesn't qualify"]
+        : ["draft", "approved", "previously_contacted", "responded", "interested", "no_response", "backlink_added", "rejected", "suppressed"];
+      const rank = (r: Row) => {
+        const index = order.indexOf(status(r));
+        return index < 0 ? order.length : index;
+      };
+      return (sortBy === "status" ? rank(a) - rank(b) : 0) ||
+        a.organization_name.localeCompare(b.organization_name);
+    });
   const chosen = visible.filter((r) => selected.includes(r.id));
   function decide(rows: Row[], approve = false) {
     if (
@@ -602,12 +661,11 @@ export default function OutreachClient() {
             )}
           </nav>
           {edit ? (
-            <Editor
-              d={d}
-              edit={edit}
-              close={() => open(undefined)}
-              save={save}
-            />
+            !edit.candidate && edit.r && historicalContactEditable(d, edit.r) ? (
+              <HistoricalContactEditor r={edit.r} close={() => open(undefined)} save={save} />
+            ) : (
+              <Editor d={d} edit={edit} close={() => open(undefined)} save={save} />
+            )
           ) : research || tab === "Letters" ? (
             <section className="oaCard">
               <div className="oaLine">
@@ -658,12 +716,23 @@ export default function OutreachClient() {
                   <option value="">All statuses</option>
                   {(research
                     ? ["pending", "needs_review", "permission_hold", "processed", "doesn't qualify"]
-                    : ["draft", "ready", "approved", "rejected", "suppressed"]
+                    : ["draft", "ready", "approved", "previously_contacted", "responded", "interested", "backlink_added", "no_response", "rejected", "suppressed"]
                   ).map((s) => (
                     <option value={s} key={s}>
                       {label(s)}
                     </option>
                   ))}
+                </select>
+                <select
+                  aria-label="Sort records"
+                  value={sortBy}
+                  onChange={(e) => {
+                    setSortBy(e.target.value === "status" ? "status" : "name");
+                    pick([]);
+                  }}
+                >
+                  <option value="name">Sort: Name (A–Z)</option>
+                  <option value="status">Sort: Status</option>
                 </select>
               </div>
               {!research && (
@@ -757,7 +826,7 @@ export default function OutreachClient() {
                         window.scrollTo(0, 0);
                       }}
                     >
-                      {research ? "Review" : "View / edit"}
+                      {research ? "Review" : historicalContactEditable(d, r) ? "Edit contact details" : "View / edit"}
                     </button>
                   )}
                   {!research && eligible(r) && ready(r) && (
