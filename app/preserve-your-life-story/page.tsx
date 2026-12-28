@@ -130,7 +130,7 @@ export default function PreserveYourLifeStoryPage() {
 
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
               <Link
-                href="/personal-e-memorials"
+                href="/personal-e-memorials#pricing"
                 className="inline-flex min-h-[56px] w-full max-w-[320px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
               >
                 Explore Living Plans — Start Free
@@ -328,7 +328,7 @@ export default function PreserveYourLifeStoryPage() {
             </div>
 
             <Link
-              href="/personal-e-memorials"
+              href="/personal-e-memorials#pricing"
               className="mt-7 inline-flex min-h-[52px] items-center justify-center rounded-full bg-blue-950 px-6 text-base font-bold text-white transition hover:bg-blue-900"
             >
               See Living MyEMemorial Plans
@@ -412,7 +412,7 @@ export default function PreserveYourLifeStoryPage() {
 
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
               <Link
-                href="/personal-e-memorials"
+                href="/personal-e-memorials#pricing"
                 className="inline-flex min-h-[56px] w-full max-w-[300px] items-center justify-center rounded-full bg-blue-950 px-6 text-center text-base font-bold text-white transition hover:bg-blue-900"
               >
                 Explore Living MyEMemorials
