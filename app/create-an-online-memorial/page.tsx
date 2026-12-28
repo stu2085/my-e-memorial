@@ -3,10 +3,10 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Create an Online Memorial Website for a Loved One | MyEMemorial",
+    absolute: "Create an Online Memorial Website | Start Free | MyEMemorial",
   },
   description:
-    "Learn how to create an online memorial website for someone you love. Preserve their life story, photos, videos, music, family history, and memories.",
+    "Are you looking for a way to honor a loved one? Create an online memorial for free or choose a one-time paid plan with a Celebration of Life Presentation.",
   keywords: [
     "create an online memorial",
     "create a memorial website",
@@ -24,17 +24,17 @@ export const metadata: Metadata = {
     canonical: "/create-an-online-memorial",
   },
   openGraph: {
-    title: "Create an Online Memorial Website for a Loved One | MyEMemorial",
+    title: "Create an Online Memorial Website | Start Free | MyEMemorial",
     description:
-      "A step-by-step guide to creating an online memorial that preserves a loved one's story, photos, videos, music, family history, and memories.",
+      "Are you looking for a way to honor a loved one? Create an online memorial for free or choose a one-time paid plan with a Celebration of Life Presentation.",
     url: "/create-an-online-memorial",
     type: "article",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Create an Online Memorial Website for a Loved One | MyEMemorial",
+    title: "Create an Online Memorial Website | Start Free | MyEMemorial",
     description:
-      "Learn how to create an online memorial and preserve a loved one's story in one lasting, shareable place.",
+      "Are you looking for a way to honor a loved one? Create an online memorial for free or choose a one-time paid plan with a Celebration of Life Presentation.",
   },
 };
 
@@ -122,18 +122,24 @@ export default function CreateAnOnlineMemorialPage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-stone-200">
-              An online memorial can preserve far more than dates and an obituary.
-              Bring together their life story, photographs, videos, favorite music,
-              family history, and meaningful memories in one lasting place that family
-              and friends can visit and share.
+              Are you looking for a way to honor a loved one? Create an online memorial for free
+              or choose a one-time paid plan with a Celebration of Life Presentation.
+              Share their life story, photographs and meaningful memories with family and friends.
             </p>
 
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
               <Link
-                href="/memorials#pricing"
+                href="/memorials#begin-memorial"
                 className="inline-flex min-h-[56px] w-full max-w-[310px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
               >
-                Start an Online Memorial
+                Start a Free Online Memorial
+              </Link>
+
+              <Link
+                href="/memorials#paid-plans"
+                className="inline-flex min-h-[56px] w-full max-w-[310px] items-center justify-center rounded-full border-2 border-white/30 bg-white px-6 text-center text-base font-bold text-blue-950 transition hover:bg-stone-100"
+              >
+                View Paid Plans &amp; Pricing
               </Link>
 
               <Link
