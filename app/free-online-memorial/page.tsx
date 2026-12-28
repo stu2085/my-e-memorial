@@ -3,25 +3,25 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Free Online Memorial | Create a Free MyEMemorial",
+    absolute: "Free Memorial Website for a Loved One | MyEMemorial",
   },
   description:
-    "Create a free online memorial with MyEMemorial. Preserve a featured photo, life story, gallery photos, obituary and service information, final resting place, and shared memories.",
+    "Are you looking for a free way to remember and honor your loved one? Create a free memorial website to share their life story, photos and cherished memories.",
   alternates: {
     canonical: "/free-online-memorial",
   },
   openGraph: {
-    title: "Free Online Memorial | Create a Free MyEMemorial",
+    title: "Free Memorial Website for a Loved One | MyEMemorial",
     description:
-      "Create a free MyEMemorial for someone who has passed. Preserve their story, photos, obituary and service information, final resting place, and memories.",
+      "Are you looking for a free way to remember and honor your loved one? Create a free memorial website to share their life story, photos and cherished memories.",
     url: "/free-online-memorial",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free Online Memorial | Create a Free MyEMemorial",
+    title: "Free Memorial Website for a Loved One | MyEMemorial",
     description:
-      "Create a free MyEMemorial for someone who has passed and preserve their life story and memories online.",
+      "Are you looking for a free way to remember and honor your loved one? Create a free memorial website to share their life story, photos and cherished memories.",
   },
 };
 
@@ -47,13 +47,13 @@ export default function FreeOnlineMemorialPage() {
           </p>
 
           <h1 className="mx-auto mt-3 max-w-4xl text-3xl font-bold leading-tight text-stone-900 md:text-5xl">
-            Create a Free Online Memorial for Someone You Love
+            Create a Free Memorial Website for Someone You Love
           </h1>
 
           <p className="mx-auto mt-5 max-w-3xl text-lg leading-8 text-stone-600">
-            A Free MyEMemorial gives you a lasting place to preserve
-            the story and important memories of someone who has passed. There
-            is no cost to get started.
+            Are you looking for a free way to remember and honor your loved one?
+            Create a free memorial website to share their life story, photos and cherished memories.
+            There is no cost to get started with a Free MyEMemorial.
           </p>
 
           <Link
@@ -71,7 +71,7 @@ export default function FreeOnlineMemorialPage() {
             </p>
 
             <h2 className="mt-2 text-3xl font-bold text-stone-900">
-              What Is Included
+              What Is Included in Your Free Memorial Website
             </h2>
 
             <p className="mx-auto mt-3 max-w-3xl text-lg leading-8 text-stone-600">
