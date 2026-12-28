@@ -143,6 +143,12 @@ export default function MemorialsPage({ introduction }: { introduction: string }
           <p className="text-base font-semibold text-stone-700">
             Celebration of Life Presentation included with every paid plan.
           </p>
+          <Link
+            href="#paid-plans"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-blue-950 px-6 py-2.5 text-center text-base font-bold text-white transition hover:bg-blue-900"
+          >
+            View Paid Plans &amp; Pricing
+          </Link>
         </div>
         <Link
           href="/best-memorial-websites"
@@ -365,7 +371,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
               {/* PRICING */}
               <section
                 id="pricing"
-                className="rounded-[2rem] bg-white p-6 shadow-sm md:p-8"
+                className="scroll-mt-28 rounded-[2rem] bg-white p-6 shadow-sm md:p-8"
               >
                 <div className="text-center">
                   <p className="text-base font-bold uppercase tracking-[0.18em] text-blue-900">
@@ -403,6 +409,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                   />
 
                   <PlanCard
+                    id="paid-plans"
                     title="Basic MyEMemorial"
                     price="$49.95"
                     href="/create?mode=memorial&plan=basic"
@@ -775,6 +782,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
 
 
 function PlanCard({
+  id,
   title,
   price,
   items,
@@ -782,6 +790,7 @@ function PlanCard({
   dark = false,
   badge,
 }: {
+  id?: string;
   title: React.ReactNode;
   price: string;
   items: string[];
@@ -791,8 +800,9 @@ function PlanCard({
 }) {
   return (
   <Link
+    id={id}
     href={href}
-    className={`relative flex min-w-0 cursor-pointer flex-col rounded-[1.25rem] p-5 pt-8 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-950 ${
+    className={`relative flex min-w-0 cursor-pointer scroll-mt-28 flex-col rounded-[1.25rem] p-5 pt-8 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-950 ${
         dark
           ? "border-2 border-amber-400 bg-[#fff9ed] text-stone-900"
           : "border border-[#e5d8c7] bg-[#fffdf8] text-stone-900"
