@@ -310,6 +310,24 @@ export default function PlansPricingPage() {
             separate options for those who have passed and for those still here
             who want to tell their own story.
           </p>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/memorial/daniel-james-whitmore"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-stone-400 bg-white px-5 py-3 text-base font-bold text-stone-900 transition hover:bg-stone-100 sm:w-auto"
+            >
+              Experience a Sample MyEMemorial
+            </Link>
+            <Link
+              href="/celebration-of-life-presentation/sample"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-stone-400 bg-white px-5 py-3 text-base font-bold text-stone-900 transition hover:bg-stone-100 sm:w-auto"
+            >
+              Watch a Sample Presentation
+            </Link>
+          </div>
+          <p className="mt-3 text-base font-medium text-stone-700">
+            Celebration of Life Presentation included with every paid plan.
+          </p>
         </section>
 
         <section className="mt-10 grid gap-6 md:grid-cols-2">
