@@ -51,98 +51,98 @@ type ComparisonRow = {
   everLoved: string;
   foreverMissed: string;
   keeper: string;
-  scan2Remember: string;
-  kudoboard: string;
+  muchLoved: string;
+  getMemorial: string;
   willowise: string;
 };
 
 const comparisonRows: ComparisonRow[] = [
   {
     feature: "Starting option",
-    myememorial: "Free",
-    createMemorial: "Free",
-    everLoved: "Free",
-    foreverMissed: "Free",
-    keeper: "1 memorial free",
-    scan2Remember: "Free digital memorial",
-    kudoboard: "Free Mini Memorial, up to 10 posts",
-    willowise: "Premium website is paid",
+    myememorial: "Free; featured photo + up to 5 gallery photos",
+    createMemorial: "Free Basic; 5 photos",
+    everLoved: "Free standard memorial",
+    foreverMissed: "Free Basic; 5 photos",
+    keeper: "Free Basic; plan card lists 1 memorial, FAQ lists 2",
+    muchLoved: "Free tribute; 200 MB media storage",
+    getMemorial: "Free memorial; up to 50 photos",
+    willowise: "Free webpage; up to 50 photos; Pay It Forward monetization",
   },
   {
     feature: "Paid pricing",
-    myememorial: "$49.95 / $69.95 / $89.95 — one-time",
-    createMemorial: "$199 — one-time Premium",
-    everLoved: "$199.99 — one-time Premium",
-    foreverMissed: "$9.95/mo, $89.95/yr, or $159.95 lifetime",
-    keeper: "$99 — one-time Keeper Plus",
-    scan2Remember: "$9.90/mo Plus; $19.90/mo Pro",
-    kudoboard: "$99 — one-time Full Memorial",
-    willowise: "$650 + $35/yr for Premium Memorial Website",
+    myememorial: "$49.95 / $69.95 / $89.95 one-time.\nNO SUBSCRIPTION REQUIRED.",
+    createMemorial: "$199 one-time Premium; no subscription",
+    everLoved: "$199.99 one-time Premium; no subscription",
+    foreverMissed: "Premium requires monthly or annual subscription: $9.95/mo or $89.95/yr.\nLifetime: $159.95 one-time.",
+    keeper: "$99 one-time Keeper Plus; no subscription",
+    muchLoved: "No subscription charges; extra storage available for a small contribution",
+    getMemorial: "Premium requires monthly or annual subscription: $4.99/mo or $39.99/yr.\nLifetime: $89.99 one-time.",
+    willowise: "$650 Premium website; optional $35/year custom URL and hosting renewal. $350 to remove free-page monetization.",
   },
   {
     feature: "Photo capacity",
-    myememorial: "5 Free;\n50 Basic;\n150 Plus;\nunlimited Premium",
-    createMemorial: "5 Free; unlimited Premium",
-    everLoved: "Primary + 4 additional; contributed photos can also be added",
-    foreverMissed: "5 Free; unlimited Premium/Lifetime",
-    keeper: "Photos supported; Keeper Plus includes unlimited image storage",
-    scan2Remember: "10 Free; unlimited Plus/Pro",
-    kudoboard: "Photos in posts; Full Memorial has unlimited posts",
-    willowise: "Up to 50 Free; up to 200 Premium",
+    myememorial: "Featured photo + 5 Free gallery photos;\n50 Basic;\n150 Plus;\nunlimited Premium",
+    createMemorial: "5 Free; unlimited photos require $199 Premium",
+    everLoved: "5 main photos; unlimited additional photo posts in Memories",
+    foreverMissed: "5 Free; unlimited photos require Premium or Lifetime",
+    keeper: "Up to 5 photos or videos total Free; unlimited media requires $99 Plus",
+    muchLoved: "200 MB shared across photos, audio and video; additional storage costs extra",
+    getMemorial: "Up to 50 photos Free; unlimited photos require Premium",
+    willowise: "Up to 50 Free; up to 200 with $650 Premium",
   },
   {
     feature: "Direct camera recording",
     myememorial: "Built-in recording from desktop, laptop or phone camera",
-    createMemorial: "No built-in direct camera recording clearly listed",
-    everLoved: "No built-in direct camera recording clearly listed",
-    foreverMissed: "No built-in direct camera recording clearly listed",
-    keeper: "No built-in direct camera recording clearly listed",
-    scan2Remember: "No built-in direct camera recording clearly listed",
-    kudoboard: "Can record video posts",
-    willowise: "No self-service direct camera recording clearly listed",
+    createMemorial: "Built-in direct camera recording: Not listed",
+    everLoved: "Built-in direct camera recording: Not listed",
+    foreverMissed: "Built-in direct camera recording: Not listed",
+    keeper: "Built-in direct camera recording: Not listed",
+    muchLoved: "Built-in camera recording: Not listed",
+    getMemorial: "Built-in camera recording: Not listed",
+    willowise: "Self-service direct camera recording: Not listed",
   },
   {
     feature: "Video",
-    myememorial: "Video Memories: 15 / 30 / 60 minutes on paid plans.\nNo set limit on number of videos; the plan limit is total video minutes.",
-    createMemorial: "Unlimited video on Premium",
-    everLoved: "Visitors can contribute videos",
-    foreverMissed: "Music & Video Galleries on paid plans",
-    keeper: "Video supported; Keeper Plus includes unlimited video storage",
-    scan2Remember: "3 videos Free; unlimited Plus/Pro",
-    kudoboard: "Full Memorial supports added or recorded video posts",
-    willowise: "Custom embedded multimedia, including videos",
+    myememorial: "Video Memories: 15 / 30 / 60 minutes on paid plans.\nNo set limit on number of videos; total video minutes apply.",
+    createMemorial: "Not offered on Free; unlimited videos require $199 Premium",
+    everLoved: "Visitors can contribute videos to Memories; dedicated total-minute allowance not listed",
+    foreverMissed: "Music and video galleries require Premium or Lifetime",
+    keeper: "Free: up to 5 photos or videos combined; unlimited uploads require $99 Plus",
+    muchLoved: "Video clips supported within shared 200 MB Free allowance; extra storage costs extra",
+    getMemorial: "Not offered on Free; Premium includes unlimited videos (up to 5 minutes each)",
+    willowise: "Custom embedded multimedia, including videos, on Premium",
   },
   {
     feature: "Music / audio",
     myememorial: "Favorite music included on paid plans",
-    createMemorial: "Unlimited audio on Premium",
-    everLoved: "No dedicated music feature clearly listed",
-    foreverMissed: "Music gallery + background music playlist on paid plans",
-    keeper: "Music can be used in Tribute Videos",
-    scan2Remember: "Background music on Plus/Pro",
-    kudoboard: "No dedicated memorial music feature clearly listed",
-    willowise: "Custom embeds can include playlists",
+    createMemorial: "Not offered on Free; unlimited audio requires $199 Premium",
+    everLoved: "Dedicated music feature: Not listed",
+    foreverMissed: "Music gallery and background playlist require Premium or Lifetime",
+    keeper: "Music in Tribute Videos; standalone favorite-music section not listed",
+    muchLoved: "Music supported within shared 200 MB Free allowance",
+    getMemorial: "Background music requires Premium; not included in Free",
+    willowise: "Custom playlist embeds on Premium",
   },
   {
     feature: "Family & friend contributions",
     myememorial: "Written stories, photos & videos",
-    createMemorial: "Tributes and visitor participation",
+    createMemorial: "Tributes on Free; advanced collaboration and roles on Premium",
     everLoved: "Photos, stories, condolences & videos",
-    foreverMissed: "Unlimited collaborators on paid plans",
-    keeper: "Unlimited tributes with messages, images & videos",
-    scan2Remember: "Unlimited tributes; collaborators on Plus/Pro",
-    kudoboard: "Collaborative memorial posts",
+    foreverMissed: "Collaborator roles and permissions on paid plans",
+    keeper: "Guestbook and invited contributors; unlimited administrators with Plus",
+    muchLoved: "Family and friends can contribute memories and media; contributors register",
+    getMemorial: "Free guestbook tributes; invited co-managers can add photos and stories",
     willowise: "Live guest book with guest-uploaded photos",
   },
   {
     feature: "Contribution approval / moderation",
     myememorial: "Shared Memories Approval before public display",
-    createMemorial: "No equivalent pre-publication approval clearly listed",
-    everLoved: "Premium can control who may post",
-    foreverMissed: "Role-based permissions on paid plans",
-    keeper: "Keeper administrators + privacy/moderation controls",
-    scan2Remember: "Tribute moderation on Pro",
-    kudoboard: "Proactive moderation before posts go live",
+    createMemorial: "Role-based posting permissions; pre-publication approval not listed",
+    everLoved: "Control who may post requires $199.99 Premium; pre-publication approval not listed",
+    foreverMissed: "Role-based permissions on paid plans; pre-publication approval not listed",
+    keeper: "Optional pre-publication approval for tributes, photos and videos",
+    muchLoved: "Optional review of contributions before publishing",
+    getMemorial: "Co-manager and guestbook controls; universal pre-publication approval not listed",
     willowise: "Moderation included in virtual service/reception plans",
   },
   {
@@ -152,181 +152,130 @@ const comparisonRows: ComparisonRow[] = [
     everLoved: "Not advertised as a pre-need memorial feature",
     foreverMissed: "Not advertised as a pre-need memorial feature",
     keeper: "Yes — Living Memorial",
-    scan2Remember: "No pre-need memorial feature clearly advertised",
-    kudoboard: "No pre-need memorial feature clearly advertised",
-    willowise: "No pre-need memorial feature clearly advertised",
+    muchLoved: "Pre-need memorial option: Not listed",
+    getMemorial: "Pre-need memorial option: Not listed",
+    willowise: "Pre-need memorial feature: Not listed",
   },
   {
     feature: "Future management / handoff",
-    myememorial:
-      "Designated Person can handle permitted after-death updates after independent death verification",
+    myememorial: "Designated Person can handle permitted after-death updates after independent death verification",
     createMemorial: "Legacy Contact & Handoff on Premium",
     everLoved: "Additional memorial co-managers",
     foreverMissed: "Customizable collaborator roles",
     keeper: "Multiple Keeper administrators",
-    scan2Remember: "Up to 5 family admins on Plus; 15 on Pro",
-    kudoboard: "Multiple memorial administrators",
+    muchLoved: "Co-ownership through additional Tribute Guardians; dedicated after-death handoff not listed",
+    getMemorial: "Invited co-managers; dedicated after-death handoff not listed",
     willowise: "Premium website is professionally managed by Willowise",
   },
   {
     feature: "Funeral / Celebration of Life presentation",
-    myememorial:
-      "Celebration of Life Presentation — FREE with every paid plan",
-    createMemorial:
-      "Memorial slideshow plus 1080p funeral slideshow export; export uses credits",
-    everLoved: "Funeral livestream tools; no dedicated presentation clearly listed",
-    foreverMissed: "Music/video galleries; no dedicated service presentation clearly listed",
-    keeper: "Collaborative Tribute Video",
-    scan2Remember: "Photo slideshow on Plus/Pro",
-    kudoboard: "Embeddable memorial slideshow",
-    willowise: "Professionally designed slideshow in service/event plans",
+    myememorial: "Included with every paid plan\nOR\nPurchase separately for $29.95",
+    createMemorial: "Slideshow export uses 300 credits; 3,000 included with $199 Premium",
+    everLoved: "Funeral livestream tools; dedicated service presentation not listed",
+    foreverMissed: "Music/video galleries; dedicated service presentation not listed",
+    keeper: "Collaborative Tribute Video; separate dedicated service presentation not listed",
+    muchLoved: "Dedicated funeral presentation: Not listed",
+    getMemorial: "Dedicated funeral presentation: Not listed",
+    willowise: "Professional slideshow in service plans; standalone production from $150",
   },
   {
     feature: "Schools & awards",
     myememorial: "Dedicated Schools & Awards section",
-    createMemorial:
-      "Life timeline available; dedicated Schools & Awards fields not clearly listed",
-    everLoved:
-      "Schools can be included in the life timeline; dedicated awards field not clearly listed",
-    foreverMissed:
-      "Can be included in the life story; dedicated Schools & Awards fields not clearly listed",
-    keeper:
-      "Milestones can be preserved; dedicated Schools & Awards fields not clearly listed",
-    scan2Remember:
-      "Life-story timeline available; dedicated Schools & Awards fields not clearly listed",
-    kudoboard:
-      "Can be included in posts; no dedicated Schools & Awards fields",
-    willowise:
-      "Can be included in obituary/biography; no dedicated Schools & Awards fields clearly listed",
+    createMemorial: "Life timeline available; dedicated Schools & Awards fields not listed",
+    everLoved: "Schools can be included in the life timeline; dedicated awards field not listed",
+    foreverMissed: "Can be included in the life story; dedicated Schools & Awards fields not listed",
+    keeper: "Milestones can be preserved; dedicated Schools & Awards fields not listed",
+    muchLoved: "Life stories and timeline; dedicated Schools & Awards fields not listed",
+    getMemorial: "Life story and milestones; dedicated Schools & Awards fields not listed",
+    willowise: "Can be included in obituary/biography; no dedicated Schools & Awards fields listed",
   },
   {
     feature: "Newspaper articles",
     myememorial: "Dedicated Newspaper Articles section",
-    createMemorial:
-      "No dedicated newspaper-articles section clearly listed",
-    everLoved:
-      "No dedicated newspaper-articles section clearly listed",
-    foreverMissed:
-      "No dedicated newspaper-articles section clearly listed",
-    keeper:
-      "No dedicated newspaper-articles section clearly listed",
-    scan2Remember:
-      "No dedicated newspaper-articles section clearly listed",
-    kudoboard:
-      "Links can be included in posts; no dedicated newspaper-articles section",
-    willowise:
-      "Links can be included in biography content; no dedicated newspaper-articles section clearly listed",
+    createMemorial: "Dedicated newspaper-articles section: Not listed",
+    everLoved: "Dedicated newspaper-articles section: Not listed",
+    foreverMissed: "Dedicated newspaper-articles section: Not listed",
+    keeper: "Dedicated newspaper-articles section: Not listed",
+    muchLoved: "Dedicated newspaper-articles section: Not listed",
+    getMemorial: "Dedicated newspaper-articles section: Not listed",
+    willowise: "Links can be included in biography content; no dedicated newspaper-articles section listed",
   },
   {
     feature: "Family tree / family history",
     myememorial: "Dedicated Family History section",
-    createMemorial:
-      "Family can be described in biography/timeline; no dedicated family tree clearly listed",
-    everLoved:
-      "Family of the departed can be listed; no dedicated family-tree builder clearly listed",
-    foreverMissed:
-      "Family can be included in the life story; no dedicated family-tree builder clearly listed",
+    createMemorial: "Family can be described in biography/timeline; no dedicated family tree listed",
+    everLoved: "Family of the departed can be listed; no dedicated family-tree builder listed",
+    foreverMissed: "Family can be included in the life story; no dedicated family-tree builder listed",
     keeper: "Customizable family tree and Loved Ones relationships",
-    scan2Remember: "Family tree builder",
-    kudoboard:
-      "Family stories can be included in posts; no dedicated family-tree builder",
-    willowise:
-      "Family can be included in obituary/biography; no dedicated family-tree builder clearly listed",
+    muchLoved: "Life stories and timeline; dedicated family history fields not listed",
+    getMemorial: "Life story and milestones; dedicated family history fields not listed",
+    willowise: "Family can be included in obituary/biography; no dedicated family-tree builder listed",
   },
   {
     feature: "Places lived",
     myememorial: "Dedicated Places Lived section",
-    createMemorial:
-      "Locations can be included in the life timeline; no dedicated Places Lived section clearly listed",
-    everLoved:
-      "Timeline events can include locations; no dedicated Places Lived section clearly listed",
-    foreverMissed:
-      "Can be included in the life story; no dedicated Places Lived section clearly listed",
-    keeper:
-      "Life story and milestones can include locations; no dedicated Places Lived section clearly listed",
-    scan2Remember:
-      "Life-story timeline available; no dedicated Places Lived section clearly listed",
-    kudoboard:
-      "Can be included in posts; no dedicated Places Lived section",
-    willowise:
-      "Can be included in obituary/biography; no dedicated Places Lived section clearly listed",
+    createMemorial: "Locations can be included in the life timeline; no dedicated Places Lived section listed",
+    everLoved: "Timeline events can include locations; no dedicated Places Lived section listed",
+    foreverMissed: "Can be included in the life story; no dedicated Places Lived section listed",
+    keeper: "Life story and milestones can include locations; no dedicated Places Lived section listed",
+    muchLoved: "Timeline entries; dedicated Places Lived fields not listed",
+    getMemorial: "Life milestones; dedicated Places Lived fields not listed",
+    willowise: "Can be included in obituary/biography; no dedicated Places Lived section listed",
   },
   {
     feature: "Places worked",
     myememorial: "Dedicated Places Worked section",
-    createMemorial:
-      "Work can be included in the life timeline/biography; no dedicated Places Worked section clearly listed",
-    everLoved:
-      "Work milestones can be included in the timeline; no dedicated Places Worked section clearly listed",
-    foreverMissed:
-      "Can be included in the life story; no dedicated Places Worked section clearly listed",
-    keeper:
-      "Life story and milestones can include work; no dedicated Places Worked section clearly listed",
-    scan2Remember:
-      "Life-story timeline available; no dedicated Places Worked section clearly listed",
-    kudoboard:
-      "Work memories can be included in posts; no dedicated Places Worked section",
-    willowise:
-      "Can be included in obituary/biography; no dedicated Places Worked section clearly listed",
+    createMemorial: "Work can be included in the life timeline/biography; no dedicated Places Worked section listed",
+    everLoved: "Work milestones can be included in the timeline; no dedicated Places Worked section listed",
+    foreverMissed: "Can be included in the life story; no dedicated Places Worked section listed",
+    keeper: "Life story and milestones can include work; no dedicated Places Worked section listed",
+    muchLoved: "Timeline entries; dedicated Places Worked fields not listed",
+    getMemorial: "Life milestones; dedicated Places Worked fields not listed",
+    willowise: "Can be included in obituary/biography; no dedicated Places Worked section listed",
   },
   {
     feature: "Social media links",
     myememorial: "Dedicated Social Media Links section",
-    createMemorial:
-      "No dedicated social-media-profile section clearly listed",
-    everLoved:
-      "Memorial can be shared through social media; dedicated profile-links section not clearly listed",
-    foreverMissed:
-      "Social sharing available; dedicated profile-links section not clearly listed",
-    keeper:
-      "No dedicated social-media-profile section clearly listed",
-    scan2Remember:
-      "Shareable memorial; dedicated social-media-profile section not clearly listed",
-    kudoboard:
-      "Links can be added to memorial posts",
-    willowise:
-      "Obituary/biography can include links to online destinations",
+    createMemorial: "Dedicated social-media-profile section: Not listed",
+    everLoved: "Memorial can be shared through social media; dedicated profile-links section not listed",
+    foreverMissed: "Social sharing available; dedicated profile-links section not listed",
+    keeper: "Dedicated social-media-profile section: Not listed",
+    muchLoved: "Social sharing available; dedicated social profile links not listed",
+    getMemorial: "Social sharing available; dedicated social profile links not listed",
+    willowise: "Obituary/biography can include links to online destinations",
   },
   {
     feature: "Final resting place / gravesite map",
-    myememorial:
-      "Dedicated Final Resting Place section with gravesite location map",
-    createMemorial:
-      "No dedicated final-resting-place map clearly listed",
-    everLoved:
-      "Final resting place can be listed; examples include a named location/address",
-    foreverMissed:
-      "No dedicated gravesite map clearly listed",
-    keeper:
-      "Resting-place pin, map directions and headstone/scattering-location photo",
-    scan2Remember:
-      "Grave GPS navigation; optional QR plaque can connect visitors to the memorial",
-    kudoboard:
-      "No dedicated final-resting-place map clearly listed",
-    willowise:
-      "Service locations can be listed; dedicated final-resting-place map not clearly listed",
+    myememorial: "Dedicated Final Resting Place section with gravesite location map",
+    createMemorial: "Dedicated final-resting-place map: Not listed",
+    everLoved: "Final resting place can be listed; examples include a named location/address",
+    foreverMissed: "Dedicated gravesite map: Not listed",
+    keeper: "Resting-place pin, map directions and headstone/scattering-location photo",
+    muchLoved: "Funeral details available; dedicated gravesite location map not listed",
+    getMemorial: "Dedicated gravesite location map: Not listed",
+    willowise: "Service locations can be listed; dedicated final-resting-place map not listed",
   },
   {
     feature: "Privacy / access controls",
-    myememorial: "Member controls published content and approved contributions",
-    createMemorial: "Public, invite-only & password-protected options",
-    everLoved: "Password access and posting controls on Premium",
-    foreverMissed: "Advanced privacy + role permissions on paid plans",
-    keeper: "Private, family-only, invitation-only & password options",
-    scan2Remember: "Privacy controls on Plus/Pro",
-    kudoboard: "Admin controls + proactive moderation",
-    willowise: "Professionally managed memorial and event access",
+    myememorial: "Password-protected owner account. Owner controls published content and approves contributions. Published memorials are public.",
+    createMemorial: "Public/private settings; advanced invite controls with Premium",
+    everLoved: "Password-protected visitor access and posting restrictions require $199.99 Premium",
+    foreverMissed: "Advanced privacy and role permissions on paid plans",
+    keeper: "Private, family-only, invitation-only and password options",
+    muchLoved: "Password-protected account; visitor access settings and optional review of contributions",
+    getMemorial: "Public, password-protected or private memorial viewing; invited co-managers",
+    willowise: "Professional management and event-access controls; free-page access controls not listed",
   },
   {
     feature: "QR connection",
     myememorial: "Shareable QR code available",
-    createMemorial: "No core QR feature clearly listed",
-    everLoved: "No core QR feature clearly listed",
-    foreverMissed: "No core QR feature clearly listed",
+    createMemorial: "Core QR feature: Not listed",
+    everLoved: "Core QR feature: Not listed",
+    foreverMissed: "Core QR feature: Not listed",
     keeper: "QR memorial products are available",
-    scan2Remember: "Core specialty: optional weatherproof QR plaque",
-    kudoboard: "QR is not a primary Memorial Board feature",
-    willowise: "No core QR feature clearly listed",
+    muchLoved: "Shareable QR code included",
+    getMemorial: "Free downloadable memorial QR code",
+    willowise: "Core QR feature: Not listed",
   },
 ];
 
@@ -336,8 +285,8 @@ type CompetitorKey =
   | "everLoved"
   | "foreverMissed"
   | "keeper"
-  | "scan2Remember"
-  | "kudoboard"
+  | "muchLoved"
+  | "getMemorial"
   | "willowise";
 
 type MatchStatus = "match" | "partial" | "none";
@@ -347,8 +296,8 @@ const competitorKeys: CompetitorKey[] = [
   "everLoved",
   "foreverMissed",
   "keeper",
-  "scan2Remember",
-  "kudoboard",
+  "muchLoved",
+  "getMemorial",
   "willowise",
 ];
 
@@ -361,17 +310,17 @@ const comparisonStatuses: Record<
     everLoved: "match",
     foreverMissed: "match",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "match",
-    willowise: "none",
+    muchLoved: "match",
+    getMemorial: "match",
+    willowise: "match",
   },
   "Paid pricing": {
     createMemorial: "match",
     everLoved: "match",
     foreverMissed: "match",
     keeper: "match",
-    scan2Remember: "partial",
-    kudoboard: "match",
+    muchLoved: "partial",
+    getMemorial: "match",
     willowise: "partial",
   },
   "Photo capacity": {
@@ -379,8 +328,8 @@ const comparisonStatuses: Record<
     everLoved: "match",
     foreverMissed: "match",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "match",
+    muchLoved: "partial",
+    getMemorial: "match",
     willowise: "match",
   },
   "Direct camera recording": {
@@ -388,17 +337,17 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "none",
     keeper: "none",
-    scan2Remember: "none",
-    kudoboard: "match",
+    muchLoved: "none",
+    getMemorial: "none",
     willowise: "none",
   },
-  Video: {
+  "Video": {
     createMemorial: "match",
     everLoved: "match",
     foreverMissed: "match",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "match",
+    muchLoved: "partial",
+    getMemorial: "match",
     willowise: "partial",
   },
   "Music / audio": {
@@ -406,8 +355,8 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "match",
     keeper: "partial",
-    scan2Remember: "match",
-    kudoboard: "none",
+    muchLoved: "match",
+    getMemorial: "match",
     willowise: "partial",
   },
   "Family & friend contributions": {
@@ -415,17 +364,17 @@ const comparisonStatuses: Record<
     everLoved: "match",
     foreverMissed: "match",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "match",
+    muchLoved: "match",
+    getMemorial: "match",
     willowise: "partial",
   },
   "Contribution approval / moderation": {
-    createMemorial: "none",
+    createMemorial: "partial",
     everLoved: "partial",
     foreverMissed: "partial",
-    keeper: "partial",
-    scan2Remember: "match",
-    kudoboard: "match",
+    keeper: "match",
+    muchLoved: "match",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Create while the person is living": {
@@ -433,8 +382,8 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "none",
     keeper: "match",
-    scan2Remember: "none",
-    kudoboard: "none",
+    muchLoved: "none",
+    getMemorial: "none",
     willowise: "none",
   },
   "Future management / handoff": {
@@ -442,8 +391,8 @@ const comparisonStatuses: Record<
     everLoved: "partial",
     foreverMissed: "partial",
     keeper: "partial",
-    scan2Remember: "partial",
-    kudoboard: "partial",
+    muchLoved: "partial",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Funeral / Celebration of Life presentation": {
@@ -451,8 +400,8 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "partial",
     keeper: "partial",
-    scan2Remember: "match",
-    kudoboard: "partial",
+    muchLoved: "none",
+    getMemorial: "none",
     willowise: "match",
   },
   "Schools & awards": {
@@ -460,8 +409,8 @@ const comparisonStatuses: Record<
     everLoved: "partial",
     foreverMissed: "partial",
     keeper: "partial",
-    scan2Remember: "partial",
-    kudoboard: "partial",
+    muchLoved: "partial",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Newspaper articles": {
@@ -469,8 +418,8 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "none",
     keeper: "none",
-    scan2Remember: "none",
-    kudoboard: "partial",
+    muchLoved: "none",
+    getMemorial: "none",
     willowise: "partial",
   },
   "Family tree / family history": {
@@ -478,8 +427,8 @@ const comparisonStatuses: Record<
     everLoved: "partial",
     foreverMissed: "partial",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "partial",
+    muchLoved: "partial",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Places lived": {
@@ -487,8 +436,8 @@ const comparisonStatuses: Record<
     everLoved: "partial",
     foreverMissed: "partial",
     keeper: "partial",
-    scan2Remember: "partial",
-    kudoboard: "partial",
+    muchLoved: "partial",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Places worked": {
@@ -496,8 +445,8 @@ const comparisonStatuses: Record<
     everLoved: "partial",
     foreverMissed: "partial",
     keeper: "partial",
-    scan2Remember: "partial",
-    kudoboard: "partial",
+    muchLoved: "partial",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Social media links": {
@@ -505,8 +454,8 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "none",
     keeper: "none",
-    scan2Remember: "none",
-    kudoboard: "partial",
+    muchLoved: "partial",
+    getMemorial: "partial",
     willowise: "partial",
   },
   "Final resting place / gravesite map": {
@@ -514,8 +463,8 @@ const comparisonStatuses: Record<
     everLoved: "partial",
     foreverMissed: "none",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "none",
+    muchLoved: "partial",
+    getMemorial: "none",
     willowise: "partial",
   },
   "Privacy / access controls": {
@@ -523,8 +472,8 @@ const comparisonStatuses: Record<
     everLoved: "match",
     foreverMissed: "match",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "match",
+    muchLoved: "match",
+    getMemorial: "match",
     willowise: "partial",
   },
   "QR connection": {
@@ -532,8 +481,8 @@ const comparisonStatuses: Record<
     everLoved: "none",
     foreverMissed: "none",
     keeper: "match",
-    scan2Remember: "match",
-    kudoboard: "none",
+    muchLoved: "match",
+    getMemorial: "match",
     willowise: "none",
   },
 };
@@ -561,9 +510,9 @@ const statusBadgeClasses: Record<MatchStatus, string> = {
 };
 
 const statusLabels: Record<MatchStatus, string> = {
-  match: "Comparable",
-  partial: "Related / partial",
-  none: "Not clearly offered",
+  match: "Offered",
+  partial: "Limited / different",
+  none: "Not listed",
 };
 
 function MatchBadge({ status }: { status: MatchStatus }) {
@@ -626,32 +575,32 @@ const services = [
     bestFor: "Strong for living memorials, family relationships and collaborative management",
     body:
       "Keeper supports memorials for people who have passed as well as Living Memorial pages. It offers photos, videos, Stories, family relationships, tributes, privacy controls, multiple administrators, and Tribute Videos.",
-    pricing: "One memorial is free; Keeper Plus is $99 one-time.",
+    pricing: "Free Basic includes up to five photos or videos combined; Keeper Plus is $99 one-time and includes unlimited media. The provider lists conflicting free memorial-page counts (one in the plan card and two in the FAQ).",
     standout:
       "Keeper is one of the competitors in this comparison that clearly offers a memorial created while a person is living.",
-    href: "https://www.mykeeper.com/",
+    href: "https://www.mykeeper.com/pricing",
   },
   {
-    name: "Scan2Remember",
-    bestFor: "Best fit when a physical QR plaque is a priority",
+    name: "MuchLoved",
+    bestFor: "Free memorials with UK charity fundraising",
     body:
-      "Scan2Remember centers its service around digital memorial pages that can connect to weatherproof QR plaques for graves, urns, benches, or keepsakes. Paid tiers add unlimited media, background music, family admins, privacy controls, and slideshows.",
+      "MuchLoved is a UK-based social enterprise providing free tribute pages with life stories, photographs, music, videos, virtual candles, shared guardianship, and options to approve contributions before publishing.",
     pricing:
-      "Digital memorials are free to start. Plus is $9.90/month and Pro is $19.90/month. A single QR memorial plaque is listed at $49.90 one-time.",
+      "Free tribute with 200 MB of shared media space. No subscription is required; additional storage has a small charge.",
     standout:
-      "Its clearest differentiator is the direct physical-to-digital connection through a weatherproof QR memorial plaque.",
-    href: "https://scan2remember.com/pages/digital-memorial",
+      "Its charitable giving tools may suit families supporting a UK charity. Families planning to upload extensive video or music should consider the storage allowance.",
+    href: "https://www.muchloved.com/gateway/tributes-are-free/",
   },
   {
-    name: "Kudoboard",
-    bestFor: "Best for collaborative tribute boards",
+    name: "GetMemorial",
+    bestFor: "Mobile-friendly memorials and generous free photo capacity",
     body:
-      "Kudoboard Memorial Boards are designed around contributions from groups. They support multiple admins, proactive moderation, personalized URLs, reactions, content export, video posts, and an embeddable slideshow.",
+      "GetMemorial provides web, iPhone, and Android memorials with life stories, photographs, guestbook tributes, privacy settings, and invited family co-managers. Free memorials support up to 50 photographs; video and background music require Premium.",
     pricing:
-      "Mini Memorial is free for up to 10 posts; Full Memorial is $99 one-time with unlimited posts.",
+      "Free plan; Premium requires a monthly or annual subscription ($4.99/month or $39.99/year), or choose the $89.99 one-time Lifetime plan for one memorial.",
     standout:
-      "Kudoboard is particularly well suited to gathering many short messages, photographs and video posts from a group.",
-    href: "https://www.kudoboard.com/online-memorial/",
+      "Premium includes unlimited photos and videos up to five minutes each. Its free plan and paid lifetime option differ from MyEMemorial's guided life-history sections and included Celebration of Life Presentation.",
+    href: "https://www.getmemorial.com/pricing",
   },
   {
     name: "Willowise",
@@ -659,9 +608,9 @@ const services = [
     body:
       "Willowise combines professionally designed memorial websites with optional hosted virtual memorial services and receptions. Its service packages can include slideshows, registration, recorded events, moderation and professional video editing.",
     pricing:
-      "Premium Memorial Website is listed at $650 plus $35 per year for URL and hosting renewal. Larger virtual-service packages cost more.",
+      "Free webpage; $650 Premium Memorial Website. The custom URL and hosting renewal is optional at $35/year. Removing Pay It Forward monetization from the free page costs $350.",
     standout:
-      "Willowise is less of a self-service memorial builder and more of a professionally managed memorial and virtual-event service.",
+      "Its free self-service webpage offers up to 50 photos; the professionally built Premium website supports up to 200 photos and additional multimedia.",
     href: "https://willowise.com/pricing/",
   },
 ];
@@ -680,19 +629,19 @@ const faqItems = [
   {
     question: "What is the best memorial website in 2026?",
     answer:
-      "There is no single best memorial website for every family. MyEMemorial is especially strong for families who want a structured, comprehensive life story with photos, Video Memories, favorite music, family history, family contributions, one-time paid pricing, and a Celebration of Life Presentation included with every paid plan. Other services may be a better fit when fundraising, a physical QR plaque, a collaborative tribute board, or a professionally managed virtual service is the main priority.",
+      "There is no single best memorial website for every family. MyEMemorial is especially strong for families who want a structured, comprehensive life story with photos, Video Memories, favorite music, family history, family contributions, one-time paid pricing, and a Celebration of Life Presentation included with every paid plan. Other services may be better suited to fundraising, a large free photo gallery, charitable donations, or a professionally managed virtual service.",
   },
   {
     question: "Which memorial websites offer a free option?",
     excludeFromSnippet: true,
     answer:
-      "MyEMemorial, CreateMemorial, Ever Loved, ForeverMissed, Keeper, Scan2Remember, and Kudoboard currently advertise a free starting option. Limits and included features differ by service.",
+      "All eight providers in this comparison advertise a free starting option. Photo, video, storage, privacy, and other feature limits differ by provider.",
   },
   {
     question: "Which memorial websites have one-time paid plans?",
     excludeFromSnippet: true,
     answer:
-      "MyEMemorial, CreateMemorial, Ever Loved, ForeverMissed, Keeper, and Kudoboard currently list at least one one-time paid option. Scan2Remember offers monthly digital plans plus a separately priced one-time QR plaque, while Willowise lists annual hosting renewal for its Premium Memorial Website.",
+      "MyEMemorial, CreateMemorial, Ever Loved, ForeverMissed, Keeper, and GetMemorial offer one-time paid upgrades. ForeverMissed and GetMemorial also offer monthly or annual subscriptions. MuchLoved does not require a subscription, and Willowise offers a one-time Premium website with an optional annual custom-domain renewal.",
   },
   {
     question: "Which memorial websites can be created while someone is still living?",
@@ -707,7 +656,7 @@ const faqItems = [
   {
     question: "Can I purchase a Celebration of Life Presentation?",
     answer:
-      "Yes. You do not need to purchase the presentation separately. It is included free with every paid MyEMemorial plan. The Basic plan is $49.95 and includes both the Basic MyEMemorial and the Celebration of Life Presentation, giving you an online place to remember your loved one and a presentation you can use at a funeral or Celebration of Life event. Plus and Premium also include the presentation at no additional charge.",
+      "Yes. If you only need a Celebration of Life Presentation, you can purchase it separately for $29.95. Every paid MyEMemorial plan from $49.95 includes a presentation at no additional charge, along with an online place to preserve your loved one’s life story and memories.",
   },
 ];
 
@@ -756,7 +705,7 @@ const articleJsonLd = {
     "online memorial website comparison",
   ],
   datePublished: "2026-09-09",
-  dateModified: "2026-12-08",
+  dateModified: "2026-12-28",
   author: {
     "@type": "Organization",
     "@id": "https://www.myememorial.com/#organization",
@@ -810,9 +759,9 @@ export default function BestMemorialWebsitesPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <section className="px-4 py-10 md:px-8 md:py-14">
+      <section className="px-4 py-6 md:px-8 md:py-8">
         <div className="mx-auto max-w-6xl">
-          <div className="rounded-[2rem] bg-blue-950 px-6 py-10 text-center text-white shadow-sm md:px-10 md:py-14">
+          <div className="rounded-[2rem] bg-blue-950 px-6 py-7 text-center text-white shadow-sm md:px-10 md:py-9">
             <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-300">
               2026 Online Memorial Page & Website Comparison
             </p>
@@ -826,152 +775,22 @@ export default function BestMemorialWebsitesPage() {
               Are you looking for the best memorial website to honor your loved one?
               Compare free options, pricing, features and ways family and friends
               can contribute. MyEMemorial paid plans start at $49.95 with a
-              one-time payment and include a Celebration of Life Presentation.
+              one-time payment and no subscription required. Every paid plan includes a Celebration of Life Presentation.
             </p>
-
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/create?mode=memorial&plan=free" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-5 text-center text-base font-bold text-stone-900 hover:bg-amber-300">
+                Start a Free Memorial
+              </Link>
+              <Link href="/memorial/daniel-james-whitmore" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-white bg-white px-5 text-center text-base font-bold text-blue-950 hover:bg-stone-100">
+                View a Sample Memorial
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       <section className="px-4 pb-12 md:px-8 md:pb-16">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <section
-            aria-labelledby="memorial-websites-at-a-glance"
-            className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9"
-          >
-            <h2
-              id="memorial-websites-at-a-glance"
-              className="text-3xl font-bold text-stone-900"
-            >
-              Memorial Websites at a Glance
-            </h2>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              {[
-                {
-                  name: "MyEMemorial",
-                  pros: [
-                    "Free, public, shareable memorial with a featured photo, up to five gallery photos, a life story, and basic personal information.",
-                    "Add an obituary, service information, and final resting place details for free.",
-                    "Review shared memories before they’re published and upgrade anytime.",
-                    "One-time paid plans start at $49.95 and include a Celebration of Life Presentation. Premium includes unlimited photos for $89.95 one time.",
-                  ],
-                  cons: [
-                    "Uploading more gallery photos or adding videos, music, and other paid features requires a paid plan.",
-                  ],
-                },
-                {
-                  name: "ForeverMissed",
-                  pros: [
-                    "The free plan includes a biography, tributes, family collaboration, and up to five photos.",
-                    "Paid plans include unlimited photos.",
-                  ],
-                  cons: [
-                    "Premium requires a monthly or annual subscription. The one-time Lifetime plan costs $159.95.",
-                  ],
-                },
-                {
-                  name: "Ever Loved",
-                  pros: [
-                    "The free site includes obituary and funeral information, RSVPs, and donation collection.",
-                    "Family and friends can contribute photos, videos, and messages.",
-                  ],
-                  cons: [
-                    "Premium costs $199.99 one time.",
-                  ],
-                },
-              ].map(({ name, pros, cons }) => (
-                <div key={name} className="rounded-xl border border-stone-200 p-4">
-                  <h3 className="text-lg font-semibold text-stone-900">{name}</h3>
-                  <div className="mt-3 space-y-3 text-sm leading-6 text-stone-700">
-                    <div>
-                      <h4 className="font-semibold text-stone-900">Pros</h4>
-                      <ul className="list-disc space-y-1 pl-5">
-                        {pros.map((pro) => <li key={pro}>{pro}</li>)}
-                      </ul>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-stone-900">Cons</h4>
-                      <ul className="list-disc space-y-1 pl-5">
-                        {cons.map((con) => <li key={con}>{con}</li>)}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/create?mode=memorial&plan=free"
-                className="inline-flex min-h-[56px] w-full max-w-[300px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
-              >
-                Start a Free Memorial
-              </Link>
-
-              <Link
-                href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[56px] w-full max-w-[310px] items-center justify-center rounded-full border-2 border-stone-300 bg-white px-6 text-center text-base font-bold text-stone-900 transition hover:bg-stone-100"
-              >
-                View a Sample Memorial
-              </Link>
-            </div>
-            <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-center">
-              <Link href="/memorials" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
-                Create a Memorial Website — Plans &amp; Pricing
-              </Link>
-              <a href="#full-comparison" className="font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950">
-                See the full comparison
-              </a>
-            </div>
-          </section>
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              How This Comparison Was Prepared
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              This guide is published by MyEMemorial. We therefore have an
-              obvious interest in explaining what makes MyEMemorial different.
-              To keep the comparison useful, competitor prices and features
-              below are based on information publicly listed on each
-              company&apos;s own website rather than assumptions about what a
-              service may or may not provide.
-            </p>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              Information was reviewed on <strong>September 10, 2026</strong>.
-              Products, prices and features can change, so families should
-              confirm current details with a provider before purchasing.
-            </p>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <p className="text-base font-bold uppercase tracking-[0.16em] text-blue-900">
-              Online Memorial Pages Explained
-            </p>
-            <h2 className="mt-2 text-3xl font-bold text-stone-900">
-              Online Memorial Pages vs. Memorial Websites: What&apos;s the Difference?
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              People often use <strong>online memorial page</strong> and
-              <strong> memorial website</strong> to mean the same thing: a
-              dedicated online place for preserving and sharing the story and
-              memories of a person&apos;s life. Some services center everything on
-              one tribute page, while others organize the memorial into multiple
-              sections for stories, photos, video, music, family history,
-              obituary information, and contributions from family and friends.
-            </p>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              This comparison includes both types. If you are searching for the
-              best online memorial pages, the important differences are not the
-              label a provider uses, but what the memorial can preserve, how
-              family and friends can participate, what it costs, and how the
-              memorial can be managed over time.
-            </p>
-          </section>
-
+        <div className="mx-auto max-w-6xl space-y-4 md:space-y-6">
           <section
             id="full-comparison"
             className="relative left-1/2 w-[calc(100vw-1rem)] max-w-[1690px] -translate-x-1/2 scroll-mt-6 rounded-[2rem] bg-white p-6 shadow-sm md:p-9"
@@ -981,8 +800,7 @@ export default function BestMemorialWebsitesPage() {
                 Online Memorial Website Feature Comparison
               </h2>
               <p className="mt-4 text-lg leading-8 text-stone-700">
-                Compare eight providers below. On smaller screens, scroll the
-                table sideways to see every provider.
+                Compare MyEMemorial and seven other providers. Scroll sideways on smaller screens.
               </p>
             </div>
 
@@ -997,23 +815,19 @@ export default function BestMemorialWebsitesPage() {
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2">
                   <span className="h-4 w-4 rounded border border-emerald-300 bg-emerald-100" aria-hidden="true" />
-                  Green — Comparable feature
+                  Green — Offered
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-2">
                   <span className="h-4 w-4 rounded border border-amber-300 bg-amber-100" aria-hidden="true" />
-                  Amber — Related or partial feature
+                  Amber — Limited or different
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-stone-100 px-3 py-2">
                   <span className="h-4 w-4 rounded border border-stone-400 bg-stone-200" aria-hidden="true" />
-                  Gray — Not clearly offered
+                  Gray — Not listed
                 </span>
               </div>
               <p className="mt-3 text-sm leading-6 text-stone-600">
-                “Comparable” means the provider clearly offers a similar core
-                capability. “Related / partial” means it offers something
-                adjacent but not the same dedicated feature. The labels remain
-                visible inside every cell, so the comparison does not rely on
-                color alone.
+                Cells show plan restrictions and fees. “Not listed” means the feature was not documented on the provider’s public pages; “not offered” means the provider confirms it is unavailable.
               </p>
             </div>
 
@@ -1050,10 +864,10 @@ export default function BestMemorialWebsitesPage() {
                       Keeper
                     </th>
                     <th scope="col" className="w-[175px] border-b border-r border-stone-200 px-4 py-4 font-bold text-stone-900">
-                      Scan2Remember
+                      MuchLoved
                     </th>
                     <th scope="col" className="w-[175px] border-b border-r border-stone-200 px-4 py-4 font-bold text-stone-900">
-                      Kudoboard
+                      GetMemorial
                     </th>
                     <th scope="col" className="w-[175px] border-b border-stone-200 px-4 py-4 font-bold text-stone-900">
                       Willowise
@@ -1079,7 +893,7 @@ export default function BestMemorialWebsitesPage() {
                         >
                           <span>{row.feature}</span>
                           <span className="mt-2 block text-xs font-semibold leading-5 text-blue-900">
-                            Comparable: {count} of 7
+                            Similar feature: {count} of 7
                           </span>
                         </th>
 
@@ -1110,14 +924,14 @@ export default function BestMemorialWebsitesPage() {
                           <div className="mt-2">{row.keeper}</div>
                         </td>
 
-                        <td className={`border-r border-t px-4 py-4 text-stone-700 ${statusCellClasses[statuses.scan2Remember]}`}>
-                          <MatchBadge status={statuses.scan2Remember} />
-                          <div className="mt-2">{row.scan2Remember}</div>
+                        <td className={`border-r border-t px-4 py-4 text-stone-700 ${statusCellClasses[statuses.muchLoved]}`}>
+                          <MatchBadge status={statuses.muchLoved} />
+                          <div className="mt-2">{row.muchLoved}</div>
                         </td>
 
-                        <td className={`border-r border-t px-4 py-4 text-stone-700 ${statusCellClasses[statuses.kudoboard]}`}>
-                          <MatchBadge status={statuses.kudoboard} />
-                          <div className="mt-2">{row.kudoboard}</div>
+                        <td className={`border-r border-t px-4 py-4 text-stone-700 ${statusCellClasses[statuses.getMemorial]}`}>
+                          <MatchBadge status={statuses.getMemorial} />
+                          <div className="mt-2">{row.getMemorial}</div>
                         </td>
 
                         <td className={`border-t px-4 py-4 text-stone-700 ${statusCellClasses[statuses.willowise]}`}>
@@ -1132,107 +946,32 @@ export default function BestMemorialWebsitesPage() {
             </div>
 
             <p className="mt-4 text-base leading-7 text-stone-600">
-              “Not clearly listed” means we did not find that feature clearly
-              described on the provider&apos;s current public pages reviewed
-              for this comparison. It does not necessarily mean the provider
-              can never offer it.
+              Published by MyEMemorial using public provider information. Pricing and major plan details checked December 28, 2026. Confirm current details with each provider before purchasing.
             </p>
           </section>
 
-          <section className="rounded-[2rem] bg-blue-950 p-6 text-white shadow-sm md:p-9">
-            <p className="text-base font-bold uppercase tracking-[0.16em] text-amber-300">
-              MyEMemorial
-            </p>
-            <h2 className="mt-2 text-3xl font-bold">
-              Best for Preserving the Complete Story of a Life
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center shadow-sm md:p-7">
+            <h2 className="text-2xl font-bold text-stone-900">
+              Preserve Their Life Story With MyEMemorial
             </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-200">
-              MyEMemorial is designed around a simple idea:{" "}
-              <strong className="text-white">Where Life&apos;s Stories Are Told.</strong>{" "}
-              Instead of focusing only on an obituary, guest book, slideshow or
-              photo board, it gives families a structured place to preserve the
-              many parts of a person&apos;s story together.
+            <p className="mt-2 text-base leading-7 text-stone-700">
+              Start free. Paid plans start at $49.95 one time, with a Celebration of Life Presentation included and no subscription required.
             </p>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                "Life story",
-                "Family history",
-                "Places lived & worked",
-                "Schools & awards",
-                "Newspaper articles",
-                "Favorite music",
-                "Photo gallery",
-                "Video Memories",
-                "Built-in desktop, laptop & phone camera recording",
-                "Obituary information",
-                "Final resting place details",
-                "Family & friend submissions",
-                "Shared Memories Approval",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="flex items-start gap-3 rounded-xl bg-white/10 px-4 py-3 text-base font-semibold leading-7"
-                >
-                  <span className="font-bold text-amber-200">✓</span>
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-7 rounded-2xl border border-amber-300/40 bg-white/10 p-5">
-              <h3 className="text-2xl font-bold text-amber-200">
-                Celebration of Life Presentation — Free With Every Paid Plan
-              </h3>
-              <p className="mt-3 text-lg leading-8 text-stone-100">
-                Basic, Plus and Premium MyEMemorial plans include the optional
-                Celebration of Life Presentation at no additional charge. It
-                uses approved photos, captions, Video Memories and favorite
-                music already preserved in the MyEMemorial and can be shown
-                full-screen on a television or projector at a funeral,
-                memorial service or Celebration of Life. A temporary viewing
-                link can also be provided to a funeral home or used at the
-                Celebration of Life event.
-              </p>
-              <p className="mt-4 text-base leading-7 text-stone-100">
-                Looking for a dedicated funeral or memorial slideshow tool?{" "}
-                <Link
-                  href="/memorial-slideshow-maker"
-                  className="font-bold text-amber-200 underline underline-offset-4 hover:text-amber-100"
-                >
-                  Learn about our Memorial Slideshow Maker
-                </Link>
-                .
-              </p>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-white p-5 text-stone-900">
-              <h3 className="text-2xl font-bold">
-                Living MyEMemorial + Designated Person
-              </h3>
-              <p className="mt-3 text-lg leading-8 text-stone-700">
-                A Living MyEMemorial lets someone preserve their own story while
-                they are living. After independent death verification, an
-                authorized Designated Person can handle permitted after-death
-                updates without changing the life story the member preserved. A
-                member can also record Video Memories directly into the Living
-                MyEMemorial using the built-in camera system on a desktop, laptop,
-                or phone, making it possible to preserve stories in their own voice.
-              </p>
-              <Link
-                href="/personal-e-memorials"
-                className="mt-5 inline-flex min-h-[52px] items-center justify-center rounded-full bg-blue-950 px-6 text-base font-bold text-white transition hover:bg-blue-900"
-              >
-                Explore Living MyEMemorials
+            <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/create?mode=memorial&plan=free" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-5 text-center font-bold text-stone-900 hover:bg-amber-300">
+                Start a Free Memorial
+              </Link>
+              <Link href="/memorials" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-5 text-center font-bold text-white hover:bg-blue-900">
+                View Plans &amp; Pricing
+              </Link>
+              <Link href="/memorial/daniel-james-whitmore" className="inline-flex min-h-[52px] w-full max-w-[290px] items-center justify-center rounded-full border border-stone-300 bg-white px-5 text-center font-bold text-stone-900 hover:bg-stone-100">
+                View Sample Memorial
               </Link>
             </div>
           </section>
 
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              The Memorial Websites Compared
-            </h2>
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-xl font-bold text-stone-900">Provider details and official websites</summary>
 
             <div className="mt-7 space-y-6">
               {services.map((service) => (
@@ -1296,123 +1035,10 @@ export default function BestMemorialWebsitesPage() {
                 </article>
               ))}
             </div>
-          </section>
+          </details>
 
-          <section className="rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Which Memorial Website May Be Best for Your Family?
-            </h2>
-
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
-              {[
-                [
-                  "Choose MyEMemorial if...",
-                  "You want a comprehensive, guided life story with photos, Video Memories, favorite music, family history and other life details; you want to record stories directly using your desktop, laptop or phone camera; you value one-time paid pricing; or you want a Living MyEMemorial and a Celebration of Life Presentation included with every paid plan.",
-                ],
-                [
-                  "Choose Ever Loved if...",
-                  "Fundraising, funeral RSVPs, event information, livestream details and community participation are central to what your family needs.",
-                ],
-                [
-                  "Choose Scan2Remember if...",
-                  "A weatherproof physical QR plaque connecting a grave, urn, bench or keepsake to the digital memorial is your main priority.",
-                ],
-                [
-                  "Choose Kudoboard if...",
-                  "Your primary goal is gathering a large number of short messages, photographs and video posts from a group in a collaborative tribute-board format.",
-                ],
-                [
-                  "Choose Keeper if...",
-                  "You want a living memorial option, family relationships, multiple administrators and a broad collection of photos, videos, Stories and tributes.",
-                ],
-                [
-                  "Choose Willowise if...",
-                  "You want professionals to help build the memorial website and coordinate a hosted virtual memorial service or reception.",
-                ],
-              ].map(([title, copy]) => (
-                <div
-                  key={title}
-                  className="rounded-2xl border border-stone-200 bg-white p-5"
-                >
-                  <h3 className="text-xl font-bold text-stone-900">{title}</h3>
-                  <p className="mt-2 text-base leading-7 text-stone-700">{copy}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              A Note About Long-Term Availability
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              Long-term availability matters when choosing any memorial
-              service. Some companies specifically advertise lifetime or
-              indefinite hosting, while others use subscriptions or annual
-              hosting charges. MyEMemorial&apos;s paid plans use one-time
-              purchase pricing rather than monthly or annual subscription
-              fees. <strong>Our goal is to preserve every MyEMemorial and keep
-              it available indefinitely</strong> so the stories, memories,
-              photos, videos, and voices entrusted to us can remain accessible
-              to future generations. Like most online services, however, our
-              Terms of Service cannot provide an absolute guarantee of
-              permanent or indefinite availability.
-            </p>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              Families should review the current terms of any memorial service
-              they choose, especially when a provider uses words such as
-              “forever,” “permanent,” or “lifetime.”
-            </p>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Sources Used for Competitor Information
-            </h2>
-
-            <p className="mt-4 text-lg leading-8 text-stone-700">
-              The comparison above was checked against current public pages
-              published by the providers themselves. These links are provided
-              so readers can verify details directly.
-            </p>
-
-            <div className="mt-6 grid gap-3 md:grid-cols-2">
-              {[
-                ["CreateMemorial Pricing", "https://creatememorial.com/pricing"],
-                ["CreateMemorial Features & Templates", "https://creatememorial.com/templates"],
-                ["Ever Loved Memorial Websites", "https://everloved.com/online-memorials/"],
-                ["Ever Loved Example Memorial", "https://everloved.com/life-of/memorial-website-example/"],
-                ["ForeverMissed Plans", "https://www.forevermissed.com/ourplans"],
-                ["Keeper Memorials", "https://www.mykeeper.com/"],
-                ["Keeper Features & Resting Place", "https://www.mykeeper.com/en/how-it-works"],
-                ["Keeper Living Memorial", "https://faq.mykeeper.com/en/docs/memorial-management/living-memorial/living-memorial-overview"],
-                ["Scan2Remember Digital Memorial", "https://scan2remember.com/pages/digital-memorial"],
-                ["Kudoboard Online Memorial", "https://www.kudoboard.com/online-memorial/"],
-                ["Willowise Pricing", "https://willowise.com/pricing/"],
-              ].map(([label, href]) => (
-                <a
-                  key={href}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-base font-bold text-blue-900 transition hover:border-blue-300 hover:bg-blue-50"
-                >
-                  {label} ↗
-                </a>
-              ))}
-            </div>
-
-            <p className="mt-5 text-base leading-7 text-stone-600">
-              Article updated December 8, 2026. Provider information last reviewed September 10, 2026. Prices and features may change.
-            </p>
-          </section>
-
-          <section className="rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Frequently Asked Questions
-            </h2>
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-xl font-bold text-stone-900">Frequently Asked Questions</summary>
 
             <div className="mt-6 space-y-4">
               {faqItems.map((item) => (
@@ -1433,166 +1059,73 @@ export default function BestMemorialWebsitesPage() {
                 </details>
               ))}
             </div>
-          </section>
+          </details>
 
-          <section className="rounded-[2rem] border border-amber-200 bg-amber-50 p-6 text-center shadow-sm md:p-9">
-            <p className="text-base font-bold uppercase tracking-[0.16em] text-blue-900">
-              Where Life&apos;s Stories Are Told.
-            </p>
-            <h2 className="mt-2 text-3xl font-bold text-stone-900">
-              See What a MyEMemorial Can Preserve
-            </h2>
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-xl font-bold text-stone-900">Research sources and comparison methodology</summary>
 
-            <p className="mx-auto mt-4 max-w-3xl text-lg leading-8 text-stone-700">
-              Start free, compare paid plans, or experience a sample
-              MyEMemorial before deciding what is right for your family.
-            </p>
-
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/memorials"
-                className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-blue-950 px-6 text-center text-base font-bold text-white transition hover:bg-blue-900"
-              >
-                View MyEMemorial Plans & Pricing
-              </Link>
-
-              <Link
-                href="/personal-e-memorials"
-                className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-stone-900 px-6 text-center text-base font-bold text-white transition hover:bg-stone-700"
-              >
-                Explore Living MyEMemorials
-              </Link>
-
-              <Link
-                href="/memorial/daniel-james-whitmore"
-                className="inline-flex min-h-[56px] w-full max-w-[290px] items-center justify-center rounded-full bg-amber-400 px-6 text-center text-base font-bold text-stone-900 transition hover:bg-amber-300"
-              >
-                Experience a Sample
-              </Link>
-            </div>
-          </section>
-
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-3xl font-bold text-stone-900">
-              Continue Comparing Memorial Options
-            </h2>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Link
-                href="/memorial-websites"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Memorial Websites: What to Look For
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Learn what memorial websites can preserve and which features
-                  may matter most to your family.
-                </p>
-              </Link>
-              <Link
-                href="/what-is-an-online-memorial"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  What Is an Online Memorial?
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-700">
-                  Learn how an online memorial helps families preserve a life story.
-                </p>
-              </Link>
-
-              <Link
-                href="/create-an-online-memorial"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  How to Create an Online Memorial
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Follow a practical guide to gathering memories and building
-                  a memorial website.
-                </p>
-              </Link>
-              <Link
-                href="/free-online-memorial"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Free Online Memorials
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-700">
-                  Discover what you can include in a free MyEMemorial.
-                </p>
-              </Link>
-
-              <Link
-                href="/online-memorial-vs-obituary"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Online Memorial vs. Obituary
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Compare the role of an obituary with the broader story a
-                  memorial website can preserve.
-                </p>
-              </Link>
-
-              <Link
-                href="/memorial-slideshow-maker"
-                className="rounded-2xl border border-stone-200 bg-stone-50 p-5 transition hover:border-blue-300 hover:bg-blue-50"
-              >
-                <h3 className="text-xl font-bold text-stone-900">
-                  Memorial Slideshow Maker
-                </h3>
-                <p className="mt-2 text-base leading-7 text-stone-600">
-                  Create a funeral or memorial slideshow with photos, videos,
-                  captions, and meaningful music, then share it online or
-                  download an MP4.
-                </p>
-              </Link>
-            </div>
-          </section>
-          <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-9">
-            <h2 className="text-2xl font-bold text-stone-900">
-              From family memories to an online memorial
-            </h2>
             <p className="mt-4 text-lg leading-8 text-stone-700">
-              If you found Love, Maddily while looking for ways to preserve family
-              photos and stories, an online memorial gives you a place to bring
-              those memories together and share them with family and friends.
-              With MyEMemorial, you can start free with your loved one’s life
-              story and a small photo gallery, then choose a paid plan if you
-              want more room for photos or want to add videos and music.
+              MyEMemorial publishes this guide and has an interest in explaining its features. We use public provider information rather than hands-on testing every feature. These links let readers verify the information directly.
             </p>
-            <Link
-              href="/memorials"
-              className="mt-4 inline-block font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950"
-            >
-              Start a free online memorial
-            </Link>
-          </section>
-        </div>
-      </section>
 
-      {/* RELATED MEMORIAL SLIDESHOW COMPARISON */}
-      <section className="mx-auto max-w-5xl px-4 pb-12 sm:pb-16">
-        <div className="rounded-3xl border border-stone-200 bg-white px-6 py-8 text-center shadow-sm sm:px-10">
-          <h2 className="text-2xl font-bold text-stone-900">
-            Comparing Memorial Slideshow Makers Too?
-          </h2>
-          <p className="mx-auto mt-3 max-w-3xl text-base leading-7 text-stone-700">
-            Our separate slideshow comparison looks at major memorial brands and Canva, including online sharing, offline playback, memorial connections, and pricing.
-          </p>
-          <Link
-            href="/best-memorial-slideshow-makers"
-            className="mt-5 inline-flex min-h-[52px] items-center justify-center rounded-full bg-blue-950 px-6 text-center text-base font-bold text-white transition hover:bg-blue-900"
-          >
-            See the Memorial Slideshow Maker Comparison
-          </Link>
+            <div className="mt-6 grid gap-3 md:grid-cols-2">
+              {[
+                ["CreateMemorial Pricing", "https://creatememorial.com/pricing"],
+                ["CreateMemorial Features & Templates", "https://creatememorial.com/templates"],
+                ["Ever Loved Memorial Websites", "https://everloved.com/online-memorials/"],
+                ["Ever Loved Example Memorial", "https://everloved.com/life-of/memorial-website-example/"],
+                ["Ever Loved Feature and Photo Details", "https://support.everloved.com/article/104-what-features-are-available-on-memorial-websites"],
+                ["ForeverMissed Plans", "https://www.forevermissed.com/ourplans"],
+                ["Keeper Pricing", "https://www.mykeeper.com/pricing"],
+                ["Keeper Contribution Approval", "https://faq.mykeeper.com/en/docs/memorial-management/privacy-settings/moderate-memorial-content"],
+                ["Keeper Features & Resting Place", "https://www.mykeeper.com/en/how-it-works"],
+                ["Keeper Living Memorial", "https://faq.mykeeper.com/en/docs/memorial-management/living-memorial/living-memorial-overview"],
+                ["MuchLoved Free Tribute & Storage", "https://www.muchloved.com/gateway/tributes-are-free/"],
+                ["MuchLoved Features & Privacy", "https://www.muchloved.com/gateway/common-questions/"],
+                ["GetMemorial Pricing", "https://www.getmemorial.com/pricing"],
+                ["GetMemorial Features", "https://www.getmemorial.com/blog/what-is-getmemorial?locale=en"],
+                ["Willowise Pricing", "https://willowise.com/pricing/"],
+                ["Willowise Website Plans", "https://willowise.com/memorial-websites/"],
+              ].map(([label, href]) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-base font-bold text-blue-900 transition hover:border-blue-300 hover:bg-blue-50"
+                >
+                  {label} ↗
+                </a>
+              ))}
+            </div>
+
+            <p className="mt-5 text-base leading-7 text-stone-600">
+              Article updated December 28, 2026. Pricing and major plan features checked December 28, 2026; other existing provider feature details originally reviewed September 10, 2026. Prices and features may change. One-time pricing does not guarantee permanent website availability; review each provider’s terms.
+            </p>
+          </details>
+
+          <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
+            <summary className="cursor-pointer text-lg font-bold text-stone-900">Helpful information</summary>
+            <p className="mt-3 text-sm leading-6 text-stone-700">
+              Whether you found us through Love, Maddily or are exploring how to preserve family memories, you can start free and add stories, photos and more over time.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-blue-900">
+              {[
+                ["/free-online-memorial", "What is included in a free memorial?"],
+                ["/personal-e-memorials", "Living MyEMemorials"],
+                ["/create-an-online-memorial", "How to create an online memorial"],
+                ["/memorial-websites", "What to look for in a memorial website"],
+                ["/what-is-an-online-memorial", "What is an online memorial?"],
+                ["/online-memorial-vs-obituary", "Online memorial vs. obituary"],
+                ["/memorial-slideshow-maker", "Memorial slideshow maker"],
+                ["/best-memorial-slideshow-makers", "Compare slideshow makers"],
+              ].map(([href, label]) => (
+                <Link key={href} href={href} className="underline underline-offset-4">{label}</Link>
+              ))}
+            </div>
+          </details>
         </div>
       </section>
-</main>
+    </main>
   );
 }
