@@ -677,7 +677,7 @@ export default function MemorialsPage({ introduction }: { introduction: string }
                   <span className="mt-2 block text-base font-semibold text-blue-900 group-open:hidden">View helpful memorial guides</span>
                   <span className="mt-2 hidden text-base font-semibold text-blue-900 group-open:block">Hide helpful memorial guides</span>
                 </summary>
-                <div className="px-6 pb-6 md:px-8 md:pb-8">
+                <div className="px-6 pb-6 md:px-8 md:pb-8" data-nosnippet="">
                 <div className="text-center">
                   <p className="text-base font-bold uppercase tracking-[0.18em] text-blue-900">
                     Helpful Memorial Guides
