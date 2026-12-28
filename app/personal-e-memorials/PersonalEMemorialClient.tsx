@@ -260,7 +260,12 @@ function PersonalEMemorialPageContent({
         photographs, videos, family history and treasured memories
         so future generations can truly know you.
       </p>
-      <section className="px-4 py-8 md:px-8 md:py-12">
+      {!isUpgradeFlow && (
+        <p className="mx-auto mt-3 max-w-4xl px-4 text-center text-base font-semibold text-stone-900 md:text-lg">
+          Start free, or choose a one-time paid plan from $49.95. No subscription required.
+        </p>
+      )}
+      <section className="px-4 py-5 md:px-8 md:py-7">
         <div className="mx-auto max-w-7xl">
           <div className="overflow-hidden rounded-[2rem] bg-white shadow-sm">
             <div
@@ -291,6 +296,145 @@ function PersonalEMemorialPageContent({
           </div>
         </div>
       </section>
+
+      <div className="mx-auto max-w-7xl px-4 pb-8 md:px-8">
+          <section id="pricing" className="scroll-mt-28 rounded-[2rem] bg-white p-6 shadow-sm md:p-8">
+            <div className="text-center">
+              <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
+                Living MyEMemorial Plans
+              </p>
+
+              <h2 className="mt-2 text-3xl font-bold text-stone-900">
+                {isUpgradeFlow
+                  ? "Choose Your Upgrade Plan"
+                  : "Living MyEMemorial Plans and Pricing"}
+              </h2>
+
+              <p className="mx-auto mt-3 max-w-3xl text-lg leading-7 text-stone-600">
+                {isUpgradeFlow
+                  ? "Your Free Living MyEMemorial is already saved. Choose Basic, Plus, or Premium below to unlock more features without starting over."
+                  : "Basic, Plus, and Premium Living MyEMemorial plans include Legacy Instructions for trusted Designated Person access and private planning information, plus the optional Celebration of Life Presentation at no additional charge."}
+              </p>
+
+              {upgradeError && (
+                <p className="mx-auto mt-5 max-w-3xl rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-base font-semibold text-red-700">
+                  {upgradeError}
+                </p>
+              )}
+            </div>
+
+            <div
+              className={`mt-8 grid gap-6 md:grid-cols-2 ${
+                isUpgradeFlow ? "xl:grid-cols-3" : "xl:grid-cols-4"
+              }`}
+            >
+              {!isUpgradeFlow && (
+                <PlanCard
+                  title="Free Living MyEMemorial"
+                  price="$0"
+                  href="/create?mode=personal&plan=free"
+                  badge="Start Free"
+                  items={[
+                    "Featured photo",
+                    "Up to 5 gallery photos",
+                    "Life story",
+                    "Basic personal information",
+                    "Shared Memories Approval",
+                    "Public & shareable MyEMemorial",
+                    "Upgrade anytime",
+                  ]}
+                />
+              )}
+
+              <PlanCard
+                title="Basic Living MyEMemorial"
+                price="$49.95"
+                href="/create?mode=personal&plan=basic"
+                buttonLabel={isUpgradeFlow ? "Upgrade to Basic" : "Choose Plan"}
+                onChoosePlan={
+                  isUpgradeFlow
+                    ? () => handleExistingMemorialUpgrade("basic")
+                    : () => handleNewPaidPlanCheckout("basic")
+                }
+                disabled={isStartingUpgrade}
+                legacyInstructions
+                onShowLegacyInstructions={() => setShowLegacyInstructions(true)}
+                items={[
+                  "Up to 50 photos",
+                  "Up to 15 minutes of Video Memories",
+                  "Favorite music",
+                  "Life story",
+                  "Family history",
+                  "Places lived & worked",
+                  "Schools & awards",
+                  "Social media links",
+                  "Shared Memories Approval",
+                  "__NEW_CELEBRATION_PRESENTATION__",
+                ]}
+              />
+
+              <PlanCard
+                title="Plus Living MyEMemorial"
+                price="$69.95"
+                href="/create?mode=personal&plan=plus"
+                dark
+                badge="Most Popular"
+                buttonLabel={isUpgradeFlow ? "Upgrade to Plus" : "Choose Plan"}
+                onChoosePlan={
+                  isUpgradeFlow
+                    ? () => handleExistingMemorialUpgrade("plus")
+                    : () => handleNewPaidPlanCheckout("plus")
+                }
+                disabled={isStartingUpgrade}
+                legacyInstructions
+                onShowLegacyInstructions={() => setShowLegacyInstructions(true)}
+                items={[
+                  "Up to 150 photos",
+                  "Up to 30 minutes of Video Memories",
+                  "Favorite music",
+                  "Life story",
+                  "Family history",
+                  "Places lived & worked",
+                  "Schools & awards",
+                  "Social media links",
+                  "Shared Memories Approval",
+                  "__NEW_CELEBRATION_PRESENTATION__",
+                ]}
+              />
+
+              <PlanCard
+                title="Premium Living MyEMemorial"
+                price="$89.95"
+                href="/create?mode=personal&plan=premium"
+                buttonLabel={isUpgradeFlow ? "Upgrade to Premium" : "Choose Plan"}
+                onChoosePlan={
+                  isUpgradeFlow
+                    ? () => handleExistingMemorialUpgrade("premium")
+                    : () => handleNewPaidPlanCheckout("premium")
+                }
+                disabled={isStartingUpgrade}
+                legacyInstructions
+                onShowLegacyInstructions={() => setShowLegacyInstructions(true)}
+                items={[
+                  "Unlimited photos",
+                  "Up to 60 minutes of Video Memories",
+                  "Favorite music",
+                  "Life story",
+                  "Family history",
+                  "Places lived & worked",
+                  "Schools & awards",
+                  "Social media links",
+                  "Shared Memories Approval",
+                  "__NEW_CELEBRATION_PRESENTATION__",
+                ]}
+              />
+            </div>
+
+            <p className="mt-5 text-center text-base leading-7 text-stone-500">
+              Paid plans are one-time payments with no recurring subscription fee.
+            </p>
+          </section>
+      </div>
 
       <section className="px-4 pb-8 md:px-8">
         <div className="mx-auto max-w-7xl">
@@ -425,7 +569,38 @@ function PersonalEMemorialPageContent({
               </div>
             </aside>
 
-            <div className="space-y-8">
+            <div className="space-y-5 md:space-y-6">
+              <section>
+                <div className="text-center">
+                  <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
+                    Why Create One?
+                  </p>
+
+                  <h2 className="mt-2 text-3xl font-bold text-stone-900">
+                    Your Life Is More Than Two Dates
+                  </h2>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {benefits.map((benefit) => (
+                    <div
+                      key={benefit.title}
+                      className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
+                    >
+                      <div className="text-3xl">{benefit.icon}</div>
+
+                      <h3 className="mt-3 text-lg font-bold text-stone-900">
+                        {benefit.title}
+                      </h3>
+
+                     <p className="mt-2 text-base leading-7 text-stone-600">
+  {benefit.text}
+</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               <section className="overflow-hidden rounded-[2rem] bg-blue-950 text-white shadow-sm">
   <div className="grid items-stretch lg:grid-cols-[0.9fr_1.1fr]">
     <div className="flex flex-col justify-center p-7 md:p-9">
@@ -438,17 +613,10 @@ function PersonalEMemorialPageContent({
       </h2>
 
       <p className="mt-4 text-base leading-7 text-stone-200 md:text-lg">
-        In just a few moments, see how a Living MyEMemorial helps you build
-        a living legacy by preserving the stories, memories, photos, videos,
-        music, and experiences that make your life uniquely yours.
+        Watch an introduction to preserving your life story, photos, videos, music, and memories for your family.
       </p>
 
-    <ul className="mt-5 list-disc space-y-2 pl-6 text-base font-semibold text-stone-200">
-  <li>Tell your story</li>
-  <li>Add photos & videos</li>
-  <li>Share with family</li>
-  <li>Plus much more</li>
-</ul>
+
     </div>
 
     <div className="relative min-h-[300px] bg-black lg:min-h-[390px]">
@@ -470,37 +638,11 @@ function PersonalEMemorialPageContent({
   </div>
 </section>
 
-              <section>
-                <div className="text-center">
-                  <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
-                    Why Create One?
-                  </p>
-
-                  <h2 className="mt-2 text-3xl font-bold text-stone-900">
-                    Your Life Is More Than Two Dates
-                  </h2>
-                </div>
-
-                <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  {benefits.map((benefit) => (
-                    <div
-                      key={benefit.title}
-                      className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
-                    >
-                      <div className="text-3xl">{benefit.icon}</div>
-
-                      <h3 className="mt-3 text-lg font-bold text-stone-900">
-                        {benefit.title}
-                      </h3>
-
-                     <p className="mt-2 text-lg leading-7 text-stone-600">
-  {benefit.text}
-</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
+              <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-5">
+                <summary className="cursor-pointer text-xl font-bold text-stone-900">
+                  How to create and grow your Living MyEMemorial
+                </summary>
+                <div className="mt-4">
               <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-8">
                 <div className="text-center">
                   <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
@@ -558,7 +700,14 @@ function PersonalEMemorialPageContent({
                   </div>
                 </div>
               </section>
+                </div>
+              </details>
 
+              <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-5">
+                <summary className="cursor-pointer text-xl font-bold text-stone-900">
+                  Recording memories in your own voice
+                </summary>
+                <div className="mt-4">
               <section className="rounded-[2rem] bg-[#eee7dc] p-6 shadow-sm md:p-8">
                 <div className="grid items-center gap-8 lg:grid-cols-2">
                   <div>
@@ -598,7 +747,14 @@ function PersonalEMemorialPageContent({
                   </div>
                 </div>
               </section>
+                </div>
+              </details>
 
+              <details className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-5">
+                <summary className="cursor-pointer text-xl font-bold text-stone-900">
+                  Helpful life story and digital legacy guides
+                </summary>
+                <div className="mt-4">
               <section className="rounded-[2rem] bg-white p-6 shadow-sm md:p-8">
                 <div className="text-center">
                   <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
@@ -670,155 +826,20 @@ function PersonalEMemorialPageContent({
                   </Link>
                 </div>
               </section>
-
-              <section id="pricing" className="rounded-[2rem] bg-white p-6 shadow-sm md:p-8">
-                <div className="text-center">
-                  <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-700">
-                    Living MyEMemorial Plans
-                  </p>
-
-                  <h2 className="mt-2 text-3xl font-bold text-stone-900">
-                    {isUpgradeFlow
-                      ? "Choose Your Upgrade Plan"
-                      : "Living MyEMemorial Plans and Pricing"}
-                  </h2>
-
-                  <p className="mx-auto mt-3 max-w-3xl text-lg leading-7 text-stone-600">
-                    {isUpgradeFlow
-                      ? "Your Free Living MyEMemorial is already saved. Choose Basic, Plus, or Premium below to unlock more features without starting over."
-                      : "Basic, Plus, and Premium Living MyEMemorial plans include Legacy Instructions for trusted Designated Person access and private planning information, plus the optional Celebration of Life Presentation at no additional charge."}
-                  </p>
-
-                  {upgradeError && (
-                    <p className="mx-auto mt-5 max-w-3xl rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-base font-semibold text-red-700">
-                      {upgradeError}
-                    </p>
-                  )}
                 </div>
+              </details>
 
-                <div
-                  className={`mt-8 grid gap-6 md:grid-cols-2 ${
-                    isUpgradeFlow ? "xl:grid-cols-3" : "xl:grid-cols-4"
-                  }`}
-                >
-                  {!isUpgradeFlow && (
-                    <PlanCard
-                      title="Free Living MyEMemorial"
-                      price="$0"
-                      href="/create?mode=personal&plan=free"
-                      badge="Start Free"
-                      items={[
-                        "Featured photo",
-                        "Up to 5 gallery photos",
-                        "Life story",
-                        "Basic personal information",
-                        "Shared Memories Approval",
-                        "Public & shareable MyEMemorial",
-                        "Upgrade anytime",
-                      ]}
-                    />
-                  )}
-
-                  <PlanCard
-                    title="Basic Living MyEMemorial"
-                    price="$49.95"
-                    href="/create?mode=personal&plan=basic"
-                    buttonLabel={isUpgradeFlow ? "Upgrade to Basic" : "Choose Plan"}
-                    onChoosePlan={
-                      isUpgradeFlow
-                        ? () => handleExistingMemorialUpgrade("basic")
-                        : () => handleNewPaidPlanCheckout("basic")
-                    }
-                    disabled={isStartingUpgrade}
-                    legacyInstructions
-                    onShowLegacyInstructions={() => setShowLegacyInstructions(true)}
-                    items={[
-                      "Up to 50 photos",
-                      "Up to 15 minutes of Video Memories",
-                      "Favorite music",
-                      "Life story",
-                      "Family history",
-                      "Places lived & worked",
-                      "Schools & awards",
-                      "Social media links",
-                      "Shared Memories Approval",
-                      "__NEW_CELEBRATION_PRESENTATION__",
-                    ]}
-                  />
-
-                  <PlanCard
-                    title="Plus Living MyEMemorial"
-                    price="$69.95"
-                    href="/create?mode=personal&plan=plus"
-                    dark
-                    badge="Most Popular"
-                    buttonLabel={isUpgradeFlow ? "Upgrade to Plus" : "Choose Plan"}
-                    onChoosePlan={
-                      isUpgradeFlow
-                        ? () => handleExistingMemorialUpgrade("plus")
-                        : () => handleNewPaidPlanCheckout("plus")
-                    }
-                    disabled={isStartingUpgrade}
-                    legacyInstructions
-                    onShowLegacyInstructions={() => setShowLegacyInstructions(true)}
-                    items={[
-                      "Up to 150 photos",
-                      "Up to 30 minutes of Video Memories",
-                      "Favorite music",
-                      "Life story",
-                      "Family history",
-                      "Places lived & worked",
-                      "Schools & awards",
-                      "Social media links",
-                      "Shared Memories Approval",
-                      "__NEW_CELEBRATION_PRESENTATION__",
-                    ]}
-                  />
-
-                  <PlanCard
-                    title="Premium Living MyEMemorial"
-                    price="$89.95"
-                    href="/create?mode=personal&plan=premium"
-                    buttonLabel={isUpgradeFlow ? "Upgrade to Premium" : "Choose Plan"}
-                    onChoosePlan={
-                      isUpgradeFlow
-                        ? () => handleExistingMemorialUpgrade("premium")
-                        : () => handleNewPaidPlanCheckout("premium")
-                    }
-                    disabled={isStartingUpgrade}
-                    legacyInstructions
-                    onShowLegacyInstructions={() => setShowLegacyInstructions(true)}
-                    items={[
-                      "Unlimited photos",
-                      "Up to 60 minutes of Video Memories",
-                      "Favorite music",
-                      "Life story",
-                      "Family history",
-                      "Places lived & worked",
-                      "Schools & awards",
-                      "Social media links",
-                      "Shared Memories Approval",
-                      "__NEW_CELEBRATION_PRESENTATION__",
-                    ]}
-                  />
-                </div>
-
-                <p className="mt-5 text-center text-base leading-7 text-stone-500">
-                  Paid plans are one-time payments with no recurring subscription fee.
-                </p>
-              </section>
-
-              <section className="rounded-[2rem] bg-blue-950 p-7 text-center text-white shadow-sm md:p-10">
+              <section className="rounded-[2rem] bg-blue-950 p-5 text-center text-white shadow-sm md:p-7">
                 <p className="text-base font-bold uppercase tracking-[0.18em] text-amber-300">
                   Preserve the Story Only You Can Tell
                 </p>
 
                 <h2 className="mx-auto mt-3 max-w-3xl text-3xl font-bold md:text-4xl">
-                  Give Your Family More Than Names, Dates, and Photographs
+                  Give Your Family the Story Only You Can Tell
                 </h2>
 
                 <p className="mx-auto mt-4 max-w-3xl text-lg leading-7 text-stone-200">
-                  Create a place where future generations can hear your voice, see your memories, understand your experiences, and truly know your story.
+                  Start free, choose a paid plan, or give a Living MyEMemorial as a gift.
                 </p>
 
                 <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
