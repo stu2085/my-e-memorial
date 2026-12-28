@@ -5,6 +5,7 @@ import { supabase } from "../../lib/supabase";
 import {
   routineDraft,
   researchStatus,
+  researchAllocation,
   outreachProgress,
   categories,
   states,
@@ -823,6 +824,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
   const [by, group] = useState<"state" | "organization_type">("state");
   const [targets, setTargets] = useState(d.settings.research_geography.totals);
   const sum = Object.values(targets).reduce((a, b) => a + b, 0);
+  const allocation = researchAllocation(d.settings.research_geography);
   const due = d.orgs
     .map((r) => ({ r, when: followup(d, r) }))
     .filter((x) => x.when)
@@ -909,17 +911,18 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
               defaultValue={d.settings.daily_new_limit}
             />
           </label>
-          <h3>Four-week targets · {sum} of 100</h3>
+          <h3>Geographic distribution weights · {sum} of 100</h3>
           <p>
-            Each week has 25 research slots. Other rotates across the remaining
-            39 states.
+            {allocation.weeklySlots} research slots per week · {allocation.fourWeekSlots} over four weeks.
+            {allocation.multiplier > 1 && " Each weight is multiplied by " + allocation.multiplier + " for the effective four-week target."}
+            {" "}Other rotates across the remaining 39 states. Sending limits are separate.
           </p>
           <div className="oaFields">
             {Object.entries(targets)
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([k, n]) => (
                 <label key={k}>
-                  {k}
+                  {k}{allocation.multiplier > 1 && " · " + n * allocation.multiplier + " slots"}
                   <input
                     type="number"
                     min="0"

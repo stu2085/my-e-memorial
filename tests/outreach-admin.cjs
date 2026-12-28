@@ -27,6 +27,10 @@ const totals = {
   CA: 5,
   OTHER: 8,
 };
+const baseGeo = { totals, rotation: [], start: "2026-12-14" };
+assert.deepEqual(model.researchAllocation(baseGeo), { multiplier: 1, weeklySlots: 25, fourWeekSlots: 100 });
+assert.deepEqual(model.researchAllocation({ ...baseGeo, weekly_multiplier: 3, weekly_multiplier_start: "2026-12-21" }), { multiplier: 3, weeklySlots: 75, fourWeekSlots: 300 });
+assert.deepEqual(model.researchAllocation({ ...baseGeo, weekly_multiplier: 4 }), { multiplier: 1, weeklySlots: 25, fourWeekSlots: 100 });
 const weeks = model.allocate(totals);
 assert.ok(
   weeks.every((w) => Object.values(w).reduce((a, b) => a + b, 0) === 25),
