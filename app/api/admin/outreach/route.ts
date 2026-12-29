@@ -552,24 +552,27 @@ export async function POST(req: Request) {
       const { data: s } = await settings();
       if (!s || s.updated_at !== b.version) return conflict();
       const geo = s.research_geography;
+      const nationwide = typeof geo.nationwide_pool_start === "string";
       const keys = Object.keys(geo.totals);
       if (
         !Number.isInteger(b.limit) ||
         b.limit < 0 ||
         b.limit > 10 ||
-        !b.totals ||
-        keys.some((k) => !Number.isInteger(b.totals[k]) || b.totals[k] < 0) ||
-        keys.reduce((sum, k) => sum + b.totals[k], 0) !== 100
+        (!nationwide && (
+          !b.totals ||
+          keys.some((k) => !Number.isInteger(b.totals[k]) || b.totals[k] < 0) ||
+          keys.reduce((sum, k) => sum + b.totals[k], 0) !== 100
+        ))
       )
         return invalid();
-      const totals = Object.fromEntries(
+      const totals = nationwide ? geo.totals : Object.fromEntries(
         keys.map((k) => [k, Number(b.totals[k])]),
       );
       const res = await db
         .from("outreach_settings")
         .update({
           daily_new_limit: b.limit,
-          research_geography: { ...geo, totals, weeks: allocate(totals) },
+          research_geography: nationwide ? geo : { ...geo, totals, weeks: allocate(totals) },
           updated_at: new Date().toISOString(),
         })
         .eq("id", 1)
