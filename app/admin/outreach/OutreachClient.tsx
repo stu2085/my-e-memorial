@@ -891,8 +891,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
   const org = (id: string) =>
     d.orgs.find((o) => o.id === id)?.organization_name || "Unassigned";
   const [by, group] = useState<"state" | "organization_type">("state");
-  const [targets, setTargets] = useState(d.settings.research_geography.totals);
-  const sum = Object.values(targets).reduce((a, b) => a + b, 0);
+  const targets = d.settings.research_geography.totals;
   const allocation = researchAllocation(d.settings.research_geography);
   const due = d.orgs
     .map((r) => ({ r, when: followup(d, r) }))
@@ -955,7 +954,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
             const fields = form(e);
             if (
               confirm(
-                "Save these research targets and daily limit? Sending will stay unchanged.",
+                "Save the new-contact sending limit? Research limits will stay unchanged.",
               )
             )
               void save(
@@ -965,7 +964,7 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
                   totals: targets,
                   version: d.settings.updated_at,
                 },
-                "Settings saved. Sending unchanged.",
+                "Sending limit saved. Research limits unchanged.",
               );
           }}
         >
@@ -980,32 +979,12 @@ function Tracking({ tab, d, save }: { tab: string; d: Data; save: Save }) {
               defaultValue={d.settings.daily_new_limit}
             />
           </label>
-          <h3>Geographic distribution weights · {sum} of 100</h3>
+          <h3>Nationwide backlink research</h3>
           <p>
-            {allocation.weeklySlots} research slots per week · {allocation.fourWeekSlots} over four weeks.
-            {allocation.multiplier > 1 && " Each weight is multiplied by " + allocation.multiplier + " for the effective four-week target."}
-            {" "}Other rotates across the remaining 39 states. Sending limits are separate.
+            {allocation.weeklySlots} shared research slots per week · {allocation.fourWeekSlots} over four weeks.
+            {" "}All 50 U.S. states share the same research allocation. Prospects are prioritized by backlink relevance, not state quotas. Sending limits and qualification requirements are separate and unchanged.
           </p>
-          <div className="oaFields">
-            {Object.entries(targets)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([k, n]) => (
-                <label key={k}>
-                  {k}{allocation.multiplier > 1 && " · " + n * allocation.multiplier + " slots"}
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    required
-                    value={n}
-                    onChange={(e) =>
-                      setTargets({ ...targets, [k]: Number(e.target.value) })
-                    }
-                  />
-                </label>
-              ))}
-          </div>
-          <button className="primary" disabled={sum !== 100}>
+          <button className="primary">
             Save settings
           </button>
         </form>
