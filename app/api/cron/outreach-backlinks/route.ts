@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { recordWorkerHealth } from "../../../../lib/outreach/worker-health";
 import { checkPage, resultFor } from "../../../../lib/outreach/backlinks";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,6 +14,11 @@ export async function GET(req: Request) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
+  const started = new Date().toISOString();
+  const failure = async () => {
+    await recordWorkerHealth(db, "backlinks", "check_failed", started);
+    return new Response(null, { status: 503 });
+  };
   const { data, error } = await db
     .from("outreach_backlinks")
     .select(
@@ -27,7 +33,7 @@ export async function GET(req: Request) {
     .order("last_checked_at", { ascending: true, nullsFirst: true })
     .order("id")
     .limit(4);
-  if (error) return new Response(null, { status: 503 });
+  if (error) return failure();
   let checked = 0;
   for (const row of data) {
     const org = Array.isArray(row.outreach_organizations)
@@ -47,8 +53,9 @@ export async function GET(req: Request) {
       .eq("id", row.id)
       .eq("check_version", row.check_version)
       .select("id");
-    if (result.error) return new Response(null, { status: 503 });
+    if (result.error) return failure();
     checked += result.data.length;
   }
+  await recordWorkerHealth(db, "backlinks", data.length ? "checked" : "no_due", started);
   return Response.json({ checked });
 }

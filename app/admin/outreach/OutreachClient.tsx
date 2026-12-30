@@ -17,6 +17,7 @@ import {
   type Data,
   type Row,
 } from "./model";
+import ProgramHealth from "./ProgramHealth";
 import "./outreach.css";
 
 const tabs = [
@@ -106,11 +107,14 @@ async function request(action: string, values: Record<string, unknown> = {}) {
     },
     body: JSON.stringify({ ...values, action }),
     cache: "no-store",
+    signal: action === "programHealth" ? AbortSignal.timeout(15000) : undefined,
   });
   const json = await res.json();
   if (!res.ok) throw Error(json.error || "Request failed.");
   return json;
 }
+const loadProgramHealth = () => request("programHealth");
+
 type Edit = { r?: Row; candidate?: boolean };
 function HistoricalContactEditor({ r, close, save }: {
   r: Row;
@@ -602,6 +606,7 @@ export default function OutreachClient() {
       )}
       {d && (
         <fieldset disabled={busy}>
+          <ProgramHealth load={loadProgramHealth} />
           <div className="oaStats" aria-label="Backlink outreach statistics">
             <div>
               <small>Prospect Domains Awaiting Qualification</small>

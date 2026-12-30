@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { smtpConfigured, submitOutreach } from "../../../../lib/outreach/smtp";
+import { recordWorkerHealth } from "../../../../lib/outreach/worker-health";
 import { dispatchOne } from "../../../../lib/outreach/dispatch";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export async function GET(req: Request) {
     env.SUPABASE_SERVICE_ROLE_KEY,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
+  const started = new Date().toISOString();
   const claim = async (reservation: string | null) => {
     const { data, error } = await db.rpc("outreach_dispatch", { reservation });
     if (error) throw Error();
@@ -46,6 +48,7 @@ export async function GET(req: Request) {
       },
       (mail) => submitOutreach(mail, env),
     );
+    await recordWorkerHealth(db, "sender", status, started);
     return Response.json(
       { status },
       { status: ["failed", "uncertain"].includes(status) ? 503 : 200 },
@@ -55,6 +58,7 @@ export async function GET(req: Request) {
       .from("outreach_settings")
       .update({ enabled: false, updated_at: new Date().toISOString() })
       .eq("id", 1);
+    await recordWorkerHealth(db, "sender", "review_required", started);
     return Response.json({ status: "review required" }, { status: 503 });
   }
 }

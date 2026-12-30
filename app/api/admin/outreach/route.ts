@@ -93,6 +93,17 @@ export async function POST(req: Request) {
   try {
     const b = await req.json();
     const op = b.action;
+    if (op === "programHealth") {
+      const { data, error } = await db.rpc("outreach_program_health");
+      if (error || !data) return fail("Program status unavailable. Health diagnostics may not be installed.", 503);
+      return ok({
+        ...data,
+        production: process.env.VERCEL_ENV === "production",
+        smtp_enabled: process.env.OUTREACH_SMTP_ENABLED === "true",
+        smtp_configured: smtpConfigured(),
+        webhook_configured: !!process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_"),
+      });
+    }
     if (op === "load") {
       const [
         s,

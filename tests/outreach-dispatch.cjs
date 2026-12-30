@@ -14,9 +14,11 @@ const env = {
 let calls = 0,
   sends = 0,
   mode = "normal",
-  outcome;
+  outcome, heartbeat, healthFailure = false;
 const db = {
-  rpc: async (method, p) => {
+  rpc: (method, p) => {
+    if (method === "outreach_record_worker_health") return { abortSignal: async () => { heartbeat = p; if (healthFailure) throw Error("Telemetry failed"); return {error:null}; } };
+    return (async () => {
     calls++;
     if (method === "outreach_finish_dispatch") {
       outcome = p.outcome;
@@ -36,6 +38,7 @@ const db = {
               text: "Mock",
             },
     };
+    })();
   },
 };
 function load(file) {
@@ -67,6 +70,7 @@ function load(file) {
           }),
         };
       if (key.endsWith("/smtp")) return load("lib/outreach/smtp.ts");
+      if (key.endsWith("/worker-health")) return load("lib/outreach/worker-health.ts");
       if (key.endsWith("/dispatch")) return load("lib/outreach/dispatch.ts");
       throw Error("Unexpected module");
     },
@@ -96,8 +100,14 @@ async function run() {
     mode = scenario;
     assert.equal((await (await GET(req)).json()).status, expected);
     if (expected !== "idle") assert.equal(outcome, expected);
+    assert.equal(heartbeat.worker, "sender");
+    assert.equal(heartbeat.result, expected);
     assert.equal(sends, count);
   }
+  healthFailure = true;
+  mode = "normal";
+  assert.equal((await (await GET(req)).json()).status, "accepted");
+  assert.equal(sends, 4); // telemetry failure never triggers a resend
   console.log("Mock sender checks passed");
 }
 run().catch((e) => {
