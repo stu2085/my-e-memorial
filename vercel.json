@@ -47,6 +47,14 @@
     {
       "path": "/api/cron/memorial-indexnow",
       "schedule": "6 * * * *"
+    },
+    {
+      "path": "/api/cron/outreach-research-identity",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/outreach-research-contact",
+      "schedule": "37 * * * *"
     }
   ]
 }
