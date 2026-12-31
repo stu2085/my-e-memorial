@@ -175,3 +175,36 @@ console.log("Outreach model checks passed");
   assert.equal(batch.waiting.length, 0);
   console.log("Outreach counts and list transitions passed");
 }
+
+{
+  const candidates = [
+    { id: "processed", status: "processed", website_url: "https://www.example.org/" },
+    { id: "pending", status: "pending", website_url: "https://EXAMPLE.org/path" },
+    { id: "other", status: "needs_review", website_url: "https://other.org/" },
+    { id: "lookalike", status: "pending", website_url: "https://example.org.other.org" },
+    { id: "unknown", status: "pending", website_url: "" },
+  ];
+  const orgs = [
+    { id: "one", website_url: "https://example.org/", status: "suppressed" },
+    { id: "two", website_url: "https://other.org/", status: "suppressed" },
+    { id: "three", website_url: "", status: "suppressed" },
+  ];
+  const unsubscribe = { organization_id: "one", direction: "incoming", response_category: "unsubscribe" };
+  const d = {
+    candidates, orgs,
+    messages: [unsubscribe, { ...unsubscribe, organization_id: "three" }],
+    blocked: [{ organization_id: "two", reason: "Hard bounce" }],
+  };
+  const result = model.withResearchUnsubscribeStatuses(d);
+  assert.deepEqual(result.candidates.map(model.researchStatus), ["unsubscribed", "unsubscribed", "needs_review", "pending", "pending"]);
+  assert.equal(candidates[0].status, "processed"); // preserve stored research history
+  assert.deepEqual(result.orgs, orgs); // no change to actual send protection
+  assert.ok(model.researchStatusOptions.includes("unsubscribed"));
+  // An earlier opt-out remains visible even after a subsequent normal reply.
+  assert.equal(model.withResearchUnsubscribeStatuses({ ...d, messages: [...d.messages, { ...unsubscribe, response_category: "interested" }] }).candidates[0].status, "unsubscribed");
+  // Outgoing quoted footers, unrelated replies and non-email suppressions do not qualify.
+  assert.equal(model.withResearchUnsubscribeStatuses({ ...d, messages: [{ ...unsubscribe, direction: "outgoing" }] }).candidates[0].status, "processed");
+  assert.equal(model.withResearchUnsubscribeStatuses({ ...d, messages: [{ ...unsubscribe, response_category: "declined" }] }).candidates[0].status, "processed");
+  assert.equal(model.withResearchUnsubscribeStatuses({ ...d, messages: [], blocked: [{ organization_id: "one", reason: "Opt-out by email" }] }).candidates[0].status, "unsubscribed");
+  console.log("Research unsubscribe status checks passed");
+}

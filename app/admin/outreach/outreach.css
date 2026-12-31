@@ -213,6 +213,7 @@
 }
 .oa .oaError,
 .oa .oaTag[data-state="suppressed"],
+.oa .oaTag[data-state="unsubscribed"],
 .oa .oaTag[data-state="doesn't qualify"],
 .oa .oaTag[data-state="rejected"] {
   background: #ffe7e0;
