@@ -6,6 +6,10 @@ import {
   routineDraft,
   researchStatus,
   researchStatusOptions,
+  competitorDomainStatuses,
+  filterCompetitorDomains,
+  type CompetitorDomain,
+  type CompetitorDomainSort,
   withResearchUnsubscribeStatuses,
   letterReviewStatus,
   historicalContactEditable,
@@ -24,6 +28,7 @@ import "./outreach.css";
 
 const tabs = [
   "Research",
+  "Competitor Domains",
   "Letters",
   "Activity",
   "Test Email",
@@ -109,7 +114,7 @@ async function request(action: string, values: Record<string, unknown> = {}) {
     },
     body: JSON.stringify({ ...values, action }),
     cache: "no-store",
-    signal: action === "programHealth" ? AbortSignal.timeout(15000) : undefined,
+    signal: action === "programHealth" ? AbortSignal.timeout(15000) : action === "competitorDomains" ? AbortSignal.timeout(30000) : undefined,
   });
   const json = await res.json();
   if (!res.ok) throw Error(json.error || "Request failed.");
@@ -418,6 +423,7 @@ function Editor({
 }
 export default function OutreachClient() {
   const [data, setData] = useState<Data>();
+  const [domainRefresh, refreshDomains] = useState(0);
   const [busy, setBusy] = useState(true),
     [notice, notify] = useState(""),
     [error, fail] = useState("");
@@ -441,6 +447,7 @@ export default function OutreachClient() {
   async function load() {
     const next: Data = await request("load");
     setData(withResearchUnsubscribeStatuses(next));
+    refreshDomains((n) => n + 1);
     pick([]);
   }
   useEffect(() => {
@@ -673,6 +680,8 @@ export default function OutreachClient() {
             ) : (
               <Editor d={d} edit={edit} close={() => open(undefined)} save={save} />
             )
+          ) : tab === "Competitor Domains" ? (
+            <CompetitorDomains refresh={domainRefresh} />
           ) : research || tab === "Letters" ? (
             <section className="oaCard">
               <div className="oaLine">
@@ -853,6 +862,84 @@ export default function OutreachClient() {
         </fieldset>
       )}
     </main>
+  );
+}
+
+function CompetitorDomains({ refresh }: { refresh: number }) {
+  const [domains, setDomains] = useState<CompetitorDomain[] | null>(null);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState<CompetitorDomainSort>("recent");
+  const [page, setPage] = useState(1);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setDomains(null);
+    setError("");
+    request("competitorDomains")
+      .then((result) => {
+        if (!Array.isArray(result.domains)) throw Error("Domain inventory unavailable.");
+        if (live) setDomains(result.domains);
+      })
+      .catch((e) => { if (live) setError(e instanceof Error ? e.message : "Unable to load domains."); });
+    return () => { live = false; };
+  }, [refresh, retry]);
+  const all = domains ?? [];
+  const statuses = [...new Set([...competitorDomainStatuses, ...all.map((r) => r.status)])];
+  const counts = new Map<string, number>();
+  for (const r of all) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+  const results = filterCompetitorDomains(all, query, status, sort);
+  const pageSize = 25;
+  const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const first = (currentPage - 1) * pageSize;
+  const shown = results.slice(first, first + pageSize);
+  const checked = (value: string | null) => value
+    ? new Date(value).toLocaleString("en-US", {
+      timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short",
+    }) + " ET"
+    : "Not yet checked";
+  return (
+    <section className="oaCard" aria-label="Competitor domains">
+      <div className="oaLine">
+        <h2>Competitor domains{domains ? ` · ${all.length}` : ""}</h2>
+      </div>
+      <p>Review saved domain assessments before they become Research Candidates. This list is read-only.</p>
+      {error ? <div className="oaLine"><p className="oaError" role="alert">{error}</p><button onClick={() => setRetry((n) => n + 1)}>Retry</button></div>
+        : !domains ? <p role="status">Loading competitor domains…</p>
+        : <>
+          <div className="oaLine">
+            <input aria-label="Search competitor domains" placeholder="Domain, organization or qualification note" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
+            <select aria-label="Filter competitor domain status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+              <option value="">All statuses ({all.length})</option>
+              {statuses.map((s) => <option key={s} value={s}>{label(s)} ({counts.get(s) ?? 0})</option>)}
+            </select>
+            <select aria-label="Sort competitor domains" value={sort} onChange={(e) => { setSort(e.target.value as CompetitorDomainSort); setPage(1); }}>
+              <option value="recent">Most recently checked</option>
+              <option value="domain">Domain (A–Z)</option>
+              <option value="status">Status</option>
+            </select>
+          </div>
+          <div className="oaLine" aria-label="Competitor domains pagination">
+            <small role="status">{results.length ? `${first + 1}–${first + shown.length} of ${results.length} matching domains` : "No matching domains"}</small>
+            <button disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+            <small>Page {currentPage} of {totalPages}</small>
+            <button disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+          </div>
+          {shown.map((r) => <article key={r.domain}>
+            <div className="oaGrow">
+              <b>{r.domain}</b>
+              <p>Last checked: {checked(r.checked_at)}</p>
+              <p>EverLoved backlinks: {r.everloved_backlinks} · ForeverMissed backlinks: {r.forevermissed_backlinks}</p>
+              <p style={{ whiteSpace: "pre-wrap" }}>{r.research_note || (r.status === "pending" ? "Not yet reviewed." : "No saved qualification note.")}</p>
+              <External href={r.website_url ?? undefined}>Website</External>{" "}
+              <External href={r.evidence_url ?? undefined}>Saved evidence</External>
+            </div>
+            <Status v={r.status} />
+          </article>)}
+        </>}
+    </section>
   );
 }
 
