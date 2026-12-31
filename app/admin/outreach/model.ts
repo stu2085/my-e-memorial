@@ -47,6 +47,37 @@ export function researchStatus(r: Pick<Row, "status" | "qualification_reason">) 
   ].includes(r.qualification_reason || "")) return "permission_hold";
   return r.status;
 }
+export type CompetitorDomain = {
+  domain: string;
+  website_url: string | null;
+  status: string;
+  research_note: string | null;
+  evidence_url: string | null;
+  checked_at: string | null;
+  everloved_backlinks: number;
+  forevermissed_backlinks: number;
+};
+export const competitorDomainStatuses = [
+  "pending", "needs_review", "deferred", "qualified", "duplicate", "ineligible",
+];
+export type CompetitorDomainSort = "recent" | "domain" | "status";
+export function filterCompetitorDomains(
+  domains: CompetitorDomain[], search: string, status: string, sort: CompetitorDomainSort,
+) {
+  const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const rank = (r: CompetitorDomain) => {
+    const i = competitorDomainStatuses.indexOf(r.status);
+    return i < 0 ? competitorDomainStatuses.length : i;
+  };
+  const checked = (r: CompetitorDomain) => Date.parse(r.checked_at || "") || 0;
+  return domains.filter((r) => {
+    const haystack = [r.domain, r.website_url, r.research_note].join(" ").toLowerCase();
+    return (!status || r.status === status) && words.every((word) => haystack.includes(word));
+  }).sort((a, b) => (
+    (sort === "recent" ? checked(b) - checked(a) : sort === "status" ? rank(a) - rank(b) : 0)
+      || a.domain.localeCompare(b.domain)
+  ));
+}
 export type Message = {
   id: string;
   organization_id: string;
