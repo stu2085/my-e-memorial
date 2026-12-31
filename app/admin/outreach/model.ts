@@ -188,15 +188,18 @@ export function deliveryLabel(m: Message): DeliveryLabel | undefined {
   if (state !== "bounced") return;
   const reason = (m.error_message || "").trim().toLowerCase();
   const bounce = reason.startsWith("bulko bounce:") ? reason.slice("bulko bounce:".length).trim() : "";
-  if (/(?:^|\s)5\.1\.1(?:\s|$)/.test(bounce) || ["invalid_email", "mailbox_not_found", "user_unknown"].includes(bounce))
-    return { delivery_status: "invalid_email", delivery_reason: "Provider reported that the mailbox does not exist." };
-  if (/(?:^|\s)5\.1\.2(?:\s|$)/.test(bounce) || bounce === "invalid_domain")
-    return { delivery_status: "invalid_domain", delivery_reason: "Provider reported an invalid destination domain." };
-  if (bounce === "hard") return { delivery_status: "invalid_email", delivery_reason: "Bulko classified this as a hard bounce (invalid address); detailed SMTP reason not stored." };
-  if (bounce === "soft") return { delivery_status: "temporary_delivery_failure", delivery_reason: "Bulko soft bounce: temporary or policy rejection; precise cause not stored." };
-  if (bounce === "expired") return { delivery_status: "delivery_expired", delivery_reason: "Delivery attempts expired; mailbox validity is unknown." };
-  if (["block", "blocked"].includes(bounce) || /(?:^|\s)5\.7\.\d+(?:\s|$)/.test(bounce))
-    return { delivery_status: "delivery_blocked", delivery_reason: "Provider reported a policy or delivery block." };
+  const bounceType = bounce.split(/\s+/)[0];
+  const codes = bounce.split(/\s+/).slice(1).filter(x => /^[45]\d{2}$/.test(x) || /^[45]\.\d{1,3}\.\d{1,3}$/.test(x));
+  const detail = codes.length ? " SMTP " + codes.join(" ") + "." : "";
+  if (/(?:^|\s)5\.1\.1(?:\s|$)/.test(bounce) || ["invalid_email", "mailbox_not_found", "user_unknown"].includes(bounceType))
+    return { delivery_status: "invalid_email", delivery_reason: "Provider reported that the mailbox does not exist." + detail };
+  if (/(?:^|\s)5\.1\.2(?:\s|$)/.test(bounce) || bounceType === "invalid_domain")
+    return { delivery_status: "invalid_domain", delivery_reason: "Provider reported an invalid destination domain." + detail };
+  if (bounceType === "hard") return { delivery_status: "invalid_email", delivery_reason: "Bulko classified this as a hard bounce (invalid address)." + (detail || " Detailed SMTP reason not stored.") };
+  if (["block", "blocked"].includes(bounceType) || /(?:^|\s)5\.7\.\d+(?:\s|$)/.test(bounce))
+    return { delivery_status: "delivery_blocked", delivery_reason: "Provider reported a policy or delivery block." + detail };
+  if (bounceType === "soft") return { delivery_status: "temporary_delivery_failure", delivery_reason: (/(?:^|\s)4\.2\.2(?:\s|$)/.test(bounce) ? "Mailbox full." : "Bulko soft bounce: temporary or policy rejection.") + detail };
+  if (bounceType === "expired") return { delivery_status: "delivery_expired", delivery_reason: "Delivery attempts expired; mailbox validity is unknown." + detail };
   return { delivery_status: "delivery_failure", delivery_reason: "Bounce reported; specific cause not established." };
 }
 export function withDeliveryStatuses(orgs: Row[], candidates: Row[], messages: Message[]) {
