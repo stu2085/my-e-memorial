@@ -176,7 +176,7 @@ export type Data = {
 };
 
 // Delivery labels are derived only from recorded outcomes for the current address.
-// A generic hard bounce is not proof that the mailbox does not exist.
+// Bulko documents hard as an address that does not exist; soft may include policy rejections.
 export type DeliveryStatus = "invalid_email" | "invalid_domain" | "hard_bounce" | "temporary_delivery_failure" | "delivery_expired" | "delivery_blocked" | "delivery_failure" | "delivered";
 type DeliveryLabel = { delivery_status: DeliveryStatus; delivery_reason: string };
 export function deliveryLabel(m: Message): DeliveryLabel | undefined {
@@ -192,10 +192,10 @@ export function deliveryLabel(m: Message): DeliveryLabel | undefined {
     return { delivery_status: "invalid_email", delivery_reason: "Provider reported that the mailbox does not exist." };
   if (/(?:^|\s)5\.1\.2(?:\s|$)/.test(bounce) || bounce === "invalid_domain")
     return { delivery_status: "invalid_domain", delivery_reason: "Provider reported an invalid destination domain." };
-  if (bounce === "hard") return { delivery_status: "hard_bounce", delivery_reason: "Hard bounce; specific mailbox rejection reason not provided." };
-  if (bounce === "soft") return { delivery_status: "temporary_delivery_failure", delivery_reason: "Soft bounce; precise cause not provided." };
+  if (bounce === "hard") return { delivery_status: "invalid_email", delivery_reason: "Bulko classified this as a hard bounce (invalid address); detailed SMTP reason not stored." };
+  if (bounce === "soft") return { delivery_status: "temporary_delivery_failure", delivery_reason: "Bulko soft bounce: temporary or policy rejection; precise cause not stored." };
   if (bounce === "expired") return { delivery_status: "delivery_expired", delivery_reason: "Delivery attempts expired; mailbox validity is unknown." };
-  if (bounce === "blocked" || /(?:^|\s)5\.7\.\d+(?:\s|$)/.test(bounce))
+  if (["block", "blocked"].includes(bounce) || /(?:^|\s)5\.7\.\d+(?:\s|$)/.test(bounce))
     return { delivery_status: "delivery_blocked", delivery_reason: "Provider reported a policy or delivery block." };
   return { delivery_status: "delivery_failure", delivery_reason: "Bounce reported; specific cause not established." };
 }
