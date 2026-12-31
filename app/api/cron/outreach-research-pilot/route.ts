@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     readDatabase: async () => {
       const counts = await db.rpc("outreach_dashboard_counts").abortSignal(AbortSignal.timeout(5000));
       if (counts.error) throw new Error("database counts unavailable");
-      const settings = await db.from("outreach_settings").select("research_target_reserve,auto_approve").eq("id", 1).single().abortSignal(AbortSignal.timeout(5000));
+      const settings = await db.from("outreach_settings").select("research_target_reserve,auto_approve").eq("id", 1).abortSignal(AbortSignal.timeout(5000)).single();
       if (settings.error) throw new Error("database settings unavailable");
       return { reserve: counts.data?.approved_remaining, target: settings.data?.research_target_reserve, autoApprove: settings.data?.auto_approve };
     },
