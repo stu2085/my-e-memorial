@@ -87,6 +87,16 @@ async function run() {
   );
   assert.equal(calls[2].kind_in, "test");
   assert.equal(calls[2].mid, null);
+  assert.equal(await send({ ...base, type: "bounced", data: {...base.data, bounce_type:"hard",smtp_code:550,enhanced_code:"5.1.1",response:"private raw response",suppressed:false} }),204);
+  assert.equal(calls.at(-1).bounce,"hard 550 5.1.1");
+  assert.equal(calls.at(-1).blocked,true);
+  assert.ok(!JSON.stringify(calls.at(-1)).includes("private raw response"));
+  assert.equal(await send({ ...base, type: "bounced", data: {...base.data,bounce_type:"soft",smtp_code:452,enhanced_code:"4.2.2",suppressed:false} }),204);
+  assert.equal(calls.at(-1).bounce,"soft 452 4.2.2");
+  assert.equal(calls.at(-1).blocked,false);
+  assert.equal(await send({...base,type:"bounced",data:{...base.data,bounce_type:"hard",smtp_code:"550 invalid",enhanced_code:"5.1.1 invalid"}}),204);
+  assert.equal(calls.at(-1).bounce,"hard");
+  assert.equal(calls.at(-1).blocked,false);
   assert.equal(await send({ ...base, id: "retry" }), 503);
   console.log("Signed Bulko route checks passed");
 }

@@ -8,6 +8,9 @@ import {
   states,
   url as web,
   allocate,
+  withDeliveryStatuses,
+  type Row,
+  type Message,
 } from "../../../admin/outreach/model";
 
 export const runtime = "nodejs";
@@ -138,7 +141,7 @@ export async function POST(req: Request) {
         ),
         rows(
           "correspondence",
-          "id,organization_id,direction,email_type,response_category,status,delivery_state,bulko_event,delivery_confirmed_at,subject,body,sent_at,received_at,created_at,error_message",
+          "id,organization_id,to_email,direction,email_type,response_category,status,delivery_state,bulko_event,delivery_confirmed_at,subject,body,sent_at,received_at,created_at,error_message",
         ),
         rows(
           "backlinks",
@@ -166,6 +169,9 @@ export async function POST(req: Request) {
           .in("status", ["needs_review", "deferred"]),
       ]);
       if (s.error || templates.error) throw Error();
+      const delivery = withDeliveryStatuses(orgs as Row[], candidates as Row[], messages as Message[]);
+      // Keep historical recipient addresses server-side; only return derived labels.
+      const publicMessages = (messages as Message[]).map((m) => { const copy = { ...m }; delete copy.to_email; return copy; });
       return ok({
         dashboardCounts: dashboardCounts.error ? null : dashboardCounts.data,
         domainQueue:
@@ -179,9 +185,9 @@ export async function POST(req: Request) {
             process.env.VERCEL_ENV === "production" &&
             !!process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_"),
         },
-        orgs,
-        candidates,
-        messages,
+        orgs: delivery.orgs,
+        candidates: delivery.candidates,
+        messages: publicMessages,
         links,
         blocked,
         partners,

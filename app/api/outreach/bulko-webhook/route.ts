@@ -85,6 +85,16 @@ export async function POST(req: Request) {
     typeof data.email === "string" && data.email.length <= 320
       ? data.email.trim()
       : null;
+  // Keep only bounded SMTP codes, never raw provider response text (which may contain addresses).
+  const bounceType = ["hard", "soft", "block", "expired"].includes(data.bounce_type) ? data.bounce_type as string : null;
+  const smtpCode = !test && event.type === "bounced" && Number.isInteger(data.smtp_code) && data.smtp_code >= 400 && data.smtp_code <= 599
+    ? String(data.smtp_code) : "";
+  const enhancedCode = !test && event.type === "bounced" && typeof data.enhanced_code === "string" && /^[45]\.\d{1,3}\.\d{1,3}$/.test(data.enhanced_code)
+    ? data.enhanced_code : "";
+  const bounce = bounceType ? [bounceType, smtpCode, enhancedCode].filter(Boolean).join(" ") : null;
+  // The existing RPC suppresses (bounce='hard' OR blocked). Preserve that exact
+  // hard-bounce suppression even when the stored classification includes codes.
+  const blocked = data.suppressed === true || (bounceType === "hard" && bounce !== "hard");
   try {
     const db = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -95,10 +105,8 @@ export async function POST(req: Request) {
         kind_in: test ? "test" : event.type,
         mid: test ? null : (mid ?? null),
         recipient: test ? null : recipient,
-        bounce: ["hard", "soft", "block", "expired"].includes(data.bounce_type)
-          ? data.bounce_type
-          : null,
-        blocked: data.suppressed === true,
+        bounce,
+        blocked,
       })
       .abortSignal(AbortSignal.timeout(7000));
     return response(error ? 503 : 204);
