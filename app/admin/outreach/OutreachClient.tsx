@@ -5,6 +5,8 @@ import { supabase } from "../../lib/supabase";
 import {
   routineDraft,
   researchStatus,
+  researchStatusOptions,
+  withResearchUnsubscribeStatuses,
   letterReviewStatus,
   historicalContactEditable,
   researchAllocation,
@@ -438,14 +440,14 @@ export default function OutreachClient() {
   }
   async function load() {
     const next: Data = await request("load");
-    setData(next);
+    setData(withResearchUnsubscribeStatuses(next));
     pick([]);
   }
   useEffect(() => {
     let live = true;
     request("load")
       .then((d) => {
-        if (live) setData(d);
+        if (live) setData(withResearchUnsubscribeStatuses(d));
       })
       .catch((e) => {
         if (live) fail(e.message);
@@ -507,7 +509,7 @@ export default function OutreachClient() {
     )
     .sort((a, b) => {
       const order = research
-        ? ["pending", "needs_review", "permission_hold", "processed", "doesn't qualify"]
+        ? researchStatusOptions
         : ["draft", "approved", "previously_contacted", "responded", "interested", "no_response", "backlink_added", "rejected", "suppressed"];
       const rank = (r: Row) => {
         const index = order.indexOf(status(r));
@@ -684,7 +686,7 @@ export default function OutreachClient() {
               </div>
               <p>
                 {research
-                  ? "Review the source and business contact before saving a letter. Permission holds need authorization; Doesn’t qualify means the candidate was rejected. Weekly research reports can be entered using Add organization."
+                  ? "Review the source and business contact before saving a letter. Permission holds need authorization; Doesn’t qualify means the candidate was rejected. Unsubscribed means an opt-out by email was recorded; no further outreach. Weekly research reports can be entered using Add organization."
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
               <div className="oaLine">
@@ -720,7 +722,7 @@ export default function OutreachClient() {
                 >
                   <option value="">All statuses</option>
                   {(research
-                    ? ["pending", "needs_review", "permission_hold", "processed", "doesn't qualify"]
+                    ? researchStatusOptions
                     : ["draft", "ready", "approved", "previously_contacted", "responded", "interested", "backlink_added", "no_response", "rejected", "suppressed"]
                   ).map((s) => (
                     <option value={s} key={s}>
