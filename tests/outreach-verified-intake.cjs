@@ -15,7 +15,7 @@ const db={from(table){assert.equal(table,"outreach_verified_intake");return {
   select(fields){calls.push("select");assert.ok(!fields.includes("evidence"));assert.ok(!fields.includes("prospect"));return {eq(key,value){assert.equal(key,"id");assert.equal(value,id);return {abortSignal(){return {single:async()=>({error:failRead?{}:null,data:failRead?null:row}),maybeSingle:async()=>({error:null,data:row})}}}}}}
 }}};
 const mod={};const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-new Function("require","exports",code)((name)=>{if(name==="@supabase/supabase-js")return {createClient:()=>db};if(name.includes("research-pilot"))return {runResearchPilot:()=>{throw Error("not tested here")}};throw Error(name);},mod);
+new Function("require","exports",code)((name)=>{if(name==="@supabase/supabase-js")return {createClient:()=>db};if(name.includes("indexed-search"))return {};if(name.includes("research-pilot"))return {runResearchPilot:()=>{throw Error("not tested here")}};throw Error(name);},mod);
 const request=(p,token="fixture-secret")=>new Request("https://example.invalid/api/cron/outreach-research-pilot",{method:"POST",headers:{authorization:"Bearer "+token},body:JSON.stringify(p)});
 (async()=>{
 assert.equal((await mod.POST(request(payload,"bad"))).status,401);assert.deepEqual(calls,[]);
