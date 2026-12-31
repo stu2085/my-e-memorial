@@ -34,6 +34,9 @@ export type Row = {
   research_error?: string;
   qualification_reason?: string | null;
 };
+export const researchStatusOptions = [
+  "pending", "needs_review", "permission_hold", "processed", "doesn't qualify", "unsubscribed",
+];
 // Presentation only: never change persisted decisions or qualification eligibility.
 export function researchStatus(r: Pick<Row, "status" | "qualification_reason">) {
   if (r.status === "rejected") return "doesn't qualify";
@@ -135,6 +138,32 @@ export type Data = {
     subject_template: string;
   }[];
 };
+// The reply worker already records the unsubscribe and suppresses sending.
+// Reflect that durable evidence in the research list without rewriting a
+// candidate's original qualification outcome. Match only the website host
+// (ignoring ordinary www), never an organization name or a partial domain.
+export function withResearchUnsubscribeStatuses(d: Data): Data {
+  const optedOutIds = new Set(d.messages
+    .filter((m) => m.direction === "incoming" && m.response_category === "unsubscribe")
+    .map((m) => m.organization_id));
+  for (const s of d.blocked) {
+    if (s.reason?.trim().toLowerCase() === "opt-out by email" && s.organization_id)
+      optedOutIds.add(s.organization_id);
+  }
+  const host = (value?: string) => {
+    try { return new URL(url(value)).hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, ""); }
+    catch { return ""; }
+  };
+  const optedOutDomains = new Set(d.orgs
+    .filter((o) => optedOutIds.has(o.id))
+    .map((o) => host(o.website_url)).filter(Boolean));
+  return {
+    ...d,
+    candidates: d.candidates.map((c) => optedOutDomains.has(host(c.website_url))
+      ? { ...c, status: "unsubscribed" }
+      : c),
+  };
+}
 export function url(value?: string) {
   try {
     const u = new URL(value || "");
