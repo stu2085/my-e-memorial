@@ -2,11 +2,14 @@
 const PROVIDER = "https://overpass.private.coffee/api/interpreter";
 const QUERY = '[out:json][timeout:8];nwr["shop"="funeral_directors"](40.00,-76.36,40.10,-76.25);out count;';
 const MAX_BYTES = 65536;
+const PROVIDER_BUDGET_MS = 16000;
+const RETRY_DELAY_MS = 2000;
+const REQUEST_LIMIT_MS = 12000;
 
 type Snapshot = { reserve: number; target: number; autoApprove: boolean };
 type Stage = "database" | "provider";
 type Failure = "database_unavailable" | "provider_http_error" | "provider_timeout" | "provider_network_error" | "provider_invalid_response";
-type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed"; elapsedMs?: number; failure?: Failure; httpStatus?: number };
+type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed" | "retry_scheduled"; elapsedMs?: number; failure?: Failure; httpStatus?: number; attempt?: number; retryDelayMs?: number };
 type Input = { readDatabase: () => Promise<Snapshot>; fetcher?: typeof fetch; log: (event: Event) => void };
 
 async function boundedText(response: Response) {
@@ -40,19 +43,36 @@ export async function runResearchPilot({ readDatabase, fetcher = fetch, log }: I
   }
   emit({ stage: "database", state: "completed", elapsedMs: Date.now() - start });
   const providerStart = Date.now();
-  emit({ stage: "provider", state: "started" });
+  const deadline = providerStart + PROVIDER_BUDGET_MS;
+  let attempt = 1;
   const failed = (failure: Failure, httpStatus?: number) => {
-    emit({ stage: "provider", state: "failed", failure, httpStatus, elapsedMs: Date.now() - providerStart });
-    return { runId, status: failure, ...snapshot, httpStatus, elapsedMs: Date.now() - start };
+    emit({ stage: "provider", state: "failed", attempt, failure, httpStatus, elapsedMs: Date.now() - providerStart });
+    return { runId, status: failure, ...snapshot, httpStatus, attempts: attempt, elapsedMs: Date.now() - start };
   };
-  const signal = AbortSignal.timeout(12000);
   let response: Response;
-  try {
-    response = await fetcher(PROVIDER, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "MyEMemorialResearchPilot/1.0 (+https://www.myememorial.com)" }, body: new URLSearchParams({ data: QUERY }), signal, redirect: "error", cache: "no-store" });
-  } catch (error) {
-    return failed(signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? "provider_timeout" : "provider_network_error");
+  let signal: AbortSignal;
+  for (;;) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return failed("provider_timeout");
+    signal = AbortSignal.timeout(Math.min(REQUEST_LIMIT_MS, remaining));
+    emit({ stage: "provider", state: "started", attempt });
+    try {
+      response = await fetcher(PROVIDER, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "MyEMemorialResearchPilot/1.0 (+https://www.myememorial.com)" }, body: new URLSearchParams({ data: QUERY }), signal, redirect: "error", cache: "no-store" });
+    } catch (error) {
+      return failed(signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? "provider_timeout" : "provider_network_error");
+    }
+    if (response.ok) break;
+    await response.body?.cancel().catch(() => {});
+    // Only retry the observed transient gateway failure, once, sequentially.
+    // Never retry an explicit Retry-After instruction or exceed the shared budget.
+    if (response.status !== 504 || attempt !== 1 || response.headers.has("Retry-After") || deadline - Date.now() <= RETRY_DELAY_MS + 1000) {
+      return failed("provider_http_error", response.status);
+    }
+    emit({ stage: "provider", state: "retry_scheduled", attempt, failure: "provider_http_error", httpStatus: 504, retryDelayMs: RETRY_DELAY_MS, elapsedMs: Date.now() - providerStart });
+    await new Promise<void>(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+    if (deadline - Date.now() <= 1000) return failed("provider_http_error", 504);
+    attempt++;
   }
-  if (!response.ok) { await response.body?.cancel().catch(() => {}); return failed("provider_http_error", response.status); }
   let count: number;
   try {
     const result = JSON.parse(await boundedText(response));
@@ -62,6 +82,6 @@ export async function runResearchPilot({ readDatabase, fetcher = fetch, log }: I
     count = Number(total);
     if (!Number.isSafeInteger(count) || count < 0) throw new Error("invalid count");
   } catch (error) { return failed(signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? "provider_timeout" : "provider_invalid_response", response.status); }
-  emit({ stage: "provider", state: "completed", httpStatus: response.status, elapsedMs: Date.now() - providerStart });
-  return { runId, status: "ok" as const, ...snapshot, organizationCount: count, httpStatus: response.status, elapsedMs: Date.now() - start };
+  emit({ stage: "provider", state: "completed", attempt, httpStatus: response.status, elapsedMs: Date.now() - providerStart });
+  return { runId, status: "ok" as const, ...snapshot, organizationCount: count, httpStatus: response.status, attempts: attempt, elapsedMs: Date.now() - start };
 }
