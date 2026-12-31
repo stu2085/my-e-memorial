@@ -807,7 +807,7 @@ export default function OutreachClient() {
                   ))}
                 </details>
               )}
-              {!visible.length && <p>No matching records.</p>
+              {!visible.length && <p>No matching records.</p>}
               {visible.map((r) => (
                 <article key={r.id}>
                   <input
