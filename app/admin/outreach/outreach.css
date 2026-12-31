@@ -272,3 +272,20 @@
     gap: 9px;
   }
 }
+
+.oa .oaHealth { margin-top: 18px; }
+.oa .oaHealth > .oaLine { margin-top: 0; }
+.oa .oaHealthSummary { font-weight: 650; padding: 10px 12px; border-radius: 8px; background: #edf5ee; color: #18503a; }
+.oa .oaHealthSummary[data-tone="attention"] { background: #fef0ed; color: #992c22; }
+.oa .oaHealthSummary[data-tone="unknown"] { background: #f5f2e9; color: #73501a; }
+.oa .oaHealthGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+.oa .oaHealthItem { padding: 13px; border: 1px solid #d6dfda; border-left: 4px solid #4c8269; border-radius: 10px; min-width: 0; }
+.oa .oaHealthItem[data-tone="attention"] { border-left-color: #b5483c; }
+.oa .oaHealthItem[data-tone="waiting"], .oa .oaHealthItem[data-tone="unknown"] { border-left-color: #b59a64; }
+.oa .oaHealthItemHeader { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.oa .oaHealthState { font-size: 13px; font-weight: 700; color: #18503a; }
+.oa .oaHealthItem[data-tone="attention"] .oaHealthState { color: #992c22; }
+.oa .oaHealthItem[data-tone="waiting"] .oaHealthState, .oa .oaHealthItem[data-tone="unknown"] .oaHealthState { color: #73501a; }
+.oa .oaHealthItem p { font-size: 14px; }
+.oa .oaHealthItem small { display: block; margin-top: 6px; color: #536661; }
+@media (max-width: 720px) { .oa .oaHealthGrid { grid-template-columns: 1fr; } }
