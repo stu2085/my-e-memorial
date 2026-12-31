@@ -299,6 +299,11 @@ console.log("Outreach model checks passed");
   for (const [reason,status] of [["soft","temporary_delivery_failure"],["expired","delivery_expired"],["5.1.1","invalid_email"],["5.1.2","invalid_domain"],["5.7.1","delivery_blocked"],["block","delivery_blocked"],["unknown","delivery_failure"]]) {
     assert.equal(model.researchStatus(result([{...message,error_message:"Bulko bounce: "+reason}]).candidates[0]),status);
   }
+  const full=result([{...message,error_message:"Bulko bounce: soft 452 4.2.2"}]).candidates[0];
+  assert.equal(model.researchStatus(full),"temporary_delivery_failure");
+  assert.match(full.delivery_reason,/Mailbox full.*452 4\.2\.2/);
+  assert.equal(model.researchStatus(result([{...message,error_message:"Bulko bounce: hard 550 5.1.2"}]).candidates[0]),"invalid_domain");
+  assert.equal(model.researchStatus(result([{...message,error_message:"Bulko bounce: soft 550 5.7.1"}]).candidates[0]),"delivery_blocked");
   assert.equal(model.researchStatus(result([{...message,to_email:"old@example.org"}]).candidates[0]),"processed");
   assert.equal(model.researchStatus(result([{...message,direction:"incoming"}]).candidates[0]),"processed");
   assert.equal(model.researchStatus(result([message],[org,{...org,id:"two"}]).candidates[0]),"processed");
