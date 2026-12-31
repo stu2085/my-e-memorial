@@ -695,7 +695,7 @@ export default function OutreachClient() {
               </div>
               <p>
                 {research
-                  ? "Verify the source and business contact before saving a letter. Delivery results reflect recorded provider feedback; generic bounces are not proof of an invalid email. Permission holds and opt-outs remain in force."
+                  ? "Verify the source and business contact before saving a letter. Delivery results reflect recorded provider feedback; Hard bounces are classified as invalid email by Bulko; other failures are shown separately. Permission holds and opt-outs remain in force."
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
               <div className="oaLine">
