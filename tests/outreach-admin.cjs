@@ -286,3 +286,25 @@ console.log("Outreach model checks passed");
     if (oldKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = oldKey;
   }
 })().catch(e => { console.error(e); process.exitCode = 1; });
+
+{
+  const org = {id:"one",website_url:"https://www.example.org/",contact_email:"info@example.org",status:"suppressed"};
+  const candidate = {id:"c",website_url:"https://example.org/",status:"processed"};
+  const message = { id:"m",organization_id:"one",direction:"outgoing",to_email:"Info@Example.org",status:"accepted",delivery_state:"bounced",error_message:"Bulko bounce: hard",sent_at:"2026-12-31T10:00:00Z" };
+  const result = (messages,orgs=[org],candidates=[candidate]) => model.withDeliveryStatuses(orgs,candidates,messages);
+  assert.equal(model.researchStatus(result([message]).candidates[0]),"hard_bounce");
+  assert.ok(model.researchStatusOptions.includes("invalid_email"));
+  assert.ok(model.researchStatusOptions.includes("hard_bounce"));
+  assert.equal(result([message]).candidates[0].status,"processed");
+  for (const [reason,status] of [["soft","temporary_delivery_failure"],["expired","delivery_expired"],["5.1.1","invalid_email"],["5.1.2","invalid_domain"],["5.7.1","delivery_blocked"],["unknown","delivery_failure"]]) {
+    assert.equal(model.researchStatus(result([{...message,error_message:"Bulko bounce: "+reason}]).candidates[0]),status);
+  }
+  assert.equal(model.researchStatus(result([{...message,to_email:"old@example.org"}]).candidates[0]),"processed");
+  assert.equal(model.researchStatus(result([{...message,direction:"incoming"}]).candidates[0]),"processed");
+  assert.equal(model.researchStatus(result([message],[org,{...org,id:"two"}]).candidates[0]),"processed");
+  assert.equal(model.researchStatus(result([message],[org],[{...candidate,website_url:"https://example.org.other.net"}]).candidates[0]),"processed");
+  assert.equal(model.researchStatus(result([message,{...message,id:"m2",sent_at:"2026-12-31T12:00:00Z",delivery_state:"delivered"}]).candidates[0]),"delivered");
+  assert.equal(model.researchStatus({...result([message]).candidates[0],status:"unsubscribed"}),"unsubscribed");
+  assert.equal(model.researchStatus({...result([message]).candidates[0],status:"needs_review",qualification_reason:"website_terms_permission_required"}),"permission_hold");
+  console.log("Delivery status checks passed");
+}
