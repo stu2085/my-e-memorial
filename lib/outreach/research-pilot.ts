@@ -9,7 +9,8 @@ const REQUEST_LIMIT_MS = 12000;
 type Snapshot = { reserve: number; target: number; autoApprove: boolean };
 type Stage = "database" | "provider";
 type Failure = "database_unavailable" | "provider_http_error" | "provider_timeout" | "provider_network_error" | "provider_invalid_response";
-type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed" | "retry_scheduled"; elapsedMs?: number; failure?: Failure; httpStatus?: number; attempt?: number; retryDelayMs?: number };
+type RetrySkippedReason = "status_not_retryable" | "attempt_limit" | "retry_after_header" | "insufficient_budget" | "budget_expired_after_delay";
+type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed" | "retry_scheduled"; elapsedMs?: number; failure?: Failure; httpStatus?: number; attempt?: number; retryDelayMs?: number; retrySkippedReason?: RetrySkippedReason; retryAfterSeconds?: number };
 type Input = { readDatabase: () => Promise<Snapshot>; fetcher?: typeof fetch; log: (event: Event) => void };
 
 async function boundedText(response: Response) {
@@ -45,8 +46,8 @@ export async function runResearchPilot({ readDatabase, fetcher = fetch, log }: I
   const providerStart = Date.now();
   const deadline = providerStart + PROVIDER_BUDGET_MS;
   let attempt = 1;
-  const failed = (failure: Failure, httpStatus?: number) => {
-    emit({ stage: "provider", state: "failed", attempt, failure, httpStatus, elapsedMs: Date.now() - providerStart });
+  const failed = (failure: Failure, httpStatus?: number, retrySkippedReason?: RetrySkippedReason, retryAfterSeconds?: number) => {
+    emit({ stage: "provider", state: "failed", attempt, failure, httpStatus, elapsedMs: Date.now() - providerStart, retrySkippedReason, retryAfterSeconds });
     return { runId, status: failure, ...snapshot, httpStatus, attempts: attempt, elapsedMs: Date.now() - start };
   };
   let response: Response;
@@ -65,12 +66,18 @@ export async function runResearchPilot({ readDatabase, fetcher = fetch, log }: I
     await response.body?.cancel().catch(() => {});
     // Only retry the observed transient gateway failure, once, sequentially.
     // Never retry an explicit Retry-After instruction or exceed the shared budget.
-    if (response.status !== 504 || attempt !== 1 || response.headers.has("Retry-After") || deadline - Date.now() <= RETRY_DELAY_MS + 1000) {
-      return failed("provider_http_error", response.status);
+    const retryAfter = response.headers.get("Retry-After");
+    if (response.status !== 504) return failed("provider_http_error", response.status, "status_not_retryable");
+    if (attempt !== 1) return failed("provider_http_error", response.status, "attempt_limit");
+    if (retryAfter !== null) {
+      // Never log raw response headers; only a validated, nonnegative numeric delay.
+      const seconds = /^\d+$/.test(retryAfter) ? Number(retryAfter) : NaN;
+      return failed("provider_http_error", response.status, "retry_after_header", Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined);
     }
+    if (deadline - Date.now() <= RETRY_DELAY_MS + 1000) return failed("provider_http_error", response.status, "insufficient_budget");
     emit({ stage: "provider", state: "retry_scheduled", attempt, failure: "provider_http_error", httpStatus: 504, retryDelayMs: RETRY_DELAY_MS, elapsedMs: Date.now() - providerStart });
     await new Promise<void>(resolve => setTimeout(resolve, RETRY_DELAY_MS));
-    if (deadline - Date.now() <= 1000) return failed("provider_http_error", 504);
+    if (deadline - Date.now() <= 1000) return failed("provider_http_error", 504, "budget_expired_after_delay");
     attempt++;
   }
   let count: number;
