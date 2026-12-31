@@ -20,6 +20,17 @@ export async function GET(req: Request) {
       if (settings.error) throw new Error("database settings unavailable");
       return { reserve: counts.data?.approved_remaining, target: settings.data?.research_target_reserve, autoApprove: settings.data?.auto_approve };
     },
+    readQueue: async () => {
+      const dueBefore = new Date(Date.now() - 7 * 86400000).toISOString();
+      const queue = await db.from("outreach_competitor_domains")
+        .select("domain,status,everloved_backlinks,forevermissed_backlinks", { count: "exact" })
+        .or("status.eq.pending,and(status.eq.deferred,checked_at.lt." + dueBefore + ")")
+        .order("domain")
+        .limit(1000)
+        .abortSignal(AbortSignal.timeout(5000));
+      if (queue.error || queue.count === null || !queue.data) throw new Error("database queue unavailable");
+      return { rows: queue.data, count: queue.count };
+    },
     log: (event) => console.info("Outreach research pilot", JSON.stringify(event)),
   });
   return Response.json(result, { status: result.status === "ok" ? 200 : 503 });
