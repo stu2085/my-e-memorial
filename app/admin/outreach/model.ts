@@ -33,19 +33,23 @@ export type Row = {
   followup_due_at?: string;
   research_error?: string;
   qualification_reason?: string | null;
+  delivery_status?: DeliveryStatus;
+  delivery_reason?: string;
 };
 export const researchStatusOptions = [
   "pending", "needs_review", "permission_hold", "processed", "doesn't qualify", "unsubscribed",
+  "invalid_email", "invalid_domain", "hard_bounce", "temporary_delivery_failure", "delivery_expired", "delivery_blocked", "delivery_failure", "delivered",
 ];
 // Presentation only: never change persisted decisions or qualification eligibility.
-export function researchStatus(r: Pick<Row, "status" | "qualification_reason">) {
+export function researchStatus(r: Pick<Row, "status" | "qualification_reason" | "delivery_status">) {
   if (r.status === "rejected") return "doesn't qualify";
   if (r.status === "needs_review" && [
     "website_terms_permission_required",
     "website_permission_unconfirmed",
     "website_terms_restrict_automation",
   ].includes(r.qualification_reason || "")) return "permission_hold";
-  return r.status;
+  if (r.status === "unsubscribed") return r.status;
+  return r.delivery_status || r.status;
 }
 export type CompetitorDomain = {
   domain: string;
@@ -81,6 +85,7 @@ export function filterCompetitorDomains(
 export type Message = {
   id: string;
   organization_id: string;
+  to_email?: string;
   direction: string;
   response_category?: string;
   email_type: string;
@@ -169,16 +174,76 @@ export type Data = {
     subject_template: string;
   }[];
 };
+
+// Delivery labels are derived only from recorded outcomes for the current address.
+// A generic hard bounce is not proof that the mailbox does not exist.
+export type DeliveryStatus = "invalid_email" | "invalid_domain" | "hard_bounce" | "temporary_delivery_failure" | "delivery_expired" | "delivery_blocked" | "delivery_failure" | "delivered";
+type DeliveryLabel = { delivery_status: DeliveryStatus; delivery_reason: string };
+export function deliveryLabel(m: Message): DeliveryLabel | undefined {
+  if (m.direction !== "outgoing") return;
+  if (m.bulko_event === "unsubscribed" || m.bulko_event === "complained") return;
+  const state = m.delivery_state || m.status;
+  if (state === "delivered") return { delivery_status: "delivered", delivery_reason: "Delivery confirmed by provider." };
+  if (state === "failed") return { delivery_status: "delivery_failure", delivery_reason: "Submission failed; mailbox validity is unknown." };
+  if (state !== "bounced") return;
+  const reason = (m.error_message || "").trim().toLowerCase();
+  const bounce = reason.startsWith("bulko bounce:") ? reason.slice("bulko bounce:".length).trim() : "";
+  if (/(?:^|\s)5\.1\.1(?:\s|$)/.test(bounce) || ["invalid_email", "mailbox_not_found", "user_unknown"].includes(bounce))
+    return { delivery_status: "invalid_email", delivery_reason: "Provider reported that the mailbox does not exist." };
+  if (/(?:^|\s)5\.1\.2(?:\s|$)/.test(bounce) || bounce === "invalid_domain")
+    return { delivery_status: "invalid_domain", delivery_reason: "Provider reported an invalid destination domain." };
+  if (bounce === "hard") return { delivery_status: "hard_bounce", delivery_reason: "Hard bounce; specific mailbox rejection reason not provided." };
+  if (bounce === "soft") return { delivery_status: "temporary_delivery_failure", delivery_reason: "Soft bounce; precise cause not provided." };
+  if (bounce === "expired") return { delivery_status: "delivery_expired", delivery_reason: "Delivery attempts expired; mailbox validity is unknown." };
+  if (bounce === "blocked" || /(?:^|\s)5\.7\.\d+(?:\s|$)/.test(bounce))
+    return { delivery_status: "delivery_blocked", delivery_reason: "Provider reported a policy or delivery block." };
+  return { delivery_status: "delivery_failure", delivery_reason: "Bounce reported; specific cause not established." };
+}
+export function withDeliveryStatuses(orgs: Row[], candidates: Row[], messages: Message[]) {
+  const email = (value?: string) => (value || "").trim().toLowerCase();
+  const host = (value?: string) => {
+    try { return new URL(url(value)).hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, ""); }
+    catch { return ""; }
+  };
+  const latest = new Map<string, { label: DeliveryLabel; time: number; id: string }>();
+  const byId = new Map(orgs.map(o => [o.id,o]));
+  for (const m of messages) {
+    const o = byId.get(m.organization_id);
+    if (!o || !email(o.contact_email) || email(m.to_email) !== email(o.contact_email)) continue;
+    const label = deliveryLabel(m);
+    if (!label) continue;
+    const time = Date.parse(m.sent_at || m.created_at || "");
+    if (!Number.isFinite(time)) continue;
+    const old = latest.get(o.id);
+    if (!old || time > old.time || (time === old.time && m.id > old.id)) latest.set(o.id,{label,time,id:m.id});
+  }
+  const enriched = orgs.map(o => ({ ...o, ...latest.get(o.id)?.label }));
+  const byHost = new Map<string, Row[]>();
+  for (const o of enriched) {
+    const domain = host(o.website_url);
+    if (domain) byHost.set(domain,[...(byHost.get(domain) || []),o]);
+  }
+  const matchingOrg = (c: Row) => {
+    const matches = byHost.get(host(c.website_url));
+    return matches?.length === 1 ? matches[0] : undefined;
+  };
+  const mapped = candidates.map(c => {
+    const o = matchingOrg(c);
+    return o?.delivery_status ? { ...c, delivery_status:o.delivery_status, delivery_reason:o.delivery_reason } : c;
+  });
+  return { orgs: enriched, candidates: mapped };
+}
+
 // The reply worker already records the unsubscribe and suppresses sending.
 // Reflect that durable evidence in the research list without rewriting a
 // candidate's original qualification outcome. Match only the website host
 // (ignoring ordinary www), never an organization name or a partial domain.
 export function withResearchUnsubscribeStatuses(d: Data): Data {
   const optedOutIds = new Set(d.messages
-    .filter((m) => m.direction === "incoming" && m.response_category === "unsubscribe")
+    .filter((m) => (m.direction === "incoming" && m.response_category === "unsubscribe") || (m.direction === "outgoing" && m.bulko_event === "unsubscribed"))
     .map((m) => m.organization_id));
   for (const s of d.blocked) {
-    if (s.reason?.trim().toLowerCase() === "opt-out by email" && s.organization_id)
+    if (["opt-out by email","bulko: unsubscribed"].includes(s.reason?.trim().toLowerCase() || "") && s.organization_id)
       optedOutIds.add(s.organization_id);
   }
   const host = (value?: string) => {
