@@ -199,6 +199,7 @@
   border-radius: 22px;
   padding: 5px 12px;
 }
+.oa .oaTag[data-state="delivered"],
 .oa .oaTag[data-state="approved"],
 .oa .oaTag[data-state="qualified"],
 .oa .oaTag[data-state="active"],
@@ -206,6 +207,8 @@
   background: #d9f6e3;
   color: #165239;
 }
+.oa .oaTag[data-state="temporary_delivery_failure"],
+.oa .oaTag[data-state="delivery_expired"],
 .oa .oaTag[data-state="sending paused"],
 .oa .oaTag[data-state="permission_hold"],
 .oa .oaTag[data-state="deferred"],
@@ -214,6 +217,11 @@
   color: #774910;
 }
 .oa .oaError,
+.oa .oaTag[data-state="invalid_email"],
+.oa .oaTag[data-state="invalid_domain"],
+.oa .oaTag[data-state="hard_bounce"],
+.oa .oaTag[data-state="delivery_blocked"],
+.oa .oaTag[data-state="delivery_failure"],
 .oa .oaTag[data-state="suppressed"],
 .oa .oaTag[data-state="unsubscribed"],
 .oa .oaTag[data-state="doesn't qualify"],
