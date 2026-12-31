@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runResearchPilot } from '../lib/outreach/research-pilot.ts';
+const snapshot = { reserve: 2, target: 50, autoApprove: true };
+const readDatabase = async () => snapshot;
+const ok = () => new Response(JSON.stringify({ elements: [{ type: 'count', tags: { total: '4' } }] }));
+const run = (fetcher, read = readDatabase) => { const events = []; return runResearchPilot({readDatabase:read,fetcher,log:e=>events.push(e)}).then(result=>({result,events})); };
+test('records a database read and provider count, without contact data', async()=>{const {result,events}=await run(async (url,init)=>{assert.equal(url,'https://overpass.private.coffee/api/interpreter');assert.equal(init.redirect,'error');assert.ok(init.body.toString().includes('out+count'));return ok();}); assert.equal(result.status,'ok');assert.equal(result.organizationCount,4);assert.equal(result.reserve,2);assert.deepEqual(events.map(e=>[e.stage,e.state]),[['database','started'],['database','completed'],['provider','started'],['provider','completed']]);assert.ok(events.every(e=>e.runId===result.runId));});
+test('database failure prevents network request',async()=>{let called=false;const {result}=await run(async()=>{called=true;return ok();},async()=>{throw new Error('database unavailable');});assert.equal(result.status,'database_unavailable');assert.equal(called,false);});
+test('invalid database snapshot prevents provider request',async()=>{const {result}=await run(async()=>{assert.fail('provider should not run');},async()=>({reserve:-1,target:50,autoApprove:true}));assert.equal(result.status,'database_unavailable');});
+test('gateway errors are diagnosed with HTTP status',async()=>{const {result,events}=await run(async()=>new Response('gateway error',{status:504}));assert.equal(result.status,'provider_http_error');assert.equal(result.httpStatus,504);assert.equal(events.at(-1).httpStatus,504);});
+test('network failure is categorized without leaking error data',async()=>{const {result}=await run(async()=>{throw new Error('simulated secret');});assert.equal(result.status,'provider_network_error');assert.ok(!JSON.stringify(result).includes('simulated secret'));});
+test('timeout is recorded separately',async()=>{const {result}=await run(async()=>{throw new DOMException('timed out','TimeoutError');});assert.equal(result.status,'provider_timeout');});
+test('provider error in a 200 response is not a success',async()=>{const {result}=await run(async()=>new Response(JSON.stringify({remark:'timeout',elements:[{type:'count',tags:{total:'0'}}]})));assert.equal(result.status,'provider_invalid_response');});
+test('rejects oversized responses',async()=>{const {result}=await run(async()=>new Response('x'.repeat(65537)));assert.equal(result.status,'provider_invalid_response');});
+test('zero count is a valid response, not qualification',async()=>{const {result}=await run(async()=>new Response(JSON.stringify({elements:[{type:'count',tags:{total:'0'}}]})));assert.equal(result.status,'ok');assert.equal(result.organizationCount,0);});

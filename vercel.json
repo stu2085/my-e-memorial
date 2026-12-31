@@ -47,6 +47,10 @@
     {
       "path": "/api/cron/memorial-indexnow",
       "schedule": "6 * * * *"
+    },
+    {
+      "path": "/api/cron/outreach-research-pilot",
+      "schedule": "17 * * * *"
     }
   ]
 }
