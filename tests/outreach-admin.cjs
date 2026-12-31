@@ -208,3 +208,81 @@ console.log("Outreach model checks passed");
   assert.equal(model.withResearchUnsubscribeStatuses({ ...d, messages: [], blocked: [{ organization_id: "one", reason: "Opt-out by email" }] }).candidates[0].status, "unsubscribed");
   console.log("Research unsubscribe status checks passed");
 }
+
+{
+  const domains = [
+    { domain: "online-memorial-guide.example", status: "needs_review", research_note: "US operator unverified", checked_at: "2026-12-29T03:00:00Z" },
+    { domain: "royerfuneralhome.example", status: "needs_review", research_note: "No verified email", checked_at: "2026-12-29T04:00:00Z" },
+    { domain: "a.example", status: "pending", research_note: null, checked_at: null },
+    { domain: "b.example", status: "ineligible", research_note: "Irrelevant", checked_at: "2026-12-28T04:00:00Z" },
+  ];
+  const names = (search, status, sort) => model.filterCompetitorDomains(domains, search, status, sort).map(r => r.domain);
+  assert.deepEqual(names("Royer Funeral Home", "", "recent"), ["royerfuneralhome.example"]);
+  assert.deepEqual(names("online memorial guide", "needs_review", "recent"), ["online-memorial-guide.example"]);
+  assert.deepEqual(names("verified email", "", "domain"), ["royerfuneralhome.example"]);
+  assert.deepEqual(names("", "needs_review", "recent"), ["royerfuneralhome.example", "online-memorial-guide.example"]);
+  assert.deepEqual(names("", "", "status"), ["a.example", "online-memorial-guide.example", "royerfuneralhome.example", "b.example"]);
+  assert.deepEqual(names("", "pending", "domain"), ["a.example"]);
+  assert.deepEqual(names("nonexistent", "", "recent"), []);
+  assert.equal(domains[0].domain, "online-memorial-guide.example");
+  console.log("Competitor domain search, status and sort checks passed");
+}
+
+// Exercise the actual route with a read-only fake Supabase client: admin-only,
+// stable pagination across >500 rows, errors do not masquerade as empty lists.
+(async () => {
+  const routeSource = fs.readFileSync("app/api/admin/outreach/route.ts", "utf8");
+  const adminEmail = routeSource.match(/const ADMIN_EMAIL = "([^"]+)"/)[1];
+  const fakeRows = Array.from({ length: 501 }, (_, i) => ({ domain: `site-${String(i).padStart(3, "0")}.example`, status: "pending" }));
+  const calls = [];
+  let queryError = false;
+  const fakeDb = {
+    auth: { getUser: async (token) => ({ data: { user: { email: token === "admin" || token === "unconfirmed" ? adminEmail : "other@example.org", email_confirmed_at: token === "unconfirmed" ? null : "2026-12-30" } }, error: null }) },
+    from(table) {
+      assert.equal(table, "outreach_competitor_domains");
+      return { select(fields) {
+        assert.ok(fields.includes("domain,website_url,status,research_note,evidence_url,checked_at"));
+        assert.ok(!fields.includes("contact_email"));
+        return { order(column) {
+          assert.equal(column, "domain");
+          return { async range(first, last) {
+            calls.push([first, last]);
+            return queryError ? { error: Error("read failed") } : { data: fakeRows.slice(first, last + 1), error: null };
+          } };
+        } };
+      } };
+    },
+  };
+  const route = {};
+  const modules = {
+    "next/server": { NextResponse: { json: (body, options) => new Response(JSON.stringify(body), options) } },
+    "@supabase/supabase-js": { createClient: () => fakeDb },
+    "../../../admin/outreach/model": model,
+    "../../../../lib/partners": {}, "../../../../lib/outreach/smtp": {}, "../../../../lib/outreach/test-mail": {},
+  };
+  const transpiled = ts.transpileModule(routeSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  new Function("require", "exports", transpiled)((name) => { assert.ok(name in modules, name); return modules[name]; }, route);
+  const oldUrl = process.env.NEXT_PUBLIC_SUPABASE_URL, oldKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.invalid";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "fake-test-key";
+  const execute = (token) => route.POST(new Request("https://example.invalid/api/admin/outreach", {
+    method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify({ action: "competitorDomains" }),
+  }));
+  try {
+    assert.equal((await execute()).status, 401);
+    assert.equal((await execute("other")).status, 403);
+    assert.equal((await execute("unconfirmed")).status, 403);
+    assert.equal(calls.length, 0);
+    const response = await execute("admin");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    assert.deepEqual((await response.json()).domains, fakeRows);
+    assert.deepEqual(calls, [[0, 499], [500, 999]]);
+    queryError = true;
+    assert.equal((await execute("admin")).status, 500);
+    console.log("Competitor domains API authentication and read-only pagination checks passed");
+  } finally {
+    if (oldUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = oldUrl;
+    if (oldKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = oldKey;
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });
