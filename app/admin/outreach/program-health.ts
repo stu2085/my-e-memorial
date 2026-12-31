@@ -28,9 +28,14 @@ export type ProgramHealth = {
   last_sent: string | null;
   last_assessment: string | null;
   candidates_waiting: number;
-  jobs: { ready: number; waiting_capacity: number; needs_evidence: number; held: number; last_approved: string | null; last_job_update: string | null } | null;
+  jobs: { ready: number; waiting_capacity: number; needs_evidence: number; held: number; last_approved: string | null; last_job_update: string | null;
+    errors?: number; retryable_errors?: number;
+    last_error?: { candidate: string; result: string; attempts: number; at: string } | null;
+  } | null;
   recovery: { active: boolean; last_run: { status: string; started_at: string; completed_at: string | null } | null; last_success_at: string | null } | null;
-  domains: { pending: number; held: number; last_review: string | null } | null;
+  domains: { pending: number; held: number; last_review: string | null;
+    last_domain?: { domain: string; status: string; at: string } | null;
+  } | null;
   messages: { used: number; accepted: number; delivered: number; followups_accepted: number; queued: number; bounced: number; failed: number };
   sender: Worker | null;
   backlinks: Worker | null;
@@ -92,7 +97,8 @@ export function programHealthItems(h: ProgramHealth): HealthItem[] {
   };
   const backlog = h.domains ? h.domains.pending + h.domains.held : null;
   const jobs = h.jobs;
-  q.detail = `Approved reserve: ${h.reserve ?? "unknown"}/${h.reserve_target}. ${backlog === null ? "Domain backlog unknown." : `${h.domains!.pending} unreviewed domains · ${h.domains!.held} deferred or under review.`} ${jobs ? `${jobs.ready} ready jobs · ${jobs.needs_evidence} need evidence · ${jobs.held} permission holds · ${jobs.waiting_capacity} waiting for capacity.` : ""}`;
+  q.detail = `Approved reserve: ${h.reserve ?? "unknown"}/${h.reserve_target}. ${backlog === null ? "Domain backlog unknown." : `${h.domains!.pending} unreviewed domains · ${h.domains!.held} deferred or under review.`} ${jobs ? `${jobs.ready} ready jobs · ${jobs.needs_evidence} need evidence · ${jobs.held} held jobs · ${jobs.waiting_capacity} waiting for capacity.` : ""}`;
+  if (jobs?.errors !== undefined) q.detail += ` ${jobs.errors} qualification errors (${jobs.retryable_errors ?? 0} eligible for automatic retry).`;
   const qualificationState = (tone: Tone, status: string, reason: string) => Object.assign(q, {tone, status, reason});
   if (!h.auto_approve) qualificationState("attention", "Automatic approval paused", "Qualified letters may require manual approval before they can enter the sending queue.");
   else if (h.reserve !== null && h.reserve >= h.reserve_target) qualificationState("waiting", "Reserve target reached", "Replenishment can wait until the approved reserve falls below its target.");
@@ -102,6 +108,10 @@ export function programHealthItems(h: ProgramHealth): HealthItem[] {
         ["failed"].includes(h.recovery.last_run?.status || ""))
         qualificationState("attention", "Ready jobs not reliably processing", "Evidence is queued but the qualification recovery scheduler is inactive, failing, or has no recent successful run.");
       else qualificationState("ok", "Ready evidence queued", "Recovery is running; ready jobs can be processed. This does not establish that new prospects are being discovered.");
+    } else if (jobs.errors) {
+      if (jobs.retryable_errors === jobs.errors && h.recovery?.active && minutes(now, h.recovery.last_success_at) <= 5 && h.recovery.last_run?.status !== "failed")
+        qualificationState("waiting", "Automatic retry scheduled", "Previously saved evidence encountered a temporary database conflict. The native recovery worker retries eligible jobs after their backoff delay.");
+      else qualificationState("attention", "Qualification errors need review", "One or more saved-evidence jobs failed. Only recognized temporary transaction or lock conflicts can be automatically retried; other failures need review.");
     } else if ((backlog ?? 0) > 0 || jobs.needs_evidence > 0 || jobs.held > 0 || h.candidates_waiting > 0)
       qualificationState("attention", "Waiting — verified evidence", `No ready qualification jobs exist despite a reserve below target. ${h.direct_research_enabled ? "Direct research is enabled, but an active discovery worker has not been verified." : "Direct research is disabled; a separate authorized discovery source must supply evidence."} Permission holds must remain protected.`);
     else if (backlog === null) qualificationState("unknown", "Domain backlog unavailable", "No ready jobs are recorded, but the domain inventory could not be verified.");
@@ -112,7 +122,23 @@ export function programHealthItems(h: ProgramHealth): HealthItem[] {
     if (!h.recovery.active) Object.assign(recovery,{tone:"attention",status:"Stopped",reason:"The database recovery cron is inactive."});
     else if (h.recovery.last_run?.status === "failed") Object.assign(recovery,{tone:"attention",status:"Failed",reason:"The latest database recovery job failed.",since:h.recovery.last_run.started_at});
     else if (minutes(now,h.recovery.last_success_at)>5) Object.assign(recovery,{tone:"attention",status:"No recent successful run",reason:"No successful recovery execution has been recorded in the last five minutes."});
-    else Object.assign(recovery,{tone:"ok",status:"Running on schedule",reason:"Recent successful execution recorded. This worker processes saved evidence; it does not discover or verify new contacts."});
+    else if (jobs?.errors) {
+      const remaining = jobs.errors - (jobs.retryable_errors ?? 0);
+      Object.assign(recovery, remaining > 0
+        ? {tone:"attention",status:"Some jobs need review",reason:`${remaining} error(s) are not eligible for automatic retry. Other ready evidence can continue processing.`}
+        : {tone:"waiting",status:"Retry scheduled",reason:"The recovery worker is running. Known temporary database conflicts are retried after 5, 10 or 15 minutes, at most three retries per saved job."});
+    } else Object.assign(recovery,{tone:"ok",status:"Running on schedule",reason:"Recent successful execution recorded. This worker processes saved evidence; it does not discover or verify new contacts."});
+  }
+  if (jobs?.errors !== undefined) {
+    recovery.detail = `${jobs.errors} unresolved native qualification errors · ${jobs.retryable_errors ?? 0} eligible for retry.`;
+    if (jobs.last_error) {
+      const failure = jobs.last_error;
+      const codes: Record<string, string> = {
+        error_40001: "Serialization conflict (40001)", error_40P01: "Database deadlock (40P01)", error_55P03: "Lock unavailable (55P03)",
+      };
+      recovery.detail += ` Latest unresolved failure: ${failure.candidate} — ${codes[failure.result] || failure.result} · ${failure.attempts} attempt(s).`;
+      recovery.since ??= failure.at;
+    }
   }
   const replies: HealthItem = {name:"Incoming replies", tone:replyBlocked?"attention":"ok", status:repliesFailed?"Last check failed":replyAge>10||replyAge<0?"Check overdue":"Up to date", reason:replyBlocked?"Sending waits for a fresh successful reply check. Check email integration and scheduler if this persists.":"A successful reply check was recorded within the last 10 minutes.", lastSuccess:h.reply_checked_at, since:repliesFailed?h.reply_check_failed_at:null};
   const followups: HealthItem = {
