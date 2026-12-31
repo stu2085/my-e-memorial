@@ -157,7 +157,6 @@ export async function GET(req: Request) {
   let indexed:unknown={status:"disabled"};
   if(process.env.OUTREACH_INDEXED_SEARCH_ENABLED==="true") {
     if(result.status!=="ok")indexed={status:"database_snapshot_unconfirmed"};
-    else if(result.reserve>=result.target)indexed={status:"reserve_full"};
     else if(process.env.OUTREACH_INDEXED_SEARCH_PERMISSION_CONFIRMED!=="true")indexed={status:"provider_permission_unconfirmed"};
     else if(!process.env.EXA_API_KEY?.trim())indexed={status:"missing_free_plan_key"};
     else {
