@@ -45,7 +45,10 @@ export default function ProgramHealth({load}: {load:()=>Promise<Snapshot>}) {
           <div className="oaHealthItemHeader"><b>{i.name}</b><span className="oaHealthState">{i.status}</span></div>
           <p>{i.reason}</p>
           {i.detail&&<p>{i.detail}</p>}
-          {i.name==="Prospect qualification"&&<small>Last prospect review: {time(snapshot.domains?.last_review||snapshot.last_assessment)} · Last automatic approval: {time(i.lastSuccess)}</small>}
+          {i.name==="Prospect qualification"&&<>
+            <small>Last prospect review: {time(snapshot.domains?.last_review||snapshot.last_assessment)} · Last automatic approval: {time(i.lastSuccess)}</small>
+            {snapshot.domains?.last_domain&&<p>Last saved domain: <b>{snapshot.domains.last_domain.domain}</b> · {snapshot.domains.last_domain.status.replaceAll("_"," ")} · {time(snapshot.domains.last_domain.at)}</p>}
+          </>}
           {i.name==="New outreach emails"&&<small>Last accepted message: {time(i.lastSuccess)} · Last sender completion: {time(snapshot.sender?.completed_at)} · Last successful run: {time(snapshot.sender?.last_success_at)}</small>}
           {i.name==="Qualification recovery scheduler"&&<small>Last successful run: {time(i.lastSuccess)}</small>}
           {i.name==="Incoming replies"&&<small>Last successful check: {time(i.lastSuccess)}</small>}
