@@ -695,7 +695,7 @@ export default function OutreachClient() {
               </div>
               <p>
                 {research
-                  ? "Review the source and business contact before saving a letter. Permission holds need authorization; Doesn’t qualify means the candidate was rejected. Unsubscribed means an opt-out by email was recorded; no further outreach. Weekly research reports can be entered using Add organization."
+                  ? "Verify the source and business contact before saving a letter. Delivery results reflect recorded provider feedback; generic bounces are not proof of an invalid email. Permission holds and opt-outs remain in force."
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
               <div className="oaLine">
@@ -791,7 +791,23 @@ export default function OutreachClient() {
                   Reject ({chosen.length})
                 </button>
               </div>
-              {!visible.length && <p>No matching records.</p>}
+              {research && d.orgs.some((o) => o.delivery_status && o.delivery_status !== "delivered") && (
+                <details>
+                  <summary>Organizations with delivery problems ({d.orgs.filter(o => o.delivery_status && o.delivery_status !== "delivered").length})</summary>
+                  {d.orgs.filter(o => o.delivery_status && o.delivery_status !== "delivered").map(o => (
+                    <article key={"delivery-" + o.id}>
+                      <div className="oaGrow">
+                        <b>{o.organization_name}</b>
+                        <p>{o.delivery_reason}</p>
+                        <External href={o.website_url}>Website</External>
+                      </div>
+                      <Status v={o.delivery_status!} />
+                      {suppressed(d, o) && <Status v="suppressed" />}
+                    </article>
+                  ))}
+                </details>
+              )}
+              {!visible.length && <p>No matching records.</p>
               {visible.map((r) => (
                 <article key={r.id}>
                   <input
@@ -834,7 +850,9 @@ export default function OutreachClient() {
                       </details>
                     )}
                   </div>
+                  {r.delivery_reason && <small>{r.delivery_reason}</small>}
                   <Status v={status(r)} />
+                  {r.delivery_status && status(r) !== r.delivery_status && <Status v={r.delivery_status} />}
                   {(!research || eligible(r)) && (
                     <button
                       onClick={() => {
