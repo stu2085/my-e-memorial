@@ -77,13 +77,13 @@ export async function POST(req: Request) {
       )
       .eq("id", 1)
       .single();
-  async function rows(table: string, fields: string) {
+  async function rows(table: string, fields: string, orderColumn = "id") {
     const result: unknown[] = [];
     for (let start = 0; ; start += 500) {
       const res = await db
         .from("outreach_" + table)
         .select(fields)
-        .order("id")
+        .order(orderColumn)
         .range(start, start + 499);
       if (res.error) throw Error("Read failed");
       result.push(...res.data);
@@ -103,6 +103,14 @@ export async function POST(req: Request) {
         smtp_configured: smtpConfigured(),
         webhook_configured: !!process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_"),
       });
+    }
+    if (op === "competitorDomains") {
+      // Read-only, administrator-authenticated inventory; fetch in stable domain order.
+      return ok({ domains: await rows(
+        "competitor_domains",
+        "domain,website_url,status,research_note,evidence_url,checked_at,everloved_backlinks,forevermissed_backlinks",
+        "domain",
+      ) });
     }
     if (op === "load") {
       const [

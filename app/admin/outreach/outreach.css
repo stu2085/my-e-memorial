@@ -200,6 +200,7 @@
   padding: 5px 12px;
 }
 .oa .oaTag[data-state="approved"],
+.oa .oaTag[data-state="qualified"],
 .oa .oaTag[data-state="active"],
 .oa .oaNotice {
   background: #d9f6e3;
@@ -207,6 +208,7 @@
 }
 .oa .oaTag[data-state="sending paused"],
 .oa .oaTag[data-state="permission_hold"],
+.oa .oaTag[data-state="deferred"],
 .oa .oaTag[data-state="needs_review"] {
   background: #fff0ce;
   color: #774910;
@@ -215,6 +217,7 @@
 .oa .oaTag[data-state="suppressed"],
 .oa .oaTag[data-state="unsubscribed"],
 .oa .oaTag[data-state="doesn't qualify"],
+.oa .oaTag[data-state="ineligible"],
 .oa .oaTag[data-state="rejected"] {
   background: #ffe7e0;
   color: #892711;
