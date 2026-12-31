@@ -1,94 +1,64 @@
-// Diagnostic only: no contact addresses, prospect writes, approvals, or sending.
-const PROVIDER = "https://overpass.private.coffee/api/interpreter";
-const QUERY = '[out:json][timeout:8];nwr["shop"="funeral_directors"](40.00,-76.36,40.10,-76.25);out count;';
-const MAX_BYTES = 65536;
-const PROVIDER_BUDGET_MS = 16000;
-const RETRY_DELAY_MS = 2000;
-const REQUEST_LIMIT_MS = 12000;
-
+// Read-only diagnostic of the existing competitor queue. No provider calls, prospect writes, approvals, or sending.
 type Snapshot = { reserve: number; target: number; autoApprove: boolean };
-type Stage = "database" | "provider";
-type Failure = "database_unavailable" | "provider_http_error" | "provider_timeout" | "provider_network_error" | "provider_invalid_response";
-type RetrySkippedReason = "status_not_retryable" | "attempt_limit" | "retry_after_header" | "insufficient_budget" | "budget_expired_after_delay";
-type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed" | "retry_scheduled"; elapsedMs?: number; failure?: Failure; httpStatus?: number; attempt?: number; retryDelayMs?: number; retrySkippedReason?: RetrySkippedReason; retryAfterSeconds?: number };
-type Input = { readDatabase: () => Promise<Snapshot>; fetcher?: typeof fetch; log: (event: Event) => void };
-
-async function boundedText(response: Response) {
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("missing body");
-  const decoder = new TextDecoder();
-  let bytes = 0, text = "";
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return text + decoder.decode();
-      bytes += value.byteLength;
-      if (bytes > MAX_BYTES) throw new Error("oversized body");
-      text += decoder.decode(value, { stream: true });
-    }
-  } finally { await reader.cancel().catch(() => {}); }
-}
-
-export async function runResearchPilot({ readDatabase, fetcher = fetch, log }: Input) {
+type QueueRow = { domain: string; status: string; everloved_backlinks: number; forevermissed_backlinks: number };
+type QueueSnapshot = { rows: unknown[]; count: number };
+type Stage = "database" | "queue" | "prospect";
+type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed" | "skipped"; elapsedMs?: number; failure?: "database_unavailable" | "queue_unavailable" | "invalid_queue_record"; domain?: string; outcome?: "selected_for_research" | "invalid_queue_record"; queueCount?: number; selected?: number; skipped?: number };
+type Input = { readDatabase: () => Promise<Snapshot>; readQueue: () => Promise<QueueSnapshot>; log: (event: Event) => void };
+const SAMPLE_SIZE = 5;
+const MAX_QUEUE = 1000;
+const count = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+const valid = (row: unknown): row is QueueRow => {
+  if (!row || typeof row !== "object") return false;
+  const r = row as Partial<QueueRow>;
+  return typeof r.domain === "string" && r.domain.length <= 253 && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(r.domain) &&
+    (r.status === "pending" || r.status === "deferred") && count(r.everloved_backlinks) && count(r.forevermissed_backlinks);
+};
+const priority = (d: string) => /hospice|bereav|grief|genealog|history|historic|heritage|ancestr|familytree|archives|library|museum|roots|palliative/i.test(d) ? 1 :
+  /funeral|cemet|mortuar|cremat|memorial|senior|aging|assistedliving|nursinghome|family|community|society|support|care/i.test(d) ? 2 : /\.(org|edu|gov)$/i.test(d) ? 3 : 4;
+const both = (r: QueueRow) => Number(r.everloved_backlinks > 0 && r.forevermissed_backlinks > 0);
+const total = (r: QueueRow) => r.everloved_backlinks + r.forevermissed_backlinks;
+export async function runResearchPilot({ readDatabase, readQueue, log }: Input) {
   const runId = crypto.randomUUID();
   const emit = (event: Omit<Event, "runId">) => log({ runId, ...event });
   const start = Date.now();
+  const mode = "queue_read_only" as const;
+  const qualificationPerformed = false;
   emit({ stage: "database", state: "started" });
   let snapshot: Snapshot;
   try {
     snapshot = await readDatabase();
-    if (!Number.isSafeInteger(snapshot.reserve) || snapshot.reserve < 0 || !Number.isSafeInteger(snapshot.target) || snapshot.target < 0 || typeof snapshot.autoApprove !== "boolean") throw new Error("invalid snapshot");
+    if (!count(snapshot.reserve) || !count(snapshot.target) || typeof snapshot.autoApprove !== "boolean") throw new Error("invalid snapshot");
   } catch {
     emit({ stage: "database", state: "failed", failure: "database_unavailable", elapsedMs: Date.now() - start });
-    return { runId, status: "database_unavailable" as const, elapsedMs: Date.now() - start };
+    return { runId, status: "database_unavailable" as const, mode, qualificationPerformed, elapsedMs: Date.now() - start };
   }
   emit({ stage: "database", state: "completed", elapsedMs: Date.now() - start });
-  const providerStart = Date.now();
-  const deadline = providerStart + PROVIDER_BUDGET_MS;
-  let attempt = 1;
-  const failed = (failure: Failure, httpStatus?: number, retrySkippedReason?: RetrySkippedReason, retryAfterSeconds?: number) => {
-    emit({ stage: "provider", state: "failed", attempt, failure, httpStatus, elapsedMs: Date.now() - providerStart, retrySkippedReason, retryAfterSeconds });
-    return { runId, status: failure, ...snapshot, httpStatus, attempts: attempt, elapsedMs: Date.now() - start };
-  };
-  let response: Response;
-  let signal: AbortSignal;
-  for (;;) {
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) return failed("provider_timeout");
-    signal = AbortSignal.timeout(Math.min(REQUEST_LIMIT_MS, remaining));
-    emit({ stage: "provider", state: "started", attempt });
-    try {
-      response = await fetcher(PROVIDER, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "MyEMemorialResearchPilot/1.0 (+https://www.myememorial.com)" }, body: new URLSearchParams({ data: QUERY }), signal, redirect: "error", cache: "no-store" });
-    } catch (error) {
-      return failed(signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? "provider_timeout" : "provider_network_error");
-    }
-    if (response.ok) break;
-    await response.body?.cancel().catch(() => {});
-    // Only retry the observed transient gateway failure, once, sequentially.
-    // Never retry an explicit Retry-After instruction or exceed the shared budget.
-    const retryAfter = response.headers.get("Retry-After");
-    if (response.status !== 504) return failed("provider_http_error", response.status, "status_not_retryable");
-    if (attempt !== 1) return failed("provider_http_error", response.status, "attempt_limit");
-    if (retryAfter !== null) {
-      // Never log raw response headers; only a validated, nonnegative numeric delay.
-      const seconds = /^\d+$/.test(retryAfter) ? Number(retryAfter) : NaN;
-      return failed("provider_http_error", response.status, "retry_after_header", Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined);
-    }
-    if (deadline - Date.now() <= RETRY_DELAY_MS + 1000) return failed("provider_http_error", response.status, "insufficient_budget");
-    emit({ stage: "provider", state: "retry_scheduled", attempt, failure: "provider_http_error", httpStatus: 504, retryDelayMs: RETRY_DELAY_MS, elapsedMs: Date.now() - providerStart });
-    await new Promise<void>(resolve => setTimeout(resolve, RETRY_DELAY_MS));
-    if (deadline - Date.now() <= 1000) return failed("provider_http_error", 504, "budget_expired_after_delay");
-    attempt++;
-  }
-  let count: number;
+  const queueStart = Date.now();
+  emit({ stage: "queue", state: "started" });
+  let queue: QueueSnapshot;
   try {
-    const result = JSON.parse(await boundedText(response));
-    if (result.remark || !Array.isArray(result.elements) || result.elements.length !== 1 || result.elements[0].type !== "count") throw new Error("invalid count");
-    const total = result.elements[0].tags?.total;
-    if (typeof total !== "string" || !/^\d+$/.test(total)) throw new Error("invalid count");
-    count = Number(total);
-    if (!Number.isSafeInteger(count) || count < 0) throw new Error("invalid count");
-  } catch (error) { return failed(signal.aborted || (error instanceof Error && error.name === "TimeoutError") ? "provider_timeout" : "provider_invalid_response", response.status); }
-  emit({ stage: "provider", state: "completed", attempt, httpStatus: response.status, elapsedMs: Date.now() - providerStart });
-  return { runId, status: "ok" as const, ...snapshot, organizationCount: count, httpStatus: response.status, attempts: attempt, elapsedMs: Date.now() - start };
+    queue = await readQueue();
+    if (!count(queue.count) || !Array.isArray(queue.rows) || queue.count > MAX_QUEUE || queue.rows.length !== queue.count) throw new Error("invalid or incomplete queue snapshot");
+  } catch {
+    emit({ stage: "queue", state: "failed", failure: "queue_unavailable", elapsedMs: Date.now() - queueStart });
+    return { runId, status: "queue_unavailable" as const, mode, qualificationPerformed, ...snapshot, elapsedMs: Date.now() - start };
+  }
+  const eligible: QueueRow[] = [];
+  const seen = new Set<string>();
+  let skipped = 0;
+  for (const row of queue.rows) {
+    if (!valid(row) || seen.has(row.domain)) {
+      skipped++;
+      emit({ stage: "prospect", state: "skipped", outcome: "invalid_queue_record" });
+      continue;
+    }
+    seen.add(row.domain);
+    eligible.push(row);
+  }
+  eligible.sort((a,b) => priority(a.domain)-priority(b.domain) || both(b)-both(a) || total(b)-total(a) || a.domain.localeCompare(b.domain,"en"));
+  const batch = eligible.slice(0,SAMPLE_SIZE);
+  for (const row of batch) emit({ stage: "prospect", state: "completed", domain: row.domain, outcome: "selected_for_research" });
+  emit({ stage: "queue", state: "completed", queueCount: queue.count, selected: batch.length, skipped, elapsedMs: Date.now() - queueStart });
+  return { runId, status: "ok" as const, mode, qualificationPerformed, ...snapshot, queueCount: queue.count, selected: batch.length, skipped, newApprovals: 0, emailsSent: 0, elapsedMs: Date.now() - start };
 }
