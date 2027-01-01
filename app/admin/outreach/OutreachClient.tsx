@@ -12,6 +12,8 @@ import {
   competitorDomainStatus,
   manualFacebookStatus,
   locationReviewStatus,
+  accessRestrictedStatus,
+  manualBacklinkStatuses,
   filterCompetitorDomains,
   type CompetitorDomain,
   type CompetitorDomainSort,
@@ -49,6 +51,7 @@ const tabs = [
 const label = (v?: string) =>
   v === manualFacebookStatus ? "Requires Manual Facebook Approval" :
   v === locationReviewStatus ? "US Location Unconfirmed" :
+  v === accessRestrictedStatus || v === "permission_hold" ? "Access Restricted - Manual needed" :
   (v || "Unknown").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 const date = (v?: string) =>
   v
@@ -405,7 +408,7 @@ function Editor({
               onChange={(e) => verify(e.target.checked)}
             />{" "}
             I verified this published business contact on the official website or official organization social profile and
-            confirmed it is appropriate for outreach. {edit.backlinkSource && "I also confirmed the organization is based in the United States."}
+            confirmed it is appropriate for outreach. {edit.backlinkSource && "I also confirmed the organization is based in the United States and does not prohibit the proposed outreach."}
           </label>
           <label>
             Why this organization fits
@@ -753,6 +756,7 @@ export default function OutreachClient() {
               {research && <div className="oaLine">
                 <button type="button" onClick={() => {setFilter("needs_review_all");setState("");find("");pick([]);}}>Needs review ({d.candidates.filter(researchNeedsReview).length})</button>
                 <button onClick={() => {setFilter("manual_contact_review");setState("");find("");pick([]);}}>Manual contact review ({d.candidates.filter(manualContactReview).length})</button>
+                <button type="button" onClick={() => {setFilter("permission_hold");setState("");find("");pick([]);}}>Access Restricted - Manual needed ({d.candidates.filter(r=>researchStatus(r)==="permission_hold").length})</button>
                 <small>Needs review includes all unresolved candidates, including permission holds. Manual contact review is a narrower contact or access filter.</small>
               </div>}
               <div className="oaLine">
@@ -1019,6 +1023,7 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
         : !domains ? <p role="status">Loading competitor domains…</p>
         : <>
           <div className="oaLine">
+            <button type="button" onClick={() => {setStatus(accessRestrictedStatus);setQuery("");setPage(1);}}>Access Restricted - Manual needed ({counts.get(accessRestrictedStatus) ?? 0})</button>
             <button type="button" onClick={() => {setStatus(manualFacebookStatus);setQuery("");setPage(1);}}>Requires Manual Facebook Approval ({counts.get(manualFacebookStatus) ?? 0})</button>
             <button type="button" onClick={() => {setStatus(locationReviewStatus);setQuery("");setPage(1);}}>US Location Unconfirmed ({counts.get(locationReviewStatus) ?? 0})</button>
             <small>Confirm the organization is US-based before verifying its published business contact. No automatic Facebook requests are made.</small>
@@ -1051,9 +1056,10 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
               <External href={r.website_url ?? undefined}>Website</External>{" "}
               <External href={r.evidence_url ?? undefined}>Saved evidence</External>{" "}
               <External href={r.contact_discovery?.facebook_url ?? undefined}>Official Facebook (manual check)</External>
-              {[manualFacebookStatus, locationReviewStatus].includes(displayStatus(r)) && <>
+              {manualBacklinkStatuses.includes(displayStatus(r)) && <>
+                {displayStatus(r) === accessRestrictedStatus && <p>Automatic access or permission could not be established. Manually verify the US organization, published business contact and suitability for outreach.</p>}
                 {displayStatus(r) === locationReviewStatus && <p>Confirm a US business location before adding this prospect.</p>}
-                {!r.contact_discovery?.facebook_url && <p>No official Facebook link saved. Find the official page manually.</p>}
+                {!r.contact_discovery?.facebook_url && displayStatus(r) === manualFacebookStatus && <p>No official Facebook link saved. Find the official page manually.</p>}
                 <button type="button" disabled={disposing} onClick={() => onManualAdd(r)}>Add verified prospect</button>
                 <button type="button" disabled={disposing} onClick={async () => {
                   if (dispositionGuard.current) return;
