@@ -1026,8 +1026,10 @@ function CompetitorDomains({ refresh }: { refresh: number }) {
               <p>Last checked: {checked(r.checked_at)}</p>
               <p>EverLoved backlinks: {r.everloved_backlinks} · ForeverMissed backlinks: {r.forevermissed_backlinks}</p>
               <p style={{ whiteSpace: "pre-wrap" }}>{r.research_note || (r.status === "pending" ? "Not yet reviewed." : "No saved qualification note.")}</p>
+              {r.contact_discovery && <p>Contact discovery: {label(r.contact_discovery.outcome)} · {checked(r.contact_discovery.completed_at)}</p>}
               <External href={r.website_url ?? undefined}>Website</External>{" "}
-              <External href={r.evidence_url ?? undefined}>Saved evidence</External>
+              <External href={r.evidence_url ?? undefined}>Saved evidence</External>{" "}
+              <External href={r.contact_discovery?.facebook_url ?? undefined}>Official Facebook (manual check)</External>
             </div>
             <Status v={r.status} />
           </article>)}
