@@ -31,7 +31,7 @@ for (const reason of ["review_mailbox","role_mailbox_unverified","website_terms_
 }
 assert.match(ui, /research && <button onClick=\{\(\) => \{open\(\{r,candidate:true,researchDetails:true\}\)/);
 const editResearch=api.split('if (op === "saveResearchDetails") {')[1].split('if (op === "reopenCandidate") {')[0];
-assert.match(editResearch,/source_provenance:\{\.\.\.prior,manual_research\}/);
+assert.match(editResearch,/source_provenance:withManualResearchProvenance\(prior,manual_research\)/);
 assert.match(editResearch,/\.eq\("updated_at",b.version\)/);
 assert.doesNotMatch(editResearch,/\.update\(\{\s*status:|submitOutreach|review_state:/);
 console.log("PASS: all-status research edits preserve approval and history; priority filter excludes closed records");
@@ -56,3 +56,18 @@ assert.doesNotMatch(manualApi,/submitOutreach/);
 const migration=readFileSync(new URL("../supabase/migrations/20270101214443_outreach_manual_verified_prospect_intake.sql",import.meta.url),"utf8");
 for(const guard of ["security invoker","outreach_check_recipient_conflicts","outreach_suppressions","outreach_correspondence","auto_approve","outreach_admin_change('save'","outreach_admin_change('approve'","from public,anon,authenticated","to service_role"]) assert.ok(migration.includes(guard),guard);
 console.log("PASS: manual prospect admission is verified, template-driven, atomic, and separate from discovery");
+
+import {manualResearchFromProvenance,withManualResearchProvenance} from "../app/admin/outreach/model.ts";
+const original=[{method:"original",fit:"original fit",source:"https://fixture.org/"},{method:"prior check"}];
+const annotation={email:"office@fixture.org",source:"https://fixture.org/contact"};
+const result=withManualResearchProvenance(original,annotation);
+assert.deepEqual(result.slice(0,original.length),original);
+assert.deepEqual(result[0],original[0]);
+assert.deepEqual(manualResearchFromProvenance(result),annotation);
+assert.deepEqual(manualResearchFromProvenance([...result,{method:"later check"}]),annotation);
+const next=withManualResearchProvenance(result,{...annotation,email:"info@fixture.org"});
+assert.equal(manualResearchFromProvenance(next).email,"info@fixture.org");
+assert.deepEqual(manualResearchFromProvenance(withManualResearchProvenance({old:"evidence"},annotation)),annotation);
+assert.deepEqual(manualResearchFromProvenance(withManualResearchProvenance(null,annotation)),annotation);
+assert.throws(()=>withManualResearchProvenance("bad data",annotation));
+console.log("PASS: manual research edits preserve legacy array provenance and original qualification evidence.");
