@@ -947,6 +947,8 @@ function CompetitorDomains({ refresh }: { refresh: number }) {
   const [sort, setSort] = useState<CompetitorDomainSort>("recent");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
+  const [importing, setImporting] = useState(false);
+  const [importNote, setImportNote] = useState("");
   useEffect(() => {
     let live = true;
     setDomains(null);
@@ -979,7 +981,24 @@ function CompetitorDomains({ refresh }: { refresh: number }) {
       <div className="oaLine">
         <h2>Competitor domains{domains ? ` · ${all.length}` : ""}</h2>
       </div>
-      <p>Review saved domain assessments before they become Research Candidates. This list is read-only.</p>
+      <p>Import a Bing Similar Sites referring-domain CSV with MyEMemorial, EverLoved and ForeverMissed. New domains remain backlink sources until qualified; existing records and outreach history are preserved.</p>
+      <label>Import Bing backlink report
+        <input type="file" accept=".csv,text/csv" disabled={importing} onChange={async (e) => {
+          const input=e.currentTarget, file=input.files?.[0];
+          if (!file) return;
+          if (file.size>512000) { setImportNote("Choose a CSV under 512 KB."); input.value=""; return; }
+          if (!window.confirm("Import new Bing backlink sources only? No prospects will be approved and no email will be sent.")) { input.value=""; return; }
+          setImporting(true); setImportNote("");
+          try {
+            const result=await request("importBingBacklinks",{csv:await file.text()});
+            setImportNote(`Imported ${result.added} new sources; skipped ${result.skipped} of ${result.total} report rows. No emails sent.`);
+            setPage(1);setRetry(n=>n+1);
+          } catch(e) {setImportNote(e instanceof Error ? e.message : "Import not confirmed.");}
+          finally {setImporting(false); input.value="";}
+        }}/>
+      </label>
+      {importing && <p role="status">Importing backlink sources…</p>}
+      {importNote && <p role="status">{importNote}</p>}
       {error ? <div className="oaLine"><p className="oaError" role="alert">{error}</p><button onClick={() => setRetry((n) => n + 1)}>Retry</button></div>
         : !domains ? <p role="status">Loading competitor domains…</p>
         : <>
