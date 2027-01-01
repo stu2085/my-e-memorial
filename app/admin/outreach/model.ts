@@ -80,18 +80,23 @@ export type CompetitorDomain = {
   contact_discovery?: {outcome:string;completed_at:string|null;facebook_url:string|null;failure_detail?:string|null}|null;
 };
 export const manualFacebookStatus = "requires_manual_facebook_approval";
+export const locationReviewStatus = "us_location_unconfirmed";
 export function competitorDomainStatus(r: CompetitorDomain, existingDomains: ReadonlySet<string> = new Set()) {
   const unresolved = ["pending", "needs_review", "deferred"].includes(r.status);
   if (!unresolved) return r.status;
   if (existingDomains.has(r.domain.toLowerCase().replace(/^www\./, ""))) return "existing_prospect";
   const attempt = r.contact_discovery;
-  if (attempt?.outcome === "no_published_contact" ||
-      (attempt?.facebook_url && ["permission_unconfirmed", "identity_unconfirmed", "contact_unavailable"].includes(attempt.outcome)))
-    return manualFacebookStatus;
+  if (attempt?.outcome === "invalid_source" && attempt.failure_detail === "confirmed_outside_us") return "ineligible";
+  if (attempt?.outcome === "no_published_contact") return manualFacebookStatus;
+  if (attempt && ["permission_unconfirmed", "identity_unconfirmed", "contact_unavailable"].includes(attempt.outcome)) {
+    const confirmedUS=attempt.failure_detail?.startsWith("us_location_confirmed");
+    if (!confirmedUS) return locationReviewStatus;
+    if (attempt.facebook_url) return manualFacebookStatus;
+  }
   return r.status;
 }
 export const competitorDomainStatuses = [
-  "pending", "needs_review", "deferred", manualFacebookStatus, "qualified", "existing_prospect", "duplicate", "ineligible",
+  "pending", "needs_review", "deferred", locationReviewStatus, manualFacebookStatus, "qualified", "existing_prospect", "duplicate", "ineligible",
 ];
 export type CompetitorDomainSort = "recent" | "domain" | "status";
 export function filterCompetitorDomains(
