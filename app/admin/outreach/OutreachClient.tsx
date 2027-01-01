@@ -29,9 +29,9 @@ import ProgramHealth from "./ProgramHealth";
 import "./outreach.css";
 
 const tabs = [
+  "Letters",
   "Research",
   "Competitor Domains",
-  "Letters",
   "Activity",
   "Test Email",
   "No response",
@@ -219,6 +219,7 @@ function Editor({
 }) {
   const { candidate } = edit;
   const original = edit.r;
+  const manualAdd = !original && !candidate;
   const manual = candidate ? original?.manual_research : undefined;
   const r = original && manual ? {...original,
     organization_name: manual.name || original.organization_name,
@@ -270,19 +271,22 @@ function Editor({
   return (
     <section className="oaCard">
       <div className="oaLine">
-        <h2>{r?.organization_name || "New organization"}</h2>
+        <h2>{r?.organization_name || "Add prospect"}</h2>
         <button onClick={close}>Back to list</button>
       </div>
       <p>
         {locked
           ? "History retained. Contact edits are locked."
+          : manualAdd
+          ? "Verify the published business address. Adding a prospect automatically prepares and approves the current letter; no email is sent immediately."
           : "Saving creates an unapproved draft. Verify the public business address before approving."}
       </p>
       <form
         onSubmit={(e) => {
           const fields = form(e);
+          if (manualAdd && (!verified || !d.settings.auto_approve)) return;
           void save(
-            "save",
+            manualAdd ? "addManualProspect" : "save",
             {
               ...fields,
               verified,
@@ -290,7 +294,7 @@ function Editor({
               candidate: candidate ? r?.id : undefined,
               version: r?.review_version,
             },
-            "Draft saved. No email sent.",
+            manualAdd ? "Prospect approved and queued. No email sent." : "Draft saved. No email sent.",
             "Letters",
           );
         }}
@@ -390,6 +394,7 @@ function Editor({
             <input
               type="checkbox"
               checked={verified}
+              required={manualAdd}
               onChange={(e) => verify(e.target.checked)}
             />{" "}
             I verified this published business contact on the official website or official organization social profile and
@@ -436,6 +441,7 @@ function Editor({
               name="subject"
               required
               value={subject}
+              readOnly={manualAdd}
               onChange={(e) => setSubject(e.target.value)}
             />
           </label>
@@ -446,6 +452,7 @@ function Editor({
               name="body"
               required
               value={body}
+              readOnly={manualAdd}
               onChange={(e) => setBody(e.target.value)}
             />
           </label>
@@ -463,7 +470,7 @@ function Editor({
               )}
             </pre>
           </details>
-          {!locked && <button className="primary">Save draft</button>}
+          {!locked && <button className="primary" disabled={manualAdd && (!verified || !d.settings.auto_approve)}>{manualAdd ? "Add and approve prospect" : "Save draft"}</button>}
         </fieldset>
       </form>
     </section>
@@ -666,27 +673,6 @@ export default function OutreachClient() {
         <fieldset disabled={busy}>
           <ProgramHealth load={loadProgramHealth} />
           <div className="oaStats" aria-label="Backlink outreach statistics">
-            <div>
-              <small>Prospect Domains Awaiting Qualification</small>
-              <strong>
-                {d.domainQueue
-                  ? d.domainQueue.unreviewed + d.domainQueue.on_hold
-                  : "Unavailable"}
-              </strong>
-              <small style={{ display: "block", marginTop: 6 }}>
-                {d.domainQueue
-                  ? `${d.domainQueue.unreviewed} imported domains awaiting contact check · ${d.domainQueue.on_hold} previously reviewed domains awaiting resolution`
-                  : "Competitor domain backlog unavailable"}
-              </small>
-              <small style={{ display: "block" }}>
-                <button type="button" onClick={() => {
-                  if (edit && !confirm("Close this record without saving?")) return;
-                  go("Research");
-                  setFilter("needs_review_all");
-                }}>{d.candidates.filter(researchNeedsReview).length} candidates needing research or review</button>
-                {" · "}{d.orgs.filter((r) => ready(r) && !suppressed(d, r)).length} letters awaiting approval
-              </small>
-            </div>
             {[
               ["Approved Letters Ready to Send", d.dashboardCounts?.approved_remaining ?? "Unavailable"],
               ["Approved Letters Sent", d.dashboardCounts?.approved_sent ?? "Unavailable"],
@@ -701,7 +687,7 @@ export default function OutreachClient() {
             ))}
           </div>
           <small>
-            Domain, research and approval stages may overlap. Sent counts accepted
+            Sent counts accepted
             initial letters once per approved organization. Contacts include earlier
             recorded outreach; contacts and follow-ups count each organization once.
             Active backlinks count individual verified links.
@@ -719,7 +705,7 @@ export default function OutreachClient() {
                   }
                 }}
               >
-                {t}
+                {t === "Research" ? "Prospect Discovery" : t === "Competitor Domains" ? "Backlink Sources" : t}
               </button>
             ))}
             {!edit && (
@@ -742,11 +728,11 @@ export default function OutreachClient() {
             <section className="oaCard">
               <div className="oaLine">
                 <h2>
-                  {research ? "Research candidates" : "Letter review"} ·{" "}
+                  {research ? "Prospect discovery · research candidates" : "Outreach letters"} ·{" "}
                   {visible.length}
                 </h2>
                 <button className="primary" onClick={() => open({})}>
-                  + Add organization
+                  + Add Prospect
                 </button>
               </div>
               <p>
@@ -754,6 +740,7 @@ export default function OutreachClient() {
                   ? "Verify the source and business contact before saving a letter. Delivery results reflect recorded provider feedback; Hard bounces are classified as invalid email by Bulko; other failures are shown separately. Permission holds and opt-outs remain in force."
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
+              {research && <p>Legacy discovery inventory: {d.domainQueue ? d.domainQueue.unreviewed+d.domainQueue.on_hold : "Unavailable"} unresolved backlink domains. <button type="button" onClick={() => go("Competitor Domains")}>View backlink sources</button></p>}
               {research && <div className="oaLine">
                 <button type="button" onClick={() => {setFilter("needs_review_all");setState("");find("");pick([]);}}>Needs review ({d.candidates.filter(researchNeedsReview).length})</button>
                 <button onClick={() => {setFilter("manual_contact_review");setState("");find("");pick([]);}}>Manual contact review ({d.candidates.filter(manualContactReview).length})</button>
@@ -796,7 +783,7 @@ export default function OutreachClient() {
                     : ["draft", "ready", "approved", "previously_contacted", "responded", "interested", "backlink_added", "no_response", "rejected", "suppressed"]
                   ).map((s) => (
                     <option value={s} key={s}>
-                      {s === "needs_review_all" ? "Needs review (all unresolved)" : label(s)}
+                      {s === "needs_review_all" ? "Needs review (all unresolved)" : !research && s === "draft" ? "Legacy drafts" : !research && s === "ready" ? "Legacy drafts awaiting approval" : label(s)}
                     </option>
                   ))}
                 </select>

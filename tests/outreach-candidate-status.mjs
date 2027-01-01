@@ -39,6 +39,20 @@ console.log("PASS: all-status research edits preserve approval and history; prio
 for (const status of ["pending", "needs_review"]) assert.equal(researchNeedsReview({status}),true);
 for (const status of ["processed", "rejected", "unsubscribed"]) assert.equal(researchNeedsReview({status}),false);
 assert.match(ui, /filter === "needs_review_all" \? researchNeedsReview\(r\)/);
-assert.match(ui, /go\("Research"\);\s*setFilter\("needs_review_all"\)/);
+assert.match(ui, /setFilter\("needs_review_all"\);setState\(""\);find\(""\);pick\(\[\]\)/);
 assert.match(ui, /d\.candidates\.filter\(researchNeedsReview\)\.length/);
 console.log("PASS: one click includes all unresolved research candidates without altering persisted states");
+
+assert.doesNotMatch(ui, /Prospect Domains Awaiting Qualification/);
+assert.match(ui, /"Letters",\s*"Research",\s*"Competitor Domains"/);
+assert.match(ui, /Prospect Discovery/);
+assert.match(ui, /manualAdd \? "addManualProspect" : "save"/);
+assert.match(ui, /Add and approve prospect/);
+const manualApi=api.split('if (op === "addManualProspect") {')[1].split('if (op === "save") {')[0];
+assert.match(manualApi,/VERCEL_ENV !== "production"/);
+assert.match(manualApi,/b\.verified!==true/);
+assert.match(manualApi,/outreach_add_verified_manual_prospect/);
+assert.doesNotMatch(manualApi,/submitOutreach/);
+const migration=readFileSync(new URL("../supabase/migrations/20270101214443_outreach_manual_verified_prospect_intake.sql",import.meta.url),"utf8");
+for(const guard of ["security invoker","outreach_check_recipient_conflicts","outreach_suppressions","outreach_correspondence","auto_approve","outreach_admin_change('save'","outreach_admin_change('approve'","from public,anon,authenticated","to service_role"]) assert.ok(migration.includes(guard),guard);
+console.log("PASS: manual prospect admission is verified, template-driven, atomic, and separate from discovery");

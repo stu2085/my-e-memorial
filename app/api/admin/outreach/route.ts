@@ -358,6 +358,35 @@ export async function POST(req: Request) {
       if (error || !data) return conflict();
       return ok();
     }
+    if (op === "addManualProspect") {
+      // Only new, manually verified contacts. No discovery job or email submission.
+      if (process.env.VERCEL_ENV !== "production")
+        return fail("Preview only: no prospect has been added.", 409);
+      const name=field("name",180), category=field("category"), state=field("state",2);
+      const website=web(field("website",2048)), source=web(field("source",2048));
+      if (!name || !categories.includes(category) || !states.includes(state) ||
+          !website || !source || !email(address) || b.verified!==true || b.id || b.candidate)
+        return invalid();
+      const websiteHost=new URL(website).hostname.toLowerCase().replace(/^www\./,""),
+        sourceHost=new URL(source).hostname.toLowerCase().replace(/^www\./,"");
+      if (new URL(website).port || new URL(source).port ||
+          (websiteHost!==sourceHost && !["facebook.com","m.facebook.com"].includes(sourceHost)))
+        return fail("Use a published contact on the official website or official Facebook page.");
+      const {data,error}=await db.rpc("outreach_add_verified_manual_prospect",{
+        p:{name,category,state,website,source,email:address,verified:true,
+          city:field("city",120),contact:field("contact",120),reason:field("reason",2000)},
+        actor:auth.user.id,
+      });
+      if(error) {
+        if(error.message==="Automatic approval disabled")
+          return fail("Automatic approval is off. No prospect has been added.",409);
+        if(error.message==="Existing or excluded" || error.code==="23505")
+          return fail("This organization or address already exists, was contacted, or is excluded.",409);
+        return fail("The prospect could not be approved. Confirm the business contact and active letter templates.",409);
+      }
+      if(!uuid(data)) return fail("The result could not be confirmed. Refresh before trying again.",503);
+      return ok({id:data,status:"approved"});
+    }
     if (op === "save") {
       const name = field("name"),
         category = field("category"),
