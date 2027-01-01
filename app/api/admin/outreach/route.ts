@@ -158,7 +158,8 @@ export async function POST(req: Request) {
         db
           .from("outreach_templates")
           .select("organization_type,email_type,body_template,subject_template")
-          .not("approved_at", "is", null),
+          .not("approved_at", "is", null)
+          .eq("active", true),
         rows("test_messages", "id,recipient,subject,status,created_at,accepted_at,delivery_confirmed_at,bulko_event"),
         db.rpc("outreach_dashboard_counts"),
         db.from("outreach_competitor_domains")
@@ -323,6 +324,17 @@ export async function POST(req: Request) {
         email: address, verified: b.verified,
         city: field("city"), contact: field("contact"),
       });
+    }
+    if (op === "reopenCandidate") {
+      if (!uuid(b.id)) return invalid();
+      // Admin-only, manual review only. Keep the original research error and
+      // qualification evidence; never approve, promote or remove suppressions.
+      const { data, error } = await db.from("outreach_research_candidates")
+        .update({ status: "needs_review", updated_at: new Date().toISOString(), last_researched_at: new Date().toISOString() })
+        .eq("id", b.id).eq("status", "rejected").eq("country", "US")
+        .select("id").maybeSingle();
+      if (error || !data) return conflict();
+      return ok();
     }
     if (op === "save") {
       const name = field("name"),

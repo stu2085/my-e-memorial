@@ -344,7 +344,7 @@ function Editor({
               checked={verified}
               onChange={(e) => verify(e.target.checked)}
             />{" "}
-            I verified this business contact on the official website and
+            I verified this published business contact on the official website or official organization social profile and
             confirmed it is appropriate for outreach.
           </label>
           <label>
@@ -853,6 +853,12 @@ export default function OutreachClient() {
                   {r.delivery_reason && <small>{r.delivery_reason}</small>}
                   <Status v={status(r)} />
                   {r.delivery_status && status(r) !== r.delivery_status && <Status v={r.delivery_status} />}
+                  {research && r.status === "rejected" && (
+                    <button onClick={() => {
+                      if (window.confirm("Reopen this rejected prospect for manual review? No email will be approved or sent."))
+                        void save("reopenCandidate", { id: r.id }, "Prospect reopened for manual review. Use Review to enter the verified contact. No email sent.");
+                    }}>Reopen for review</button>
+                  )}
                   {(!research || eligible(r)) && (
                     <button
                       onClick={() => {

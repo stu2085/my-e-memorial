@@ -11,3 +11,16 @@ for (const status of ["pending","needs_review","processed"]) {
 }
 assert.equal(researchStatus({status:"needs_review"}),"needs_review");
 console.log("PASS: candidate labels distinguish rejections, permission holds, open and processed");
+
+// Reopening is distinct from eligibility for approval or bulk rejection.
+import { readFileSync } from "node:fs";
+const ui = readFileSync(new URL("../app/admin/outreach/OutreachClient.tsx", import.meta.url), "utf8");
+const api = readFileSync(new URL("../app/api/admin/outreach/route.ts", import.meta.url), "utf8");
+assert.match(ui, /research && r\.status === "rejected"/);
+assert.match(ui, /save\("reopenCandidate", \{ id: r\.id \}/);
+const reopen = api.split('if (op === "reopenCandidate") {')[1].split('if (op === "save") {')[0];
+assert.match(reopen, /status: "needs_review"/);
+assert.match(reopen, /\.eq\("status", "rejected"\)\.eq\("country", "US"\)/);
+assert.doesNotMatch(reopen, /submitOutreach|review_state:|research_error:|qualification_result:/);
+assert.match(api, /\.not\("approved_at", "is", null\)\s*\.eq\("active", true\)/);
+console.log("PASS: rejected-candidate manual reopening does not send or approve; active templates only");
