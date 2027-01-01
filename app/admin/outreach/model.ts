@@ -10,7 +10,14 @@ export const states =
   "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(
     " ",
   );
+export type ManualResearch = {
+  name?: string; category?: string; state?: string; city?: string;
+  website?: string; email?: string; source?: string; contact?: string;
+  facebook?: string; notes?: string;
+};
 export type Row = {
+  manual_research?: ManualResearch | null;
+  candidate_updated_at?: string;
   id: string;
   organization_name: string;
   organization_type: string;
@@ -36,6 +43,12 @@ export type Row = {
   delivery_status?: DeliveryStatus;
   delivery_reason?: string;
 };
+export function manualContactReview(r: Pick<Row, "status" | "qualification_reason" | "research_error">) {
+  return r.status === "needs_review" && [
+    "review_mailbox","role_mailbox_unverified","website_terms_permission_required",
+    "website_permission_unconfirmed","website_terms_restrict_automation",
+  ].includes(r.qualification_reason || r.research_error || "");
+}
 export const researchStatusOptions = [
   "pending", "needs_review", "permission_hold", "processed", "doesn't qualify", "unsubscribed",
   "invalid_email", "invalid_domain", "hard_bounce", "temporary_delivery_failure", "delivery_expired", "delivery_blocked", "delivery_failure", "delivered",

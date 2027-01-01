@@ -6,6 +6,7 @@ import {
   routineDraft,
   researchStatus,
   researchStatusOptions,
+  manualContactReview,
   competitorDomainStatuses,
   filterCompetitorDomains,
   type CompetitorDomain,
@@ -122,7 +123,7 @@ async function request(action: string, values: Record<string, unknown> = {}) {
 }
 const loadProgramHealth = () => request("programHealth");
 
-type Edit = { r?: Row; candidate?: boolean };
+type Edit = { r?: Row; candidate?: boolean; researchDetails?: boolean };
 function HistoricalContactEditor({ r, close, save }: {
   r: Row;
   close: () => void;
@@ -169,6 +170,41 @@ function HistoricalContactEditor({ r, close, save }: {
     </section>
   );
 }
+function linkedResearchOrganization(d: Data, r: Row) {
+  const host = (v?: string) => {try {return new URL(v || "").hostname.toLowerCase().replace(/^www\\./,"");} catch {return "";}};
+  const domain = host(r.website_url);
+  const matches = d.orgs.filter(o=>domain && host(o.website_url)===domain);
+  return matches.length===1 ? matches[0] : undefined;
+}
+function ResearchDetailsEditor({r, d, close, save, viewLetter}: {r: Row; d: Data; close: () => void; save: Save; viewLetter: (o: Row) => void}) {
+  const details = r.manual_research || {};
+  const linked = linkedResearchOrganization(d,r);
+  return <section className="oaCard">
+    <div className="oaLine"><h2>Edit research details — {r.organization_name}</h2><button onClick={close}>Back to list</button></div>
+    <Status v={researchStatus(r)} />
+    {linked && <button onClick={() => viewLetter(linked)}>View existing letter / contact history</button>}
+    <p>Save corrections and manually found contacts for any research candidate. Original research, outreach history, opt-outs and approval status are retained. For an open candidate use Review to verify and prepare its letter afterwards.</p>
+    <form onSubmit={(e) => {
+      const fields = form(e);
+      void save("saveResearchDetails", {...fields, id:r.id, version:r.candidate_updated_at},
+        "Research details saved. Approval and sending status unchanged.", "Research");
+    }}>
+      <div className="oaFields">
+        <label>Organization<input name="name" required defaultValue={details.name ?? r.organization_name} /></label>
+        <label>Category<select name="category" defaultValue={details.category ?? r.organization_type}>{categories.map(x => <option value={x} key={x}>{label(x)}</option>)}</select></label>
+        <label>State<select name="state" defaultValue={details.state ?? r.state ?? ""}><option value="">Select</option>{states.map(x => <option key={x}>{x}</option>)}</select></label>
+        <label>City<input name="city" defaultValue={details.city ?? r.city ?? ""} /></label>
+        <label>Official website<input type="url" name="website" defaultValue={details.website ?? r.website_url ?? ""} /></label>
+        <label>Business email<input type="email" name="email" defaultValue={details.email ?? linked?.contact_email ?? ""} /></label>
+        <label>Contact source page<input type="url" name="source" defaultValue={details.source ?? linked?.contact_source_url ?? ""} /></label>
+        <label>Contact or team<input name="contact" defaultValue={details.contact ?? linked?.contact_name ?? ""} /></label>
+        <label>Official Facebook link<input type="url" name="facebook" defaultValue={details.facebook ?? ""} /><External href={details.facebook}>Open saved Facebook page</External></label>
+      </div>
+      <label>Research notes<textarea name="notes" rows={3} defaultValue={details.notes ?? ""} /></label>
+      <button className="primary">Save research details</button>
+    </form>
+  </section>;
+}
 function Editor({
   d,
   edit,
@@ -180,7 +216,18 @@ function Editor({
   save: Save;
   close: () => void;
 }) {
-  const { r, candidate } = edit;
+  const { candidate } = edit;
+  const original = edit.r;
+  const manual = candidate ? original?.manual_research : undefined;
+  const r = original && manual ? {...original,
+    organization_name: manual.name || original.organization_name,
+    organization_type: manual.category || original.organization_type,
+    state: manual.state || original.state, city: manual.city || original.city,
+    website_url: manual.website || original.website_url,
+    contact_email: manual.email || original.contact_email,
+    contact_source_url: manual.source || manual.facebook || original.contact_source_url,
+    contact_name: manual.contact || original.contact_name,
+  } : original;
   const [category, cat] = useState(r?.organization_type || categories[0]);
   const [name, setName] = useState(r?.organization_name || "");
   const [contact, setContact] = useState(r?.contact_name || "");
@@ -508,7 +555,7 @@ export default function OutreachClient() {
         (!filter ||
           (filter === "ready"
             ? ready(r) && !suppressed(d!, r)
-            : filter === status(r))) &&
+            : filter === "manual_contact_review" ? manualContactReview(r) : filter === status(r))) &&
         [r.organization_name, r.organization_type, r.city, r.contact_email]
           .join(" ")
           .toLowerCase()
@@ -675,7 +722,9 @@ export default function OutreachClient() {
             )}
           </nav>
           {edit ? (
-            !edit.candidate && edit.r && historicalContactEditable(d, edit.r) ? (
+            edit.researchDetails && edit.r ? (
+              <ResearchDetailsEditor r={edit.r} d={d} close={() => open(undefined)} save={save} viewLetter={(o) => {setTab("Letters");open({r:o});}} />
+            ) : !edit.candidate && edit.r && historicalContactEditable(d, edit.r) ? (
               <HistoricalContactEditor r={edit.r} close={() => open(undefined)} save={save} />
             ) : (
               <Editor d={d} edit={edit} close={() => open(undefined)} save={save} />
@@ -698,6 +747,10 @@ export default function OutreachClient() {
                   ? "Verify the source and business contact before saving a letter. Delivery results reflect recorded provider feedback; Hard bounces are classified as invalid email by Bulko; other failures are shown separately. Permission holds and opt-outs remain in force."
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
+              {research && <div className="oaLine">
+                <button onClick={() => {setFilter("manual_contact_review");setState("");find("");pick([]);}}>Manual contact review ({d.candidates.filter(manualContactReview).length})</button>
+                <small>Contact or access problems only. Pending research and confirmed exclusions are separate.</small>
+              </div>}
               <div className="oaLine">
                 <input
                   aria-label="Search"
@@ -731,7 +784,7 @@ export default function OutreachClient() {
                 >
                   <option value="">All statuses</option>
                   {(research
-                    ? researchStatusOptions
+                    ? [...researchStatusOptions, "manual_contact_review"]
                     : ["draft", "ready", "approved", "previously_contacted", "responded", "interested", "backlink_added", "no_response", "rejected", "suppressed"]
                   ).map((s) => (
                     <option value={s} key={s}>
@@ -834,6 +887,7 @@ export default function OutreachClient() {
                         .join(" · ")}
                     </p>
                     <External href={r.website_url}>Website</External>{" "}
+                    {research && <><External href={r.manual_research?.facebook}>Facebook</External>{r.manual_research?.email && <span> · {r.manual_research.email} (manual research)</span>}</>}
                     {!research && (
                       <>
                         <span>
@@ -853,6 +907,7 @@ export default function OutreachClient() {
                   {r.delivery_reason && <small>{r.delivery_reason}</small>}
                   <Status v={status(r)} />
                   {r.delivery_status && status(r) !== r.delivery_status && <Status v={r.delivery_status} />}
+                  {research && <button onClick={() => {open({r,candidate:true,researchDetails:true});window.scrollTo(0,0);}}>Edit research details</button>}
                   {research && r.status === "rejected" && (
                     <button onClick={() => {
                       if (window.confirm("Reopen this rejected prospect for manual review? No email will be approved or sent."))

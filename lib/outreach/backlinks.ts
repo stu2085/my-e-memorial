@@ -1,4 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
+import { officialFacebookLink } from "./facebook-link";
 import ip from "ipaddr.js";
 import robots from "robots-parser";
 import { resolve4 } from "node:dns/promises";
@@ -222,6 +223,7 @@ export async function readOfficialContact(page: string, website: string) {
     if(!html.trim() || /cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html)) return {status:"unavailable" as const};
     const root=parse(html);
     const text:string[]=[];
+    const links:string[]=[];
     const stack:DefaultTreeAdapterMap["node"][]=[root];
     while(stack.length){
       const node=stack.pop()!;
@@ -229,11 +231,12 @@ export async function readOfficialContact(page: string, website: string) {
         ["head","script","style","noscript","template","iframe","svg","textarea","input"].includes(node.tagName) ||
         node.attrs.some(a=>a.name==="hidden" || a.name==="aria-hidden"&&a.value==="true" || a.name==="style"&&/(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(a.value))
       ))continue;
+      if("tagName" in node && node.tagName==="a") { const href=node.attrs.find(a=>a.name==="href")?.value; if(href) links.push(href); }
       if(node.nodeName==="#text" && "value" in node) {
         text.push(node.value as string);
       }
       if("childNodes" in node)for(let i=node.childNodes.length-1;i>=0;i--)stack.push(node.childNodes[i]);
     }
-    return {status:"ok" as const,url:page,text:text.join(" ")};
+    return {status:"ok" as const,url:page,text:text.join(" "),facebookUrl:officialFacebookLink(links)};
   }catch{return {status:"unavailable" as const};}
 }
