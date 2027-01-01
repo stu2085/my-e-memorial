@@ -98,6 +98,8 @@ export type CompetitorDomain = {
 };
 export const manualFacebookStatus = "requires_manual_facebook_approval";
 export const locationReviewStatus = "us_location_unconfirmed";
+export const accessRestrictedStatus = "access_restricted_manual_needed";
+export const manualBacklinkStatuses = [accessRestrictedStatus, manualFacebookStatus, locationReviewStatus];
 export function competitorDomainStatus(r: CompetitorDomain, existingDomains: ReadonlySet<string> = new Set()) {
   const unresolved = ["pending", "needs_review", "deferred"].includes(r.status);
   if (!unresolved) return r.status;
@@ -105,7 +107,10 @@ export function competitorDomainStatus(r: CompetitorDomain, existingDomains: Rea
   const attempt = r.contact_discovery;
   if (attempt?.outcome === "invalid_source" && attempt.failure_detail === "confirmed_outside_us") return "ineligible";
   if (attempt?.outcome === "no_published_contact") return manualFacebookStatus;
-  if (attempt && ["permission_unconfirmed", "identity_unconfirmed", "contact_unavailable"].includes(attempt.outcome)) {
+  // Unreachable, denied or unconfirmed permission is actionable manual research,
+  // not automatic approval. Preserve the underlying outcome and reason.
+  if (attempt?.completed_at && ["unavailable","policy_hold","permission_unconfirmed","contact_unavailable"].includes(attempt.outcome)) return accessRestrictedStatus;
+  if (attempt?.outcome === "identity_unconfirmed") {
     const confirmedUS=attempt.failure_detail?.startsWith("us_location_confirmed");
     if (!confirmedUS) return locationReviewStatus;
     if (attempt.facebook_url) return manualFacebookStatus;
@@ -113,7 +118,7 @@ export function competitorDomainStatus(r: CompetitorDomain, existingDomains: Rea
   return r.status;
 }
 export const competitorDomainStatuses = [
-  "pending", "needs_review", "deferred", locationReviewStatus, manualFacebookStatus, "qualified", "existing_prospect", "duplicate", "ineligible",
+  "pending", "needs_review", "deferred", accessRestrictedStatus, locationReviewStatus, manualFacebookStatus, "qualified", "existing_prospect", "duplicate", "ineligible",
 ];
 export type CompetitorDomainSort = "recent" | "domain" | "status";
 export function filterCompetitorDomains(

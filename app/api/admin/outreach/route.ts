@@ -8,8 +8,7 @@ import {
   categories,
   states,
   competitorDomainStatus,
-  manualFacebookStatus,
-  locationReviewStatus,
+  manualBacklinkStatuses,
   manualResearchFromProvenance,
   withManualResearchProvenance,
   type CompetitorDomain,
@@ -148,7 +147,7 @@ export async function POST(req: Request) {
       return ok({total:report.total, sources:report.sources.length, added, skipped:report.total-added});
     }
     if (op === "markBacklinkIneligible") {
-      // Administrator's manual disposition of a completed Facebook-review source.
+      // Administrator's manual disposition of a completed manual-review source.
       // Retain discovery evidence and history; do not modify any outreach letters.
       if (process.env.VERCEL_ENV !== "production") return fail("Available in production only.", 403);
       const domain = reportDomain(b.domain);
@@ -162,7 +161,7 @@ export async function POST(req: Request) {
       if (source.error || attempt.error || existing.error) return fail("Unable to confirm the source.",503);
       if (!source.data || !attempt.data?.completed_at || existing.data?.length ||
           !source.data.source_label?.startsWith("Bing Webmaster Tools - ") ||
-          ![manualFacebookStatus,locationReviewStatus].includes(competitorDomainStatus({...source.data,contact_discovery:attempt.data} as CompetitorDomain))) return conflict();
+          !manualBacklinkStatuses.includes(competitorDomainStatus({...source.data,contact_discovery:attempt.data} as CompetitorDomain))) return conflict();
       if (b.expectedStatus !== source.data.status || b.expectedCheckedAt !== source.data.checked_at || b.expectedNote !== source.data.research_note) return conflict();
       const prior = source.data.research_note;
       const note = [prior, "Manual ineligible: " + reason].filter(Boolean).join("\n");
