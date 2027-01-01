@@ -7,6 +7,9 @@ import { createClient } from "@supabase/supabase-js";
 import {
   categories,
   states,
+  competitorDomainStatus,
+  manualFacebookStatus,
+  type CompetitorDomain,
   url as web,
   allocate,
   withDeliveryStatuses,
@@ -140,6 +143,34 @@ export async function POST(req: Request) {
         added = saved.data.length;
       }
       return ok({total:report.total, sources:report.sources.length, added, skipped:report.total-added});
+    }
+    if (op === "markBacklinkIneligible") {
+      // Administrator's manual disposition of a completed Facebook-review source.
+      // Retain discovery evidence and history; do not modify any outreach letters.
+      if (process.env.VERCEL_ENV !== "production") return fail("Available in production only.", 403);
+      const domain = reportDomain(b.domain);
+      const reason = typeof b.reason === "string" ? b.reason.trim() : "";
+      if (!domain || domain !== b.domain || !reason || reason.length > 500 || /[\x00-\x1f\x7f]/.test(reason)) return fail("Enter a brief reason for marking this source ineligible.");
+      const [source,attempt,existing] = await Promise.all([
+        db.from("outreach_competitor_domains").select("domain,website_url,status,research_note,evidence_url,checked_at,everloved_backlinks,forevermissed_backlinks,source_label").eq("domain",domain).maybeSingle(),
+        db.from("outreach_bing_contact_attempts").select("outcome,completed_at,facebook_url,failure_detail").eq("domain",domain).maybeSingle(),
+        db.from("outreach_organizations").select("id").eq("website_domain",domain).limit(1),
+      ]);
+      if (source.error || attempt.error || existing.error) return fail("Unable to confirm the source.",503);
+      if (!source.data || !attempt.data?.completed_at || existing.data?.length ||
+          !source.data.source_label?.startsWith("Bing Webmaster Tools - ") ||
+          competitorDomainStatus({...source.data,contact_discovery:attempt.data} as CompetitorDomain) !== manualFacebookStatus) return conflict();
+      if (b.expectedStatus !== source.data.status || b.expectedCheckedAt !== source.data.checked_at || b.expectedNote !== source.data.research_note) return conflict();
+      const prior = source.data.research_note;
+      const note = [prior, "Manual ineligible: " + reason].filter(Boolean).join("\n");
+      let update = db.from("outreach_competitor_domains")
+        .update({status:"ineligible",research_note:note,checked_at:new Date().toISOString()})
+        .eq("domain",domain).eq("status",source.data.status);
+      update = source.data.checked_at === null ? update.is("checked_at",null) : update.eq("checked_at",source.data.checked_at);
+      update = prior === null ? update.is("research_note",null) : update.eq("research_note",prior);
+      const saved = await update.select("domain,status,research_note,checked_at").maybeSingle();
+      if (saved.error || saved.data?.status !== "ineligible") return conflict();
+      return ok(saved.data);
     }
     if (op === "competitorDomains") {
       // Read-only, administrator-authenticated inventory; fetch in stable domain order.
