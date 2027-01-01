@@ -11,6 +11,7 @@ import {
   competitorDomainStatuses,
   competitorDomainStatus,
   manualFacebookStatus,
+  locationReviewStatus,
   filterCompetitorDomains,
   type CompetitorDomain,
   type CompetitorDomainSort,
@@ -47,6 +48,7 @@ const tabs = [
 ];
 const label = (v?: string) =>
   v === manualFacebookStatus ? "Requires Manual Facebook Approval" :
+  v === locationReviewStatus ? "US Location Unconfirmed" :
   (v || "Unknown").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 const date = (v?: string) =>
   v
@@ -403,7 +405,7 @@ function Editor({
               onChange={(e) => verify(e.target.checked)}
             />{" "}
             I verified this published business contact on the official website or official organization social profile and
-            confirmed it is appropriate for outreach.
+            confirmed it is appropriate for outreach. {edit.backlinkSource && "I also confirmed the organization is based in the United States."}
           </label>
           <label>
             Why this organization fits
@@ -1018,7 +1020,8 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
         : <>
           <div className="oaLine">
             <button type="button" onClick={() => {setStatus(manualFacebookStatus);setQuery("");setPage(1);}}>Requires Manual Facebook Approval ({counts.get(manualFacebookStatus) ?? 0})</button>
-            <small>Manually open the official Facebook page and verify the published business contact. No automatic Facebook requests are made.</small>
+            <button type="button" onClick={() => {setStatus(locationReviewStatus);setQuery("");setPage(1);}}>US Location Unconfirmed ({counts.get(locationReviewStatus) ?? 0})</button>
+            <small>Confirm the organization is US-based before verifying its published business contact. No automatic Facebook requests are made.</small>
           </div>
           <div className="oaLine">
             <input aria-label="Search competitor domains" placeholder="Domain, organization or qualification note" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
@@ -1048,7 +1051,8 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
               <External href={r.website_url ?? undefined}>Website</External>{" "}
               <External href={r.evidence_url ?? undefined}>Saved evidence</External>{" "}
               <External href={r.contact_discovery?.facebook_url ?? undefined}>Official Facebook (manual check)</External>
-              {displayStatus(r) === manualFacebookStatus && <>
+              {[manualFacebookStatus, locationReviewStatus].includes(displayStatus(r)) && <>
+                {displayStatus(r) === locationReviewStatus && <p>Confirm a US business location before adding this prospect.</p>}
                 {!r.contact_discovery?.facebook_url && <p>No official Facebook link saved. Find the official page manually.</p>}
                 <button type="button" disabled={disposing} onClick={() => onManualAdd(r)}>Add verified prospect</button>
                 <button type="button" disabled={disposing} onClick={async () => {

@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
-import { bingCanonicalRedirect, type BingIdentity, type BingPage } from "./bing-contact-policy";
+import { normalizeUSRegion, classifyBingCountries, bingCanonicalRedirect, type BingIdentity, type BingPage } from "./bing-contact-policy";
 import { officialFacebookLink } from "./facebook-link";
 import ip from "ipaddr.js";
 import robots from "robots-parser";
@@ -293,21 +293,23 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
     if(!html.trim())return fail("empty_or_redirect_limit");
     if(/cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html))return fail("access_challenge");
     page=url.href;
-    const root=parse(html),text:string[]=[],links:string[]=[],identities:BingIdentity[]=[];
-    const types:Record<string,string>={FuneralHome:"funeral_home",Hospice:"hospice",SeniorLiving:"senior_living",AssistedLivingFacility:"senior_living",Library:"genealogy"};
+    const root=parse(html),text:string[]=[],links:string[]=[],identities:BingIdentity[]=[],countries:string[]=[];
+    const types:Record<string,string>={FuneralHome:"funeral_home",Hospice:"hospice",SeniorLiving:"senior_living",AssistedLivingFacility:"senior_living",Library:"genealogy",Organization:"memorial_resource",LocalBusiness:"memorial_resource",Corporation:"memorial_resource",NGO:"memorial_resource",ProfessionalService:"memorial_resource",MedicalOrganization:"memorial_resource",EducationalOrganization:"memorial_resource"};
     const inspect=(v:unknown,depth=0)=>{
       if(depth>4||!v||typeof v!=="object")return;
       if(Array.isArray(v)){for(const item of v.slice(0,30))inspect(item,depth+1);return;}
       const x=v as Record<string,unknown>;
       if(x["@graph"])inspect(x["@graph"],depth+1);
       const raw=Array.isArray(x["@type"])?x["@type"]:[x["@type"]];
-      const kind=raw.map(k=>typeof k==="string"?types[k.replace(/^https?:\/\/schema\.org\//,"")]:"").find(Boolean);
+      const schemaTypes=raw.map(k=>typeof k==="string"?k.replace(/^https?:\/\/schema\.org\//,""):"");
+      const kinds=schemaTypes.map(k=>types[k]).filter(Boolean);
+      const kind=kinds.find(k=>k!=="memorial_resource")||kinds[0];
       const a=x.address as Record<string,unknown>|undefined;
-      if(!kind||!a||typeof a!=="object"||typeof x.name!=="string"||typeof a.addressLocality!=="string"||typeof a.addressRegion!=="string")return;
+      if(!a||typeof a!=="object"||typeof x.name!=="string"||typeof x.url!=="string"||!allowedPage(new URL(x.url,page).href,website))return;
       const country=typeof a.addressCountry==="string"?a.addressCountry:(a.addressCountry as {name?:string}|undefined)?.name;
-      if(!country||!/^(US|USA|United States(?: of America)?)$/i.test(country))return;
-      if(typeof x.url!=="string"||!allowedPage(new URL(x.url,page).href,website))return;
-      identities.push({name:x.name,category:kind,city:a.addressLocality,state:a.addressRegion.toUpperCase(),website:new URL(x.url,page).href});
+      if((kind||schemaTypes.some(k=>["Organization","LocalBusiness","Corporation","NGO","ProfessionalService","MedicalOrganization","EducationalOrganization"].includes(k)))&&typeof country==="string")countries.push(country);
+      if(!kind||typeof a.addressLocality!=="string"||typeof a.addressRegion!=="string"||!country||classifyBingCountries([country])!=="us")return;
+      identities.push({name:x.name,category:kind,city:a.addressLocality,state:normalizeUSRegion(a.addressRegion),website:new URL(x.url,page).href});
     };
     const stack:DefaultTreeAdapterMap["node"][]=[root];
     while(stack.length){
@@ -325,6 +327,6 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
       if("childNodes" in node)for(let i=node.childNodes.length-1;i>=0;i--)stack.push(node.childNodes[i]);
     }
     const absolute=links.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}});
-    return {url:page,text:text.join(" "),links:absolute,identities,facebookUrl:officialFacebookLink(absolute)};
+    return {url:page,text:text.join(" "),links:absolute,identities,geography:classifyBingCountries(countries),facebookUrl:officialFacebookLink(absolute)};
   }catch{return fail("page_processing_error");}
 }
