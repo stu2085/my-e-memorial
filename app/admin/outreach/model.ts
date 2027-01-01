@@ -169,7 +169,7 @@ export type TestMessage = {
   bulko_event: string | null;
 };
 export type Data = {
-  dashboardCounts?: { approved_sent: number; approved_remaining: number } | null;
+  dashboardCounts?: { approved_sent: number; approved_remaining: number; approved_sent_today?: number } | null;
   domainQueue?: { unreviewed: number; on_hold: number } | null;
   testRecipients?: {key: string; address: string}[];
   testHistory?: TestMessage[];
