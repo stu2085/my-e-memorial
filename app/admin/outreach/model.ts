@@ -15,6 +15,23 @@ export type ManualResearch = {
   website?: string; email?: string; source?: string; contact?: string;
   facebook?: string; notes?: string;
 };
+// Legacy research provenance is a chronological array used by qualification SQL.
+// Keep its original entries (especially index 0) intact; do not change its shape.
+const provenanceRecord=(value:unknown): value is Record<string,unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+export function manualResearchFromProvenance(value:unknown):ManualResearch|null {
+  const entries=Array.isArray(value)?[...value].reverse():[value];
+  for(const entry of entries){
+    if(provenanceRecord(entry)&&provenanceRecord(entry.manual_research))
+      return entry.manual_research as ManualResearch;
+  }
+  return null;
+}
+export function withManualResearchProvenance(prior:unknown,manual_research:ManualResearch):unknown {
+  if(Array.isArray(prior))return [...prior,{manual_research}];
+  if(prior===null||provenanceRecord(prior))return {...(prior??{}),manual_research};
+  throw new Error("Unrecognized research provenance");
+}
 export type Row = {
   manual_research?: ManualResearch | null;
   candidate_updated_at?: string;
