@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { runResearchPilot } from "../../../../lib/outreach/research-pilot";
-import { INDEX_TABLE,domainFromWebsite,runIndexedPilot,searchIndexedContact } from "../../../../lib/outreach/indexed-search";
+import { INDEX_TABLE,LEGACY_REVIEW_CUTOFF,eligibleTarget,domainFromWebsite,runIndexedPilot,searchIndexedContact } from "../../../../lib/outreach/indexed-search";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,7 +89,7 @@ async function indexedDiscovery(db:ReturnType<typeof database>,key:string) {
   const dueBefore=new Date(Date.now()-7*86400000).toISOString();
   const [targets,prior,candidates,organizations]=await Promise.all([
     db.from("outreach_competitor_domains").select("domain,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks",{count:"exact"})
-      .or("status.eq.pending,status.eq.needs_review,and(status.eq.deferred,checked_at.lt."+dueBefore+")").limit(1000).abortSignal(deadline()),
+      .or("status.eq.pending,and(status.eq.needs_review,checked_at.lt."+LEGACY_REVIEW_CUTOFF+"),and(status.eq.deferred,checked_at.lt."+dueBefore+")").limit(1000).abortSignal(deadline()),
     db.from(INDEX_TABLE).select("domain,outcome,hour_slot",{count:"exact"}).limit(1000).abortSignal(deadline()),
     db.from("outreach_research_candidates").select("website_url",{count:"exact"}).limit(1000).abortSignal(deadline()),
     db.from("outreach_organizations").select("website_domain",{count:"exact"}).limit(1000).abortSignal(deadline())
@@ -138,13 +138,14 @@ export async function GET(req: Request) {
     readQueue: async () => {
       const dueBefore = new Date(Date.now() - 7 * 86400000).toISOString();
       const queue = await db.from("outreach_competitor_domains")
-        .select("domain,status,everloved_backlinks,forevermissed_backlinks", { count: "exact" })
-        .or("status.eq.pending,and(status.eq.deferred,checked_at.lt." + dueBefore + ")")
+        .select("domain,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks", { count: "exact" })
+        .or("status.eq.pending,and(status.eq.needs_review,checked_at.lt." + LEGACY_REVIEW_CUTOFF + "),and(status.eq.deferred,checked_at.lt." + dueBefore + ")")
         .order("domain")
         .limit(1000)
         .abortSignal(AbortSignal.timeout(5000));
-      if (queue.error || queue.count === null || !queue.data) throw new Error("database queue unavailable");
-      return { rows: queue.data, count: queue.count };
+      if (queue.error || queue.count === null || !queue.data || queue.data.length !== queue.count) throw new Error("database queue unavailable");
+      const eligible = queue.data.filter(eligibleTarget);
+      return { rows: eligible, count: eligible.length };
     },
     log: (event) => console.info("Outreach research pilot", JSON.stringify(event)),
   });

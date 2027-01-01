@@ -1,5 +1,7 @@
 // Cached Exa Lite search only. Results are leads, NEVER verified intake evidence.
 export const INDEX_TABLE = "outreach_indexed_lead_attempts";
+// One reconsideration of the legacy review backlog: midnight Jan 1 Eastern.
+export const LEGACY_REVIEW_CUTOFF = "2027-01-01T05:00:00.000Z";
 const ROLE = /^(info|office|admin|administration|marketing|communications|communityrelations|partnerships|outreach|publicrelations|media|contact|contactus|hello|general|business)$/;
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const RESTRICTED = /permission|robot|blocked|restriction|security challenge|no[ .-]?solicit|terms|do not bypass|do not retry|captcha|cloudflare|mask(ed|s|ing)|obfuscat|protected form|no further access|access denied|automated access|do not contact|individual obituary|family obituary|personal mailbox/i;
@@ -12,6 +14,7 @@ export type Attempt = {domain:string;outcome:string;hour_slot:string};
 export const safeDomain = (s:unknown):s is string => typeof s==="string" && s.length<=253 && DOMAIN.test(s) && !/\.(invalid|test|example|localhost)$/.test(s);
 export function eligibleTarget(row:Target):boolean {
   return safeDomain(row.domain) && ["pending","needs_review","deferred"].includes(row.status)
+    && (row.status!=="needs_review" || (typeof row.checked_at==="string" && Date.parse(row.checked_at)<Date.parse(LEGACY_REVIEW_CUTOFF)))
     && Number.isSafeInteger(row.everloved_backlinks) && Number.isSafeInteger(row.forevermissed_backlinks)
     && (row.everloved_backlinks>0 || row.forevermissed_backlinks>0) && !RESTRICTED.test(row.research_note||"");
 }
