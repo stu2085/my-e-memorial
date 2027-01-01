@@ -675,7 +675,8 @@ export default function OutreachClient() {
           <div className="oaStats" aria-label="Backlink outreach statistics">
             {[
               ["Approved Letters Ready to Send", d.dashboardCounts?.approved_remaining ?? "Unavailable"],
-              ["Approved Letters Sent", d.dashboardCounts?.approved_sent ?? "Unavailable"],
+              ["Approved Letters Sent today", d.dashboardCounts?.approved_sent_today ?? "Unavailable"],
+              ["Letters Sent this Promotion to Date", d.dashboardCounts?.approved_sent ?? "Unavailable"],
               ["Total Organizations Contacted", progress?.contacted.length],
               ["Organizations Followed Up With", progress?.followed.length],
               ["Active Backlinks", progress?.active.length],
@@ -688,7 +689,7 @@ export default function OutreachClient() {
           </div>
           <small>
             Sent counts accepted
-            initial letters once per approved organization. Contacts include earlier
+            initial letters once per approved organization. Today resets at midnight Eastern time. Contacts include earlier
             recorded outreach; contacts and follow-ups count each organization once.
             Active backlinks count individual verified links.
           </small>
