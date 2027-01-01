@@ -109,6 +109,9 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
       const root=new URL("/",s.website_url).href;
       const result=await checkBingSource(root,url=>readBingPublicPage(url,root,reason=>{failureDetail=reason;}),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks});
       outcome=result.outcome;facebookUrl=result.facebookUrl;
+      if(result.geography==="outside_us")failureDetail="confirmed_outside_us";
+      else if(result.geography==="us"&&outcome!=="verified")failureDetail=["us_location_confirmed",failureDetail].filter(Boolean).join(":").slice(0,120);
+      else if(result.geography==="mixed"||result.geography==="unknown")failureDetail=["us_location_unconfirmed",failureDetail].filter(Boolean).join(":").slice(0,120);
       if(outcome==="verified"&&result.prospect&&result.evidence){
         const conflict=await db.rpc("outreach_check_recipient_conflicts",{p_domain:s.domain,p_email:result.evidence.email});
         // RPC signature may vary; do not proceed on a failed/ambiguous check.
@@ -127,7 +130,18 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
     }catch{outcome="error";}
     const saved=await db.from("outreach_bing_contact_attempts").update({outcome,completed_at:new Date().toISOString(),facebook_url:facebookUrl??null,intake_id:intakeId??null,failure_detail:failureDetail??null}).eq("domain",s.domain).eq("outcome","started");
     if(saved.error||outcome==="error"||outcome==="intake_unconfirmed")summary.errors++;
-    else if(outcome!=="verified")summary.held++;
+    else if(outcome!=="verified"){
+      summary.held++;
+      if(outcome==="invalid_source"&&failureDetail==="confirmed_outside_us"){
+        let exclusion=db.from("outreach_competitor_domains")
+          .update({status:"ineligible",checked_at:new Date().toISOString(),research_note:[s.research_note,"Official organization metadata confirms a location outside the United States."].filter(Boolean).join("\n")})
+          .eq("domain",s.domain).eq("status","pending");
+        exclusion=s.checked_at===null?exclusion.is("checked_at",null):exclusion.eq("checked_at",s.checked_at);
+        exclusion=s.research_note===null?exclusion.is("research_note",null):exclusion.eq("research_note",s.research_note);
+        const excluded=await exclusion.select("domain").maybeSingle();
+        if(excluded.error||excluded.data?.domain!==s.domain)summary.errors++;
+      }
+    }
   }));
   return {...summary,status:summary.errors?"partial":next.length?"processed":"source_exhausted"};
 }
