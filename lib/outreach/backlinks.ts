@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
-import type { BingIdentity, BingPage } from "./bing-contact-policy";
+import { bingCanonicalRedirect, type BingIdentity, type BingPage } from "./bing-contact-policy";
 import { officialFacebookLink } from "./facebook-link";
 import ip from "ipaddr.js";
 import robots from "robots-parser";
@@ -25,7 +25,9 @@ export function allowedPage(page: string, website: string) {
     /^[a-z0-9.-]+\.[a-z]{2,}$/.test(u.hostname)
   );
 }
-function read(u: URL, address: string, policy: boolean, signal: AbortSignal, userAgent = agent) {
+class BingRedirect extends Error { constructor(readonly location:string){super("canonical_redirect");} }
+class BingHttpError extends Error { constructor(readonly reason:string){super(reason);} }
+function read(u: URL, address: string, policy: boolean, signal: AbortSignal, userAgent = agent, redirectAware=false) {
   return new Promise<string>((ok, fail) => {
     const reject = () => fail(Error("Unavailable"));
     const req = request(
@@ -43,6 +45,9 @@ function read(u: URL, address: string, policy: boolean, signal: AbortSignal, use
       },
       (res) => {
         const type = res.headers["content-type"] || "";
+        if(redirectAware && [301,302,307,308].includes(res.statusCode??0) && typeof res.headers.location==="string"){
+          res.destroy();fail(new BingRedirect(res.headers.location));return;
+        }
         if (policy && res.statusCode === 404) {
           res.destroy();
           ok("");
@@ -55,7 +60,7 @@ function read(u: URL, address: string, policy: boolean, signal: AbortSignal, use
             res.headers["content-encoding"] !== "identity")
         ) {
           res.destroy();
-          reject();
+          if(redirectAware)fail(new BingHttpError(res.statusCode!==200?"http_"+String(res.statusCode??0):"unsupported_content_type"));else reject();
           return;
         }
         let size = 0;
@@ -245,19 +250,49 @@ export async function readOfficialContact(page: string, website: string) {
 
 // Read only the small set of official homepage, policy and contact URLs used by
 // the Bing worker. Every request independently checks robots and public DNS.
-export async function readBingPublicPage(page:string,website:string):Promise<BingPage|null>{
+export async function readBingPublicPage(page:string,website:string,onFailure:(reason:string)=>void=()=>{}):Promise<BingPage|null>{
   const userAgent="MyEMemorialContactCheck";
+  const fail=(reason:string)=>{onFailure(reason);return null;};
   try{
-    if(!allowedPage(page,website))return null;
-    const url=new URL(page);
-    if(url.search||url.hash||(url.pathname!=="/"&&!/(?:^|\/)(?:contact(?:-us|-locations)?|about(?:-us)?|locations?|terms(?:-of-(?:use|service))?|terms-and-conditions|acceptable-use(?:-policy)?|legal|website-terms)(?:\/|\.|$)/i.test(url.pathname)))return null;
-    const policy=new URL("/robots.txt",url),signal=AbortSignal.timeout(7000);
-    const addresses=await Promise.race([resolve4(url.hostname),new Promise<never>((_,fail)=>signal.addEventListener("abort",()=>fail(Error()),{once:true}))]);
-    if(!addresses.length||!addresses.every(publicAddress))return null;
-    const rules=robots(policy.href,await read(policy,addresses[0],true,signal,userAgent));
-    if(rules.isAllowed(url.href,userAgent)!==true||(rules.getCrawlDelay(userAgent)??0)>0)return null;
-    const html=await read(url,addresses[0],false,signal,userAgent);
-    if(!html.trim()||/cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html))return null;
+    if(!allowedPage(page,website))return fail("invalid_url");
+    let url=new URL(page);
+    if(url.search||url.hash||(url.pathname!=="/"&&!/(?:^|\/)(?:contact(?:-us|-locations)?|about(?:-us)?|locations?|terms(?:-of-(?:use|service))?|terms-and-conditions|acceptable-use(?:-policy)?|legal|website-terms)(?:\/|\.|$)/i.test(url.pathname)))return fail("invalid_page_path");
+    const signal=AbortSignal.timeout(12000);
+    let html="";
+    for(let step=0;step<3;step++){
+      const policy=new URL("/robots.txt",url);
+      let addresses:string[];
+      try{addresses=await Promise.race([resolve4(url.hostname),new Promise<never>((_,reject)=>signal.addEventListener("abort",()=>reject(Error()),{once:true}))]);}catch{return fail(signal.aborted?"dns_timeout":"dns_unavailable");}
+      if(!addresses.length||!addresses.every(publicAddress))return fail("non_public_dns");
+      let robotsText:string;
+      try{robotsText=await read(policy,addresses[0],true,signal,userAgent,true);}
+      catch(e){
+        if(e instanceof BingRedirect){
+          const next=bingCanonicalRedirect(policy.href,e.location,website);
+          if(!next)return fail("robots_redirect_not_canonical");
+          const nextPage=new URL(url.pathname,next);
+          if(nextPage.href===url.href)return fail("robots_redirect_loop");
+          url=nextPage;continue;
+        }
+        return fail("robots_"+(e instanceof BingHttpError?e.reason:signal.aborted?"timeout":"connection_failed"));
+      }
+      const rules=robots(policy.href,robotsText);
+      if(rules.isAllowed(url.href,userAgent)!==true)return fail("robots_disallowed");
+      if((rules.getCrawlDelay(userAgent)??0)>0)return fail("robots_crawl_delay");
+      try{html=await read(url,addresses[0],false,signal,userAgent,true);}
+      catch(e){
+        if(e instanceof BingRedirect){
+          const next=bingCanonicalRedirect(url.href,e.location,website);
+          if(!next)return fail("page_redirect_not_canonical");
+          url=new URL(next);continue;
+        }
+        return fail("page_"+(e instanceof BingHttpError?e.reason:signal.aborted?"timeout":"connection_failed"));
+      }
+      break;
+    }
+    if(!html.trim())return fail("empty_or_redirect_limit");
+    if(/cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html))return fail("access_challenge");
+    page=url.href;
     const root=parse(html),text:string[]=[],links:string[]=[],identities:BingIdentity[]=[];
     const types:Record<string,string>={FuneralHome:"funeral_home",Hospice:"hospice",SeniorLiving:"senior_living",AssistedLivingFacility:"senior_living",Library:"genealogy"};
     const inspect=(v:unknown,depth=0)=>{
@@ -291,5 +326,5 @@ export async function readBingPublicPage(page:string,website:string):Promise<Bin
     }
     const absolute=links.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}});
     return {url:page,text:text.join(" "),links:absolute,identities,facebookUrl:officialFacebookLink(absolute)};
-  }catch{return null;}
+  }catch{return fail("page_processing_error");}
 }

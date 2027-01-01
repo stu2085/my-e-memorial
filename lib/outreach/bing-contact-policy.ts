@@ -29,7 +29,7 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
   let explicit=false;
   for(const url of policies){
     const policy=await read(url);
-    if(!policy||policy.url!==url||blocked.test(policy.text))return {outcome:"policy_hold"};
+    if(!policy||(policy.url!==url&&bingCanonicalRedirect(url,policy.url,root)!==policy.url)||blocked.test(policy.text))return {outcome:"policy_hold"};
     if(affirmative.test(policy.text)&&reuse.test(policy.text))explicit=true;
   }
   if(!explicit)return {outcome:"permission_unconfirmed",facebookUrl:home.facebookUrl};
@@ -51,8 +51,20 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
     if(appropriate&&!sensitive.test(context)&&((host===domain(root)&&role.test(local))||generalLabel))emails.add(email);
   }
   if(emails.size!==1)return {outcome:emails.size?"ambiguous_contact":"no_published_contact",facebookUrl:page.facebookUrl||home.facebookUrl};
-  const email=[...emails][0],website=new URL("/",root).href;
+  const email=[...emails][0],website=new URL("/",home.url).href;
   const basis="Bing competitor backlinks: EverLoved "+links.ever+", ForeverMissed "+links.forever+". Official policy explicitly permits automated access and reuse of public information.";
   const fit="US organization identified through the Bing competitor backlink report and its official website.";
   return {outcome:"verified",prospect:{name:identity.name,category:identity.category,city:identity.city,state:identity.state,website,source:page.url,evidence:page.url,fit,basis,checked:true},evidence:{verified:true,terms_checked:true,website,email,contact_url:page.url,identity_url:page.url,relevance_url:page.url,basis,fit}};
+}
+
+// Follow only ordinary HTTPS canonical redirects between the bare domain and
+// its www hostname, with exactly the same path. Never follow another domain.
+export function bingCanonicalRedirect(from:string,location:string,root:string):string|null {
+  try{
+    const a=new URL(from),b=new URL(location,a),r=new URL(root);
+    const normalized=(x:URL)=>x.hostname.toLowerCase().replace(/^www\./,"");
+    const path=(x:URL)=>x.pathname.replace(/\/$/,"")||"/";
+    if(b.protocol!=="https:"||b.username||b.password||b.port||b.search||b.hash||normalized(a)!==normalized(r)||normalized(b)!==normalized(r)||path(a)!==path(b)||a.href===b.href)return null;
+    return b.href;
+  }catch{return null;}
 }

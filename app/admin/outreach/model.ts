@@ -77,7 +77,7 @@ export type CompetitorDomain = {
   checked_at: string | null;
   everloved_backlinks: number;
   forevermissed_backlinks: number;
-  contact_discovery?: {outcome:string;completed_at:string|null;facebook_url:string|null}|null;
+  contact_discovery?: {outcome:string;completed_at:string|null;facebook_url:string|null;failure_detail?:string|null}|null;
 };
 export const competitorDomainStatuses = [
   "pending", "needs_review", "deferred", "qualified", "duplicate", "ineligible",
