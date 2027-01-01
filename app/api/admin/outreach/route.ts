@@ -145,7 +145,7 @@ export async function POST(req: Request) {
       // Read-only, administrator-authenticated inventory; fetch in stable domain order.
       const [domains,attempts]=await Promise.all([
         rows("competitor_domains","domain,website_url,status,research_note,evidence_url,checked_at,everloved_backlinks,forevermissed_backlinks","domain"),
-        rows("bing_contact_attempts","domain,outcome,completed_at,facebook_url","domain"),
+        rows("bing_contact_attempts","domain,outcome,completed_at,facebook_url,failure_detail","domain"),
       ]) as Record<string,unknown>[][];
       const byDomain=new Map(attempts.map(a=>[a.domain,a]));
       return ok({domains:domains.map(d=>({...d,contact_discovery:byDomain.get(d.domain)||null}))});
