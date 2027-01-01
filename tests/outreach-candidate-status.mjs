@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { researchStatus, manualContactReview } from "../app/admin/outreach/model.ts";
+import { researchStatus, manualContactReview, researchNeedsReview } from "../app/admin/outreach/model.ts";
 for (const reason of ["website_terms_permission_required", "website_permission_unconfirmed", "website_terms_restrict_automation"]) {
   assert.equal(researchStatus({status:"needs_review",qualification_reason:reason}),"permission_hold");
 }
@@ -35,3 +35,10 @@ assert.match(editResearch,/source_provenance:\{\.\.\.prior,manual_research\}/);
 assert.match(editResearch,/\.eq\("updated_at",b.version\)/);
 assert.doesNotMatch(editResearch,/\.update\(\{\s*status:|submitOutreach|review_state:/);
 console.log("PASS: all-status research edits preserve approval and history; priority filter excludes closed records");
+
+for (const status of ["pending", "needs_review"]) assert.equal(researchNeedsReview({status}),true);
+for (const status of ["processed", "rejected", "unsubscribed"]) assert.equal(researchNeedsReview({status}),false);
+assert.match(ui, /filter === "needs_review_all" \? researchNeedsReview\(r\)/);
+assert.match(ui, /go\("Research"\);\s*setFilter\("needs_review_all"\)/);
+assert.match(ui, /d\.candidates\.filter\(researchNeedsReview\)\.length/);
+console.log("PASS: one click includes all unresolved research candidates without altering persisted states");
