@@ -104,10 +104,10 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
     const claim=await db.from("outreach_bing_contact_attempts").insert({domain:s.domain});
     if(claim.error){if(claim.error.code!=="23505")summary.errors++;return;}
     summary.attempted++;
-    let outcome="error",facebookUrl:string|undefined,intakeId:string|undefined;
+    let outcome="error",facebookUrl:string|undefined,intakeId:string|undefined,failureDetail:string|undefined;
     try{
       const root=new URL("/",s.website_url).href;
-      const result=await checkBingSource(root,url=>readBingPublicPage(url,root),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks});
+      const result=await checkBingSource(root,url=>readBingPublicPage(url,root,reason=>{failureDetail=reason;}),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks});
       outcome=result.outcome;facebookUrl=result.facebookUrl;
       if(outcome==="verified"&&result.prospect&&result.evidence){
         const conflict=await db.rpc("outreach_check_recipient_conflicts",{p_domain:s.domain,p_email:result.evidence.email});
@@ -125,7 +125,7 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
         }
       }
     }catch{outcome="error";}
-    const saved=await db.from("outreach_bing_contact_attempts").update({outcome,completed_at:new Date().toISOString(),facebook_url:facebookUrl??null,intake_id:intakeId??null}).eq("domain",s.domain).eq("outcome","started");
+    const saved=await db.from("outreach_bing_contact_attempts").update({outcome,completed_at:new Date().toISOString(),facebook_url:facebookUrl??null,intake_id:intakeId??null,failure_detail:failureDetail??null}).eq("domain",s.domain).eq("outcome","started");
     if(saved.error||outcome==="error"||outcome==="intake_unconfirmed")summary.errors++;
     else if(outcome!=="verified")summary.held++;
   }));
