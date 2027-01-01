@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {checkBingSource,bingCanonicalRedirect} from "../lib/outreach/bing-contact-policy.ts";
+import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion} from "../lib/outreach/bing-contact-policy.ts";
 const root="https://fixture.org/",policy=root+"terms-of-use",contact=root+"contact";
 const identity={name:"Fixture Funeral Home",category:"funeral_home",city:"Lewiston",state:"ME",website:root};
 const page=(url,text,links=[],identities=[])=>({url,text,links,identities});
@@ -31,3 +31,23 @@ const canon=await checkBingSource(root,async u=>new Map([
 ]).get(u)||null,{ever:1,forever:0});
 assert.equal(canon.outcome,"verified");assert.equal(canon.prospect.website,www);
 console.log("Canonical redirect allowlist and preserved permission tests passed.");
+
+assert.equal(classifyBingCountries(["TW"]),"outside_us");
+assert.equal(classifyBingCountries(["Taiwan"]),"outside_us");
+assert.equal(classifyBingCountries(["US","Taiwan"]),"mixed");
+assert.equal(classifyBingCountries([]),"unknown");
+assert.equal(classifyBingCountries(["unknown"]),"unknown");
+assert.equal(classifyBingCountries(["United States of America"]),"us");
+assert.equal(normalizeUSRegion("Pennsylvania"),"PA");
+assert.equal(normalizeUSRegion("Taipei"),"");
+r=await run(good,{...page(root,"Foreign organization",[policy,contact]),geography:"outside_us"});
+assert.equal(r.outcome,"invalid_source");assert.deepEqual(calls,[root]);assert.equal(r.geography,"outside_us");
+r=await run(good,{...page(root,"Unknown location",[policy,contact]),geography:"unknown",facebookUrl:"https://www.facebook.com/fixture"});
+assert.equal(r.outcome,"identity_unconfirmed");assert.equal(r.geography,"unknown");
+r=await run(page(policy,"Our site is public."),{...page(root,"Fixture",[policy,contact],[identity]),geography:"us",facebookUrl:"https://www.facebook.com/fixture"});
+assert.equal(r.outcome,"permission_unconfirmed");assert.equal(r.geography,"us");
+r=await run(good,{...page(root,"General inquiries office@fixture.org",[policy,contact],[identity]),geography:"us"},page(contact,"No mailbox"));
+assert.equal(r.outcome,"verified");assert.equal(r.evidence.contact_url,root);assert.equal(r.prospect.source,r.evidence.identity_url);assert.equal(r.prospect.evidence,r.evidence.relevance_url);
+r=await run(good,{...page(root,"Mixed locations",[policy,contact],[identity]),geography:"mixed"},page(contact,"Office email: office@fixture.org"));
+assert.equal(r.outcome,"identity_unconfirmed");assert.equal(r.geography,"mixed");
+console.log("PASS: confirmed foreign excluded before contact discovery, unknown/mixed location held, US location retained, authorized homepage fallback.");
