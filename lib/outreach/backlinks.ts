@@ -23,7 +23,7 @@ export function allowedPage(page: string, website: string) {
     /^[a-z0-9.-]+\.[a-z]{2,}$/.test(u.hostname)
   );
 }
-function read(u: URL, address: string, policy: boolean, signal: AbortSignal) {
+function read(u: URL, address: string, policy: boolean, signal: AbortSignal, userAgent = agent) {
   return new Promise<string>((ok, fail) => {
     const reject = () => fail(Error("Unavailable"));
     const req = request(
@@ -32,7 +32,7 @@ function read(u: URL, address: string, policy: boolean, signal: AbortSignal) {
         servername: u.hostname,
         headers: {
           Host: u.hostname,
-          "User-Agent": agent + " (+https://www.myememorial.com)",
+          "User-Agent": userAgent + " (+https://www.myememorial.com)",
           "Accept-Encoding": "identity",
         },
         path: u.pathname + u.search,
@@ -199,4 +199,41 @@ export function resultFor(
     missing_once: true,
     check_note: "Link missing · awaiting second check",
   };
+}
+
+// Only called after independent source permission review. A robots allowance is
+// necessary, not sufficient; this does not establish site terms or identity.
+export async function readOfficialContact(page: string, website: string) {
+  const userAgent = "MyEMemorialContactCheck";
+  try {
+    if (!allowedPage(page, website)) return {status:"blocked" as const};
+    const url = new URL(page);
+    if (url.search || url.hash || (url.pathname !== "/" && !/(?:^|\/)(?:contact(?:-us)?|about(?:-us)?|our-location(?:s)?|locations?)(?:\/|\.|$)/i.test(url.pathname))) return {status:"blocked" as const};
+    const policy = new URL("/robots.txt", url);
+    const signal = AbortSignal.timeout(9500);
+    const addresses = await Promise.race([
+      resolve4(url.hostname),
+      new Promise<never>((_, fail) => signal.addEventListener("abort", () => fail(Error()), {once:true})),
+    ]);
+    if(!addresses.length || !addresses.every(publicAddress)) return {status:"unavailable" as const};
+    const rules = robots(policy.href, await read(policy, addresses[0], true, signal, userAgent));
+    if(rules.isAllowed(url.href,userAgent)!==true || (rules.getCrawlDelay(userAgent)??0)>0) return {status:"blocked" as const};
+    const html=await read(url,addresses[0],false,signal,userAgent);
+    if(!html.trim() || /cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html)) return {status:"unavailable" as const};
+    const root=parse(html);
+    const text:string[]=[];
+    const stack:DefaultTreeAdapterMap["node"][]=[root];
+    while(stack.length){
+      const node=stack.pop()!;
+      if("tagName" in node && (
+        ["head","script","style","noscript","template","iframe","svg","textarea","input"].includes(node.tagName) ||
+        node.attrs.some(a=>a.name==="hidden" || a.name==="aria-hidden"&&a.value==="true" || a.name==="style"&&/(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(a.value))
+      ))continue;
+      if(node.nodeName==="#text" && "value" in node) {
+        text.push(node.value as string);
+      }
+      if("childNodes" in node)for(let i=node.childNodes.length-1;i>=0;i--)stack.push(node.childNodes[i]);
+    }
+    return {status:"ok" as const,url:page,text:text.join(" ")};
+  }catch{return {status:"unavailable" as const};}
 }

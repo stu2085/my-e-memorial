@@ -91,6 +91,11 @@ test("permission and independently reviewed intake stay separate from reserve an
     // Simulated trusted reviewer attestation, NOT a claim about a real site.
     assert.equal((await post({...payload,evidence:{...evidence,verified:true,terms_checked:true}})).status,202);
     assert.equal(intakes.length,1);assert.equal(intakes[0].status,"queued");
+    const officialProspect={...prospect,category:"memorial_resource",source:site+"about"};
+    const officialEvidence={...evidence,verified:true,terms_checked:true,identity_url:officialProspect.source,email:"fixture.owner@gmail.com",professional_name:"Jane Fixture",professional_title:"Owner"};
+    assert.equal((await post({...payload,id:"00000000-0000-4000-8000-000000000043",prospect:officialProspect,evidence:officialEvidence})).status,202);
+    assert.equal((await post({...payload,id:"00000000-0000-4000-8000-000000000044",prospect:officialProspect,evidence:{...officialEvidence,contact_url:"https://other.invalid/contact"}})).status,400);
+    assert.equal(intakes.length,2);
   }finally{
     globalThis.fetch=oldFetch;
     for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;
