@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { runResearchPilot } from "../../../../lib/outreach/research-pilot";
-import { INDEX_TABLE,LEGACY_REVIEW_CUTOFF,eligibleTarget,domainFromWebsite,runIndexedPilot,searchIndexedContact } from "../../../../lib/outreach/indexed-search";
+import { LEGACY_REVIEW_CUTOFF,eligibleTarget } from "../../../../lib/outreach/indexed-search";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,37 +83,6 @@ export async function POST(req: Request) {
   } catch { return response({ status: "intake_unconfirmed", id: payload.id }, 503); }
 }
 
-// The separate pilot records unverified leads only. No change to the qualified intake or sender.
-async function indexedDiscovery(db:ReturnType<typeof database>,key:string) {
-  const deadline=()=>AbortSignal.timeout(3000);
-  const dueBefore=new Date(Date.now()-7*86400000).toISOString();
-  const [targets,prior,candidates,organizations]=await Promise.all([
-    db.from("outreach_competitor_domains").select("domain,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks",{count:"exact"})
-      .or("status.eq.pending,and(status.eq.needs_review,checked_at.lt."+LEGACY_REVIEW_CUTOFF+"),and(status.eq.deferred,checked_at.lt."+dueBefore+")").limit(1000).abortSignal(deadline()),
-    db.from(INDEX_TABLE).select("domain,outcome,hour_slot",{count:"exact"}).limit(1000).abortSignal(deadline()),
-    db.from("outreach_research_candidates").select("website_url",{count:"exact"}).limit(1000).abortSignal(deadline()),
-    db.from("outreach_organizations").select("website_domain",{count:"exact"}).limit(1000).abortSignal(deadline())
-  ]);
-  if([targets,prior,candidates,organizations].some(r=>r.error||!r.data||r.count===null||r.count!==r.data.length))return {status:"research_snapshot_unconfirmed",attempted:0,leads:0,approvals:0,emailsSent:0};
-  return runIndexedPilot({
-    targets:targets.data!,attempts:prior.data!,
-    existingDomains:[...candidates.data!.map(x=>domainFromWebsite(x.website_url)),...organizations.data!.map(x=>String(x.website_domain||"").toLowerCase().replace(/^www\./,""))],
-    claim:async row=>{
-      const saved=await db.from(INDEX_TABLE).insert(row).abortSignal(deadline());
-      if(saved.error)return false;
-      const read=await db.from(INDEX_TABLE).select("id,domain,outcome").eq("id",row.id).abortSignal(deadline()).single();
-      return !read.error&&read.data?.id===row.id&&read.data?.domain===row.domain&&read.data?.outcome==="started";
-    },
-    complete:async(id,finding)=>{
-      const saved=await db.from(INDEX_TABLE).update({...finding,completed_at:new Date().toISOString()}).eq("id",id).eq("outcome","started").abortSignal(deadline());
-      if(saved.error)return false;
-      const read=await db.from(INDEX_TABLE).select("id,outcome").eq("id",id).abortSignal(deadline()).single();
-      return !read.error&&read.data?.id===id&&read.data?.outcome===finding.outcome;
-    },
-    search:domain=>searchIndexedContact(domain,key)
-  });
-}
-
 export async function GET(req: Request) {
   const denied = access(req);
   if (denied) return denied;
@@ -157,16 +126,7 @@ export async function GET(req: Request) {
     if (!latest.error && latest.data) intake = { status: "ok", latest: latest.data };
   } catch { /* Keep the independent queue diagnostic result. */ }
   console.info("Outreach verified intake observation", JSON.stringify({ runId: result.runId, intake }));
-  let indexed:unknown={status:"disabled"};
-  if(process.env.OUTREACH_INDEXED_SEARCH_ENABLED==="true") {
-    if(result.status!=="ok")indexed={status:"database_snapshot_unconfirmed"};
-    else if(process.env.OUTREACH_INDEXED_SEARCH_PERMISSION_CONFIRMED!=="true")indexed={status:"provider_permission_unconfirmed"};
-    else if(!process.env.EXA_API_KEY?.trim())indexed={status:"missing_free_plan_key"};
-    else {
-      try{indexed=await indexedDiscovery(db,process.env.EXA_API_KEY.trim());}
-      catch{indexed={status:"research_unconfirmed"};}
-    }
-  }
+  const indexed = {status:"disabled_bing_only"};
   console.info("Outreach indexed research",JSON.stringify({runId:result.runId,indexed}));
   return response({ ...result, intake, indexed }, result.status === "ok" ? 200 : 503);
 }
