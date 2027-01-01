@@ -10,6 +10,8 @@ import {
   competitorDomainStatus,
   manualFacebookStatus,
   locationReviewStatus,
+  manualResearchFromProvenance,
+  withManualResearchProvenance,
   type CompetitorDomain,
   url as web,
   allocate,
@@ -204,7 +206,7 @@ export async function POST(req: Request) {
         ),
         rows(
           "research_candidates",
-          "id,organization_name,organization_type,city,state,website_url,status,research_error,qualification_reason:qualification_result->>reason,candidate_updated_at:updated_at,manual_research:source_provenance->manual_research",
+          "id,organization_name,organization_type,city,state,website_url,status,research_error,qualification_reason:qualification_result->>reason,candidate_updated_at:updated_at,source_provenance",
         ),
         rows(
           "correspondence",
@@ -237,7 +239,8 @@ export async function POST(req: Request) {
           .in("status", ["needs_review", "deferred"]),
       ]);
       if (s.error || templates.error) throw Error();
-      const delivery = withDeliveryStatuses(orgs as Row[], candidates as Row[], messages as Message[]);
+      const annotatedCandidates=(candidates as (Row & {source_provenance:unknown})[]).map(({source_provenance,...candidate})=>({...candidate,manual_research:manualResearchFromProvenance(source_provenance)}));
+      const delivery = withDeliveryStatuses(orgs as Row[], annotatedCandidates, messages as Message[]);
       // Keep historical recipient addresses server-side; only return derived labels.
       const publicMessages = (messages as Message[]).map((m) => { const copy = { ...m }; delete copy.to_email; return copy; });
       return ok({
@@ -404,12 +407,12 @@ export async function POST(req: Request) {
         .select("source_provenance,updated_at").eq("id",b.id).maybeSingle();
       if(readError || !current || current.updated_at!==b.version) return conflict();
       const prior=current.source_provenance;
-      if(prior!==null && (typeof prior!=="object" || Array.isArray(prior))) return conflict();
+      if(prior!==null && typeof prior!=="object") return conflict();
       const manual_research={name,category,state,city:field("city",100),website,email:address,source,facebook,contact:field("contact",120),notes:field("notes",2000)};
       // Only research annotations. Do not modify canonical source identity, existing
       // qualifications, approval status, suppression or correspondence.
       const {data,error}=await db.from("outreach_research_candidates")
-        .update({source_provenance:{...prior,manual_research},updated_at:new Date().toISOString()})
+        .update({source_provenance:withManualResearchProvenance(prior,manual_research),updated_at:new Date().toISOString()})
         .eq("id",b.id).eq("updated_at",b.version).select("id").maybeSingle();
       if(error || !data) return conflict();
       return ok();
