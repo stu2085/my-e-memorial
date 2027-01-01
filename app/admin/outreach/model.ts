@@ -79,22 +79,34 @@ export type CompetitorDomain = {
   forevermissed_backlinks: number;
   contact_discovery?: {outcome:string;completed_at:string|null;facebook_url:string|null;failure_detail?:string|null}|null;
 };
+export const manualFacebookStatus = "requires_manual_facebook_approval";
+export function competitorDomainStatus(r: CompetitorDomain, existingDomains: ReadonlySet<string> = new Set()) {
+  const unresolved = ["pending", "needs_review", "deferred"].includes(r.status);
+  if (!unresolved) return r.status;
+  if (existingDomains.has(r.domain.toLowerCase().replace(/^www\./, ""))) return "existing_prospect";
+  const attempt = r.contact_discovery;
+  if (attempt?.outcome === "no_published_contact" ||
+      (attempt?.facebook_url && ["permission_unconfirmed", "identity_unconfirmed", "contact_unavailable"].includes(attempt.outcome)))
+    return manualFacebookStatus;
+  return r.status;
+}
 export const competitorDomainStatuses = [
-  "pending", "needs_review", "deferred", "qualified", "duplicate", "ineligible",
+  "pending", "needs_review", "deferred", manualFacebookStatus, "qualified", "existing_prospect", "duplicate", "ineligible",
 ];
 export type CompetitorDomainSort = "recent" | "domain" | "status";
 export function filterCompetitorDomains(
   domains: CompetitorDomain[], search: string, status: string, sort: CompetitorDomainSort,
+  existingDomains: ReadonlySet<string> = new Set(),
 ) {
   const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const rank = (r: CompetitorDomain) => {
-    const i = competitorDomainStatuses.indexOf(r.status);
+    const i = competitorDomainStatuses.indexOf(competitorDomainStatus(r, existingDomains));
     return i < 0 ? competitorDomainStatuses.length : i;
   };
   const checked = (r: CompetitorDomain) => Date.parse(r.checked_at || "") || 0;
   return domains.filter((r) => {
     const haystack = [r.domain, r.website_url, r.research_note].join(" ").toLowerCase();
-    return (!status || r.status === status) && words.every((word) => haystack.includes(word));
+    return (!status || competitorDomainStatus(r, existingDomains) === status) && words.every((word) => haystack.includes(word));
   }).sort((a, b) => (
     (sort === "recent" ? checked(b) - checked(a) : sort === "status" ? rank(a) - rank(b) : 0)
       || a.domain.localeCompare(b.domain)

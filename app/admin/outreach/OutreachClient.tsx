@@ -9,6 +9,8 @@ import {
   manualContactReview,
   researchNeedsReview,
   competitorDomainStatuses,
+  competitorDomainStatus,
+  manualFacebookStatus,
   filterCompetitorDomains,
   type CompetitorDomain,
   type CompetitorDomainSort,
@@ -44,6 +46,7 @@ const tabs = [
   "Settings",
 ];
 const label = (v?: string) =>
+  v === manualFacebookStatus ? "Requires Manual Facebook Approval" :
   (v || "Unknown").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 const date = (v?: string) =>
   v
@@ -124,7 +127,7 @@ async function request(action: string, values: Record<string, unknown> = {}) {
 }
 const loadProgramHealth = () => request("programHealth");
 
-type Edit = { r?: Row; candidate?: boolean; researchDetails?: boolean };
+type Edit = { r?: Row; candidate?: boolean; researchDetails?: boolean; backlinkSource?: CompetitorDomain };
 function HistoricalContactEditor({ r, close, save }: {
   r: Row;
   close: () => void;
@@ -220,6 +223,8 @@ function Editor({
   const { candidate } = edit;
   const original = edit.r;
   const manualAdd = !original && !candidate;
+  const backlinkWebsite = edit.backlinkSource ? edit.backlinkSource.website_url || `https://${edit.backlinkSource.domain}/` : undefined;
+  const backlinkFacebook = edit.backlinkSource?.contact_discovery?.facebook_url || undefined;
   const manual = candidate ? original?.manual_research : undefined;
   const r = original && manual ? {...original,
     organization_name: manual.name || original.organization_name,
@@ -295,7 +300,7 @@ function Editor({
               version: r?.review_version,
             },
             manualAdd ? "Prospect approved and queued. No email sent." : "Draft saved. No email sent.",
-            "Letters",
+            edit.backlinkSource ? "Competitor Domains" : "Letters",
           );
         }}
       >
@@ -347,7 +352,7 @@ function Editor({
                 type="url"
                 name="website"
                 placeholder="https://"
-                defaultValue={r?.website_url || ""}
+                defaultValue={r?.website_url || backlinkWebsite || ""}
                 onChange={() => verify(false)}
               />
             </label>
@@ -358,7 +363,7 @@ function Editor({
                 type="url"
                 name="source"
                 placeholder="https://"
-                defaultValue={r?.contact_source_url || ""}
+                defaultValue={r?.contact_source_url || backlinkFacebook || ""}
                 onChange={() => verify(false)}
               />
             </label>
@@ -386,8 +391,8 @@ function Editor({
             </label>
           </div>
           <div className="oaLine">
-            <External href={r?.website_url}>Website</External>
-            <External href={r?.contact_source_url}>Contact source</External>
+            <External href={r?.website_url || backlinkWebsite}>Website</External>
+            <External href={r?.contact_source_url || backlinkFacebook}>Contact source</External>
             <External href={r?.resource_page_url}>Resources</External>
           </div>
           <label className="oaCheck">
@@ -405,7 +410,7 @@ function Editor({
             <textarea
               name="reason"
               rows={2}
-              defaultValue={r?.relevance_reason || ""}
+              defaultValue={r?.relevance_reason || (edit.backlinkSource ? "Identified through Bing competitor backlinks." : "")}
             />
           </label>
           <h3>Initial letter</h3>
@@ -479,6 +484,7 @@ function Editor({
 export default function OutreachClient() {
   const [data, setData] = useState<Data>();
   const [domainRefresh, refreshDomains] = useState(0);
+  const [domainStatus, setDomainStatus] = useState("");
   const [busy, setBusy] = useState(true),
     [notice, notify] = useState(""),
     [error, fail] = useState("");
@@ -724,7 +730,7 @@ export default function OutreachClient() {
               <Editor d={d} edit={edit} close={() => open(undefined)} save={save} />
             )
           ) : tab === "Competitor Domains" ? (
-            <CompetitorDomains refresh={domainRefresh} />
+            <CompetitorDomains refresh={domainRefresh} status={domainStatus} setStatus={setDomainStatus} orgs={d.orgs} onManualAdd={(source) => {open({backlinkSource:source});window.scrollTo(0,0);}} />
           ) : research || tab === "Letters" ? (
             <section className="oaCard">
               <div className="oaLine">
@@ -940,11 +946,10 @@ export default function OutreachClient() {
   );
 }
 
-function CompetitorDomains({ refresh }: { refresh: number }) {
+function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { refresh: number; status: string; setStatus: (status:string)=>void; orgs: Row[]; onManualAdd: (source:CompetitorDomain)=>void }) {
   const [domains, setDomains] = useState<CompetitorDomain[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
   const [sort, setSort] = useState<CompetitorDomainSort>("recent");
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
@@ -963,10 +968,14 @@ function CompetitorDomains({ refresh }: { refresh: number }) {
     return () => { live = false; };
   }, [refresh, retry]);
   const all = domains ?? [];
-  const statuses = [...new Set([...competitorDomainStatuses, ...all.map((r) => r.status)])];
+  const existingDomains = new Set(orgs.flatMap(r => {
+    try { return [new URL(r.website_url).hostname.toLowerCase().replace(/^www\./, "")]; } catch { return []; }
+  }));
+  const displayStatus = (r:CompetitorDomain) => competitorDomainStatus(r, existingDomains);
+  const statuses = [...new Set([...competitorDomainStatuses, ...all.map(displayStatus)])];
   const counts = new Map<string, number>();
-  for (const r of all) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
-  const results = filterCompetitorDomains(all, query, status, sort);
+  for (const r of all) { const s = displayStatus(r); counts.set(s, (counts.get(s) ?? 0) + 1); }
+  const results = filterCompetitorDomains(all, query, status, sort, existingDomains);
   const pageSize = 25;
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -1004,6 +1013,10 @@ function CompetitorDomains({ refresh }: { refresh: number }) {
         : !domains ? <p role="status">Loading competitor domains…</p>
         : <>
           <div className="oaLine">
+            <button type="button" onClick={() => {setStatus(manualFacebookStatus);setQuery("");setPage(1);}}>Requires Manual Facebook Approval ({counts.get(manualFacebookStatus) ?? 0})</button>
+            <small>Manually open the official Facebook page and verify the published business contact. No automatic Facebook requests are made.</small>
+          </div>
+          <div className="oaLine">
             <input aria-label="Search competitor domains" placeholder="Domain, organization or qualification note" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
             <select aria-label="Filter competitor domain status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
               <option value="">All statuses ({all.length})</option>
@@ -1031,8 +1044,12 @@ function CompetitorDomains({ refresh }: { refresh: number }) {
               <External href={r.website_url ?? undefined}>Website</External>{" "}
               <External href={r.evidence_url ?? undefined}>Saved evidence</External>{" "}
               <External href={r.contact_discovery?.facebook_url ?? undefined}>Official Facebook (manual check)</External>
+              {displayStatus(r) === manualFacebookStatus && <>
+                {!r.contact_discovery?.facebook_url && <p>No official Facebook link saved. Find the official page manually.</p>}
+                <button type="button" onClick={() => onManualAdd(r)}>Add verified prospect</button>
+              </>}
             </div>
-            <Status v={r.status} />
+            <Status v={displayStatus(r)} />
           </article>)}
         </>}
     </section>
