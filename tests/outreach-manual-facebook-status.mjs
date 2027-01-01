@@ -13,3 +13,14 @@ assert.equal(competitorDomainStatus(attempt("no_published_contact"),new Set(["ex
 assert.equal(filterCompetitorDomains([base,attempt("no_published_contact")],"",manualFacebookStatus,"domain").length,1);
 assert.equal(filterCompetitorDomains([base,attempt("no_published_contact")],"",manualFacebookStatus,"domain",new Set(["example.org"])).length,0);
 console.log("PASS: Facebook manual filter, explicit holds, closed statuses and existing prospect exclusions.");
+
+import {readFileSync} from "node:fs";
+const ui=readFileSync(new URL("../app/admin/outreach/OutreachClient.tsx", import.meta.url),"utf8");
+const api=readFileSync(new URL("../app/api/admin/outreach/route.ts", import.meta.url),"utf8");
+assert.match(ui, /Mark ineligible<\/button>/);
+assert.match(ui, /request\("markBacklinkIneligible"/);
+const disposition=api.split('if (op === "markBacklinkIneligible") {')[1].split('if (op === "competitorDomains") {')[0];
+for(const guard of ['VERCEL_ENV !== "production"', 'attempt.data?.completed_at','existing.data?.length','manualFacebookStatus','expectedStatus','expectedCheckedAt','expectedNote','status:"ineligible"','Manual ineligible: ','eq("status",source.data.status)']) assert.ok(disposition.includes(guard),guard);
+assert.doesNotMatch(disposition,/submitOutreach|\.delete\(|\.rpc\(/);
+assert.equal(filterCompetitorDomains([{...attempt("no_published_contact"),status:"ineligible"}],"",manualFacebookStatus,"domain").length,0);
+console.log("PASS: ineligible action preserves source history, rejects stale changes and removes the source from manual approval.");

@@ -955,6 +955,9 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
   const [retry, setRetry] = useState(0);
   const [importing, setImporting] = useState(false);
   const [importNote, setImportNote] = useState("");
+  const [dispositionNote, setDispositionNote] = useState("");
+  const [disposing, setDisposing] = useState(false);
+  const dispositionGuard = useRef(false);
   useEffect(() => {
     let live = true;
     setDomains(null);
@@ -1009,6 +1012,7 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
       </label>
       {importing && <p role="status">Importing backlink sources…</p>}
       {importNote && <p role="status">{importNote}</p>}
+      {dispositionNote && <p role="status">{dispositionNote}</p>}
       {error ? <div className="oaLine"><p className="oaError" role="alert">{error}</p><button onClick={() => setRetry((n) => n + 1)}>Retry</button></div>
         : !domains ? <p role="status">Loading competitor domains…</p>
         : <>
@@ -1046,7 +1050,22 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
               <External href={r.contact_discovery?.facebook_url ?? undefined}>Official Facebook (manual check)</External>
               {displayStatus(r) === manualFacebookStatus && <>
                 {!r.contact_discovery?.facebook_url && <p>No official Facebook link saved. Find the official page manually.</p>}
-                <button type="button" onClick={() => onManualAdd(r)}>Add verified prospect</button>
+                <button type="button" disabled={disposing} onClick={() => onManualAdd(r)}>Add verified prospect</button>
+                <button type="button" disabled={disposing} onClick={async () => {
+                  if (dispositionGuard.current) return;
+                  const reason = window.prompt("Mark " + r.domain + " ineligible? Enter the reason (for example, outside the United States).");
+                  if (!reason?.trim()) return;
+                  if (reason.trim().length > 500) {setDispositionNote("Please use a reason under 500 characters.");return;}
+                  dispositionGuard.current = true;
+                  setDisposing(true);setDispositionNote("");
+                  try {
+                    const result = await request("markBacklinkIneligible",{domain:r.domain,reason:reason.trim(),expectedStatus:r.status,expectedCheckedAt:r.checked_at,expectedNote:r.research_note});
+                    if (result.domain !== r.domain || result.status !== "ineligible") throw Error("Disposition not confirmed. Refresh before retrying.");
+                    setDomains(previous=>previous?.map(item=>item.domain===r.domain?{...item,...result}:item)??null);
+                    setDispositionNote(r.domain + " marked ineligible. No email sent.");
+                  } catch(e) {setDispositionNote(e instanceof Error ? e.message : "Unable to save disposition.");}
+                  finally {dispositionGuard.current=false;setDisposing(false);}
+                }}>Mark ineligible</button>
               </>}
             </div>
             <Status v={displayStatus(r)} />
