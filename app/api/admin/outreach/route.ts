@@ -1,3 +1,4 @@
+import { parseBingBacklinks, newBingSources, reportDomain } from "../../../../lib/outreach/bing-backlinks";
 import { partnerWebsite } from "../../../../lib/partners";
 import { smtpConfigured, submitOutreach } from "../../../../lib/outreach/smtp";
 import { testRecipients, TEST_SUBJECT, TEST_BODY } from "../../../../lib/outreach/test-mail";
@@ -106,6 +107,39 @@ export async function POST(req: Request) {
         smtp_configured: smtpConfigured(),
         webhook_configured: !!process.env.BULKO_WEBHOOK_SECRET?.trim().startsWith("whsec_"),
       });
+    }
+    if (op === "importBingBacklinks") {
+      if (process.env.VERCEL_ENV !== "production") return fail("Import is available in production only.", 403);
+      let report: ReturnType<typeof parseBingBacklinks>;
+      try { report = parseBingBacklinks(b.csv); } catch (e) { return fail(e instanceof Error ? e.message : "Invalid Bing report."); }
+      const [domains, orgs, candidates, messages, suppressions, backlinks] = await Promise.all([
+        rows("competitor_domains", "domain", "domain"),
+        rows("organizations", "website_domain,website_url,contact_email"),
+        rows("research_candidates", "website_url"),
+        rows("correspondence", "from_email,to_email"),
+        rows("suppressions", "email_address"),
+        rows("backlinks", "source_url"),
+      ]) as Record<string, string | null>[][];
+      const emailDomain = (v: string | null) => v?.split("@").pop() || "";
+      const seen = [
+        ...domains.map(o=>o.domain || ""),
+        ...orgs.flatMap(o=>[o.website_domain || "",o.website_url || "",emailDomain(o.contact_email)]),
+        ...candidates.map(o=>o.website_url || ""),
+        ...messages.flatMap(o=>[emailDomain(o.from_email),emailDomain(o.to_email)]),
+        ...suppressions.map(o=>emailDomain(o.email_address)),
+        ...backlinks.map(o=>o.source_url || ""),
+      ].map(reportDomain).filter(Boolean);
+      const fresh = newBingSources(report.sources,seen);
+      const stamp = new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      let added = 0;
+      if (fresh.length) {
+        const saved = await db.from("outreach_competitor_domains").upsert(
+          fresh.map(s=>({...s,source_label:"Bing Webmaster Tools - "+stamp+" - Similar Sites import",status:"pending"})),
+          {onConflict:"domain",ignoreDuplicates:true}).select("domain");
+        if (saved.error || !saved.data) return fail("Import not confirmed. Reload Backlink Sources before retrying.",503);
+        added = saved.data.length;
+      }
+      return ok({total:report.total, sources:report.sources.length, added, skipped:report.total-added});
     }
     if (op === "competitorDomains") {
       // Read-only, administrator-authenticated inventory; fetch in stable domain order.
