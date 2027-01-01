@@ -12,7 +12,7 @@ const valid = (row: unknown): row is QueueRow => {
   if (!row || typeof row !== "object") return false;
   const r = row as Partial<QueueRow>;
   return typeof r.domain === "string" && r.domain.length <= 253 && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(r.domain) &&
-    (r.status === "pending" || r.status === "deferred") && count(r.everloved_backlinks) && count(r.forevermissed_backlinks);
+    (r.status === "pending" || r.status === "deferred" || r.status === "needs_review") && count(r.everloved_backlinks) && count(r.forevermissed_backlinks);
 };
 const priority = (d: string) => /hospice|bereav|grief|genealog|history|historic|heritage|ancestr|familytree|archives|library|museum|roots|palliative/i.test(d) ? 1 :
   /funeral|cemet|mortuar|cremat|memorial|senior|aging|assistedliving|nursinghome|family|community|society|support|care/i.test(d) ? 2 : /\.(org|edu|gov)$/i.test(d) ? 3 : 4;

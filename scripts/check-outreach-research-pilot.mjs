@@ -13,3 +13,5 @@ test('invalid snapshot prevents queue read',async()=>{const {result}=await run([
 test('queue read error fails without claiming success',async()=>{const {result,events}=await run([],{readQueue:async()=>{throw Error('secret')}});assert.equal(result.status,'queue_unavailable');assert.equal(events.at(-1).state,'failed');assert.ok(!JSON.stringify(events).includes('secret'));});
 test('incomplete or oversized queue fails visibly',async()=>{for(const count of [2,1001,-1]){const {result}=await run([],{readQueue:async()=>({rows:[row('a.com')],count})});assert.equal(result.status,'queue_unavailable');}});
 test('empty queue is valid but does not imply approvals',async()=>{const {result}=await run();assert.equal(result.status,'ok');assert.equal(result.selected,0);assert.equal(result.qualificationPerformed,false);});
+
+test("diagnostic includes previously reviewed domains supplied by the guarded selector",async()=>{const {result}=await run([row("legacy.org",1,1,"needs_review")]);assert.equal(result.selected,1);assert.equal(result.qualificationPerformed,false);});
