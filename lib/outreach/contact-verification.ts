@@ -13,7 +13,7 @@ type Review = {
   country: string; reviewedAt: string; prospect: Prospect;
   businessContactConfirmed?: boolean; professionalName?: string; professionalTitle?: string; resourceTitle?: string;
 };
-type Page = {status:"ok";url:string;text:string}|{status:"blocked"|"unavailable"};
+type Page = {status:"ok";url:string;text:string;facebookUrl?:string}|{status:"blocked"|"unavailable"};
 type Reader = (url:string,website:string)=>Promise<Page>;
 const role=/^(info|office|admin|administration|marketing|communications|communityrelations|partnerships|outreach|publicrelations|media|contact|contactus|hello|general|business)$/;
 // Nonstandard mailboxes need explicit confirmation of business use, not merely a match.
@@ -61,7 +61,7 @@ export async function verifyReviewedContact(lead:Lead,review:Review,reader:Reade
   if(page.url!==lead.source_url||typeof page.text!=="string"||!page.text.trim()||page.text.length>1500000)return held("unconfirmed_page");
   if(blocked.test(page.text))return held("source_policy_hold");
   const matches=[...page.text.matchAll(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,63}/gi)].filter(m=>m[0].toLowerCase()===lead.mailbox);
-  if(!matches.length)return held("mailbox_not_confirmed");
+  if(!matches.length)return {...held("mailbox_not_confirmed"),...(page.facebookUrl?{manual_facebook_url:page.facebookUrl}:{})};
   if(matches.some(m=>sensitive.test(page.text.slice(Math.max(0,(m.index??0)-100),(m.index??0)+m[0].length+100))))return held("sensitive_context");
   return {status:"ready_for_reviewed_intake" as const,leadId:lead.id,prospect:{...p,checked:true},evidence:{
     verified:true,terms_checked:true,website:p.website,email:lead.mailbox,contact_url:lead.source_url,

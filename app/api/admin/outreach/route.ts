@@ -137,7 +137,7 @@ export async function POST(req: Request) {
         ),
         rows(
           "research_candidates",
-          "id,organization_name,organization_type,city,state,website_url,status,research_error,qualification_reason:qualification_result->>reason",
+          "id,organization_name,organization_type,city,state,website_url,status,research_error,qualification_reason:qualification_result->>reason,candidate_updated_at:updated_at,manual_research:source_provenance->manual_research",
         ),
         rows(
           "correspondence",
@@ -324,6 +324,28 @@ export async function POST(req: Request) {
         email: address, verified: b.verified,
         city: field("city"), contact: field("contact"),
       });
+    }
+    if (op === "saveResearchDetails") {
+      if (!uuid(b.id) || typeof b.version !== "string" || !Number.isFinite(Date.parse(b.version))) return invalid();
+      const name=field("name",150),category=field("category"),state=field("state",2);
+      const websiteRaw=field("website",2048), sourceRaw=field("source",2048), facebookRaw=field("facebook",2048);
+      const website=websiteRaw ? web(websiteRaw) : "", source=sourceRaw ? web(sourceRaw) : "", facebook=facebookRaw ? web(facebookRaw) : "";
+      if(!name || !categories.includes(category) || (state && !states.includes(state)) ||
+        (websiteRaw && !website) || (sourceRaw && !source) || (facebookRaw && (!facebook || !["facebook.com","www.facebook.com","m.facebook.com"].includes(new URL(facebook).hostname.toLowerCase()))) ||
+        (address && !email(address))) return invalid();
+      const {data: current,error: readError}=await db.from("outreach_research_candidates")
+        .select("source_provenance,updated_at").eq("id",b.id).maybeSingle();
+      if(readError || !current || current.updated_at!==b.version) return conflict();
+      const prior=current.source_provenance;
+      if(prior!==null && (typeof prior!=="object" || Array.isArray(prior))) return conflict();
+      const manual_research={name,category,state,city:field("city",100),website,email:address,source,facebook,contact:field("contact",120),notes:field("notes",2000)};
+      // Only research annotations. Do not modify canonical source identity, existing
+      // qualifications, approval status, suppression or correspondence.
+      const {data,error}=await db.from("outreach_research_candidates")
+        .update({source_provenance:{...prior,manual_research},updated_at:new Date().toISOString()})
+        .eq("id",b.id).eq("updated_at",b.version).select("id").maybeSingle();
+      if(error || !data) return conflict();
+      return ok();
     }
     if (op === "reopenCandidate") {
       if (!uuid(b.id)) return invalid();

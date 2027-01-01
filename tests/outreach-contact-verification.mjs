@@ -53,3 +53,13 @@ test("confirmed business mailboxes can use another domain; named staff retain ro
   for(const bad of ["privacy@gmail.com","no-reply@gmail.com","bad..address@gmail.com"])assert.equal((await verifyReviewedContact({...external,mailbox:bad},checked,async()=>({...page,text:bad}),now)).status,"held");
   assert.equal((await verifyReviewedContact(external,checked,async()=>({...page,text:"No solicitation. "+mailbox}),now)).status,"held");
 });
+
+import {officialFacebookLink} from "../lib/outreach/facebook-link.ts";
+test("retains one observed official Facebook link without fetching Facebook",async()=>{
+  const facebookUrl=officialFacebookLink(["https://facebook.com/ExampleBusiness/?ref=website","https://www.facebook.com/examplebusiness","https://facebook.com/sharer.php?u=foo","https://facebook.com.evil.test/page"]);
+  assert.equal(facebookUrl,"https://www.facebook.com/examplebusiness");
+  assert.equal(officialFacebookLink(["https://facebook.com/one","https://facebook.com/two"]),undefined);
+  assert.equal(officialFacebookLink(["https://facebook.com/share/p/abc"]),undefined);
+  const result=await verifyReviewedContact(lead,review,async()=>({status:"ok",url,text:"Official contact page without an email",facebookUrl}),now);
+  assert.equal(result.status,"held");assert.equal(result.reason,"mailbox_not_confirmed");assert.equal(result.manual_facebook_url,facebookUrl);
+});
