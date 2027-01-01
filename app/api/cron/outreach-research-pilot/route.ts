@@ -1,10 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { checkBingSource } from "../../../../lib/outreach/bing-contact-policy";
+import { readBingPublicPage } from "../../../../lib/outreach/backlinks";
 import { runResearchPilot } from "../../../../lib/outreach/research-pilot";
 import { LEGACY_REVIEW_CUTOFF,eligibleTarget } from "../../../../lib/outreach/indexed-search";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const TABLE = "outreach_verified_intake";
 const STATUS_FIELDS = "id,domain,status,outcome,candidate_id,queued_at,completed_at";
@@ -83,6 +85,53 @@ export async function POST(req: Request) {
   } catch { return response({ status: "intake_unconfirmed", id: payload.id }, 503); }
 }
 
+
+async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:number,target:number) {
+  const summary={attempted:0,queued:0,held:0,errors:0};
+  if(reserve>=target)return {...summary,status:"reserve_full"};
+  const [sources,attempts]=await Promise.all([
+    db.from("outreach_competitor_domains").select("domain,website_url,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks",{count:"exact"}).eq("status","pending").like("source_label","Bing Webmaster Tools - %").order("domain").limit(1000),
+    db.from("outreach_bing_contact_attempts").select("domain",{count:"exact"}).order("domain").limit(1000)
+  ]);
+  if(sources.error||attempts.error||!sources.data||!attempts.data||sources.count!==sources.data.length||attempts.count!==attempts.data.length)return {...summary,status:"source_snapshot_unavailable"};
+  const seen=new Set(attempts.data.map(x=>x.domain));
+  const next=sources.data.filter(x=>!seen.has(x.domain)&&eligibleTarget(x))
+    .sort((a,b)=>Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(b.domain))-Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(a.domain))
+      || b.everloved_backlinks+b.forevermissed_backlinks-a.everloved_backlinks-a.forevermissed_backlinks);
+  // A finite invocation can process multiple independent sources. Durable
+  // claims mean the next cron invocation resumes with the next unattempted domain.
+  await Promise.all(next.slice(0,Math.min(4,target-reserve)).map(async s=>{
+    const claim=await db.from("outreach_bing_contact_attempts").insert({domain:s.domain});
+    if(claim.error){if(claim.error.code!=="23505")summary.errors++;return;}
+    summary.attempted++;
+    let outcome="error",facebookUrl:string|undefined,intakeId:string|undefined;
+    try{
+      const root=new URL("/",s.website_url).href;
+      const result=await checkBingSource(root,url=>readBingPublicPage(url,root),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks});
+      outcome=result.outcome;facebookUrl=result.facebookUrl;
+      if(outcome==="verified"&&result.prospect&&result.evidence){
+        const conflict=await db.rpc("outreach_check_recipient_conflicts",{p_domain:s.domain,p_email:result.evidence.email});
+        // RPC signature may vary; do not proceed on a failed/ambiguous check.
+        if(conflict.error||conflict.data?.blocked!==false)outcome=conflict.error?"intake_unconfirmed":"duplicate_or_blocked";
+        else{
+          const id=crypto.randomUUID();
+          const payload={id,domain:s.domain,expected_status:s.status,expected_checked_at:s.checked_at,prospect:result.prospect,evidence:result.evidence};
+          if(!validIntake(payload))outcome="intake_unconfirmed";
+          else{
+            const queued=await db.from(TABLE).insert(payload).select("id").single();
+            if(queued.error||queued.data?.id!==id)outcome="intake_unconfirmed";
+            else {intakeId=id;summary.queued++;}
+          }
+        }
+      }
+    }catch{outcome="error";}
+    const saved=await db.from("outreach_bing_contact_attempts").update({outcome,completed_at:new Date().toISOString(),facebook_url:facebookUrl??null,intake_id:intakeId??null}).eq("domain",s.domain).eq("outcome","started");
+    if(saved.error||outcome==="error"||outcome==="intake_unconfirmed")summary.errors++;
+    else if(outcome!=="verified")summary.held++;
+  }));
+  return {...summary,status:summary.errors?"partial":next.length?"processed":"source_exhausted"};
+}
+
 export async function GET(req: Request) {
   const denied = access(req);
   if (denied) return denied;
@@ -127,6 +176,11 @@ export async function GET(req: Request) {
   } catch { /* Keep the independent queue diagnostic result. */ }
   console.info("Outreach verified intake observation", JSON.stringify({ runId: result.runId, intake }));
   const indexed = {status:"disabled_bing_only"};
+  let contactDiscovery:unknown={status:"database_snapshot_unconfirmed"};
+  if(result.status==="ok"){
+    try{contactDiscovery=await runBingContactDiscovery(db,result.reserve,result.target);}catch{contactDiscovery={status:"error"};}
+  }
+  console.info("Bing contact discovery",JSON.stringify({runId:result.runId,contactDiscovery}));
   console.info("Outreach indexed research",JSON.stringify({runId:result.runId,indexed}));
-  return response({ ...result, intake, indexed }, result.status === "ok" ? 200 : 503);
+  return response({ ...result, intake, indexed, contactDiscovery }, result.status === "ok" ? 200 : 503);
 }

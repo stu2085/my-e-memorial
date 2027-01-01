@@ -1,4 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
+import type { BingIdentity, BingPage } from "./bing-contact-policy";
 import { officialFacebookLink } from "./facebook-link";
 import ip from "ipaddr.js";
 import robots from "robots-parser";
@@ -239,4 +240,56 @@ export async function readOfficialContact(page: string, website: string) {
     }
     return {status:"ok" as const,url:page,text:text.join(" "),facebookUrl:officialFacebookLink(links)};
   }catch{return {status:"unavailable" as const};}
+}
+
+
+// Read only the small set of official homepage, policy and contact URLs used by
+// the Bing worker. Every request independently checks robots and public DNS.
+export async function readBingPublicPage(page:string,website:string):Promise<BingPage|null>{
+  const userAgent="MyEMemorialContactCheck";
+  try{
+    if(!allowedPage(page,website))return null;
+    const url=new URL(page);
+    if(url.search||url.hash||(url.pathname!=="/"&&!/(?:^|\/)(?:contact(?:-us|-locations)?|about(?:-us)?|locations?|terms(?:-of-(?:use|service))?|terms-and-conditions|acceptable-use(?:-policy)?|legal|website-terms)(?:\/|\.|$)/i.test(url.pathname)))return null;
+    const policy=new URL("/robots.txt",url),signal=AbortSignal.timeout(7000);
+    const addresses=await Promise.race([resolve4(url.hostname),new Promise<never>((_,fail)=>signal.addEventListener("abort",()=>fail(Error()),{once:true}))]);
+    if(!addresses.length||!addresses.every(publicAddress))return null;
+    const rules=robots(policy.href,await read(policy,addresses[0],true,signal,userAgent));
+    if(rules.isAllowed(url.href,userAgent)!==true||(rules.getCrawlDelay(userAgent)??0)>0)return null;
+    const html=await read(url,addresses[0],false,signal,userAgent);
+    if(!html.trim()||/cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html))return null;
+    const root=parse(html),text:string[]=[],links:string[]=[],identities:BingIdentity[]=[];
+    const types:Record<string,string>={FuneralHome:"funeral_home",Hospice:"hospice",SeniorLiving:"senior_living",AssistedLivingFacility:"senior_living",Library:"genealogy"};
+    const inspect=(v:unknown,depth=0)=>{
+      if(depth>4||!v||typeof v!=="object")return;
+      if(Array.isArray(v)){for(const item of v.slice(0,30))inspect(item,depth+1);return;}
+      const x=v as Record<string,unknown>;
+      if(x["@graph"])inspect(x["@graph"],depth+1);
+      const raw=Array.isArray(x["@type"])?x["@type"]:[x["@type"]];
+      const kind=raw.map(k=>typeof k==="string"?types[k.replace(/^https?:\/\/schema\.org\//,"")]:"").find(Boolean);
+      const a=x.address as Record<string,unknown>|undefined;
+      if(!kind||!a||typeof a!=="object"||typeof x.name!=="string"||typeof a.addressLocality!=="string"||typeof a.addressRegion!=="string")return;
+      const country=typeof a.addressCountry==="string"?a.addressCountry:(a.addressCountry as {name?:string}|undefined)?.name;
+      if(!country||!/^(US|USA|United States(?: of America)?)$/i.test(country))return;
+      if(typeof x.url!=="string"||!allowedPage(new URL(x.url,page).href,website))return;
+      identities.push({name:x.name,category:kind,city:a.addressLocality,state:a.addressRegion.toUpperCase(),website:new URL(x.url,page).href});
+    };
+    const stack:DefaultTreeAdapterMap["node"][]=[root];
+    while(stack.length){
+      const node=stack.pop()!;
+      if("tagName" in node){
+        if(node.tagName==="script"&&node.attrs.some(a=>a.name==="type"&&a.value==="application/ld+json")){
+          const raw=node.childNodes.filter(n=>n.nodeName==="#text"&&"value" in n).map(n=>(n as {value:string}).value).join("");
+          if(raw.length<100000)try{inspect(JSON.parse(raw));}catch{/* Invalid metadata is not evidence. */}
+          continue;
+        }
+        if(["script","style","noscript","template","iframe","svg","textarea","input","title","meta","link"].includes(node.tagName)||node.attrs.some(a=>a.name==="hidden"||a.name==="aria-hidden"&&a.value==="true"||a.name==="style"&&/(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(a.value)))continue;
+        if(node.tagName==="a"){const href=node.attrs.find(a=>a.name==="href")?.value;if(href)links.push(href);}
+      }
+      if(node.nodeName==="#text"&&"value" in node)text.push(node.value as string);
+      if("childNodes" in node)for(let i=node.childNodes.length-1;i>=0;i--)stack.push(node.childNodes[i]);
+    }
+    const absolute=links.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}});
+    return {url:page,text:text.join(" "),links:absolute,identities,facebookUrl:officialFacebookLink(absolute)};
+  }catch{return null;}
 }
