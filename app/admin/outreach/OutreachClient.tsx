@@ -7,6 +7,7 @@ import {
   researchStatus,
   researchStatusOptions,
   manualContactReview,
+  researchNeedsReview,
   competitorDomainStatuses,
   filterCompetitorDomains,
   type CompetitorDomain,
@@ -555,6 +556,7 @@ export default function OutreachClient() {
         (!filter ||
           (filter === "ready"
             ? ready(r) && !suppressed(d!, r)
+            : filter === "needs_review_all" ? researchNeedsReview(r)
             : filter === "manual_contact_review" ? manualContactReview(r) : filter === status(r))) &&
         [r.organization_name, r.organization_type, r.city, r.contact_email]
           .join(" ")
@@ -673,11 +675,16 @@ export default function OutreachClient() {
               </strong>
               <small style={{ display: "block", marginTop: 6 }}>
                 {d.domainQueue
-                  ? `${d.domainQueue.unreviewed} unreviewed domains · ${d.domainQueue.on_hold} domains deferred or under review`
+                  ? `${d.domainQueue.unreviewed} imported domains awaiting contact check · ${d.domainQueue.on_hold} previously reviewed domains awaiting resolution`
                   : "Competitor domain backlog unavailable"}
               </small>
               <small style={{ display: "block" }}>
-                {d.candidates.filter((r) => ["pending", "needs_review"].includes(r.status)).length} candidates needing research or review · {d.orgs.filter((r) => ready(r) && !suppressed(d, r)).length} letters awaiting approval
+                <button type="button" onClick={() => {
+                  if (edit && !confirm("Close this record without saving?")) return;
+                  go("Research");
+                  setFilter("needs_review_all");
+                }}>{d.candidates.filter(researchNeedsReview).length} candidates needing research or review</button>
+                {" · "}{d.orgs.filter((r) => ready(r) && !suppressed(d, r)).length} letters awaiting approval
               </small>
             </div>
             {[
@@ -748,8 +755,9 @@ export default function OutreachClient() {
                   : "Approve verified recipients together without opening each letter. The template batch skips edited drafts, missing information and prior contacts. No email will be sent."}
               </p>
               {research && <div className="oaLine">
+                <button type="button" onClick={() => {setFilter("needs_review_all");setState("");find("");pick([]);}}>Needs review ({d.candidates.filter(researchNeedsReview).length})</button>
                 <button onClick={() => {setFilter("manual_contact_review");setState("");find("");pick([]);}}>Manual contact review ({d.candidates.filter(manualContactReview).length})</button>
-                <small>Contact or access problems only. Pending research and confirmed exclusions are separate.</small>
+                <small>Needs review includes all unresolved candidates, including permission holds. Manual contact review is a narrower contact or access filter.</small>
               </div>}
               <div className="oaLine">
                 <input
@@ -784,11 +792,11 @@ export default function OutreachClient() {
                 >
                   <option value="">All statuses</option>
                   {(research
-                    ? [...researchStatusOptions, "manual_contact_review"]
+                    ? ["needs_review_all", ...researchStatusOptions, "manual_contact_review"]
                     : ["draft", "ready", "approved", "previously_contacted", "responded", "interested", "backlink_added", "no_response", "rejected", "suppressed"]
                   ).map((s) => (
                     <option value={s} key={s}>
-                      {label(s)}
+                      {s === "needs_review_all" ? "Needs review (all unresolved)" : label(s)}
                     </option>
                   ))}
                 </select>
