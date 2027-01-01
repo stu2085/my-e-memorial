@@ -43,6 +43,10 @@ export type Row = {
   delivery_status?: DeliveryStatus;
   delivery_reason?: string;
 };
+// Unresolved research includes hold labels and pending evidence; never changes approval eligibility.
+export function researchNeedsReview(r: Pick<Row, "status">) {
+  return r.status === "pending" || r.status === "needs_review";
+}
 export function manualContactReview(r: Pick<Row, "status" | "qualification_reason" | "research_error">) {
   return r.status === "needs_review" && [
     "review_mailbox","role_mailbox_unverified","website_terms_permission_required",
