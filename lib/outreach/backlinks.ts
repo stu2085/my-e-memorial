@@ -250,7 +250,7 @@ export async function readOfficialContact(page: string, website: string) {
 
 // Read only the small set of official homepage, policy and contact URLs used by
 // the Bing worker. Every request independently checks robots and public DNS.
-export async function readBingPublicPage(page:string,website:string,onFailure:(reason:string)=>void=()=>{}):Promise<BingPage|null>{
+export async function readBingPublicPage(page:string,website:string,onFailure:(reason:string)=>void=()=>{},diagnostic=false):Promise<BingPage|null>{
   const userAgent="MyEMemorialContactCheck";
   const fail=(reason:string)=>{onFailure(reason);return null;};
   try{
@@ -378,7 +378,10 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
     const declared=classifyBingCountries(countries);
     const zipAddresses=bingPolicyPath(page)?[]:[...zipOnly,...visibleZipAddresses(addressBlocks)];
     const geography=countries.length&&declared==="unknown"&&(locations.length||zipAddresses.length)?"mixed":declared;
-    return {url:page,text:text.join(" "),links:absolute,policyLinks:policyLinks.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}}),identities,businessNames:names,locations,zipAddresses,geography,relevance,facebookUrl:officialFacebookLink(absolute)};
+    // Count address-shaped strings outside the selected contact blocks only for
+    // diagnosis. These counts never contribute to qualification.
+    const readerDiagnostic=diagnostic?(()=>{const all=text.join(" ");const windows:string[]=[];for(let i=0;i<Math.min(all.length,30000);i+=180)windows.push(all.slice(i,i+350));return {addressBlocks:addressBlocks.length,visibleTextLocationMatches:visibleUSLocations(windows).length,declaredCountryCount:countries.length,structuredNameCount:businessNames.length,headingCount:headings.length};})():undefined;
+    return {url:page,text:text.join(" "),links:absolute,policyLinks:policyLinks.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}}),identities,businessNames:names,locations,zipAddresses,readerDiagnostic,geography,relevance,facebookUrl:officialFacebookLink(absolute)};
   }catch{return fail("page_processing_error");}
 }
 

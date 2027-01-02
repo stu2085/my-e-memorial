@@ -125,3 +125,7 @@ r=await run(good,{...namedHome,businessNames:[{name:"Fixture Funeral Home",categ
 const branches={...page(root,"Fixture Funeral Home",[contact],[identity,{...identity,city:"Portland"}]),geography:"us"};
 r=await run(good,branches,locatedContact);assert.equal(r.outcome,"verified");
 console.log("PASS: missing ZIP, state-only structured address, US telephone corroboration, verified ZIP-only, foreign/toll-free phones, same-business multiple US locations and competing identities.");
+
+const diagnostic=await checkBingSource(root,async u=>new Map([[root,page(root,"Fixture Funeral Home",[policy,contact],[identity])],[policy,good],[contact,page(contact,"General inquiries office@fixture.org")]]).get(u)||null,{ever:1,forever:0},undefined,true);
+assert.equal(diagnostic.outcome,"identity_confirmed");assert.equal(diagnostic.evidence,undefined);assert.equal(diagnostic.prospect,undefined);
+console.log("PASS: diagnostic-only stops before contact extraction and cannot emit intake evidence.");

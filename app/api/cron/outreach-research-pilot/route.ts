@@ -152,6 +152,50 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>) {
   return {...summary,status:summary.errors?"partial":"processed",reserve:claim.data.reserve,target:claim.data.target};
 }
 
+// One-time investigation of two previously reachable, relevant identity
+// failures. No email is extracted, queued, approved or sent. Store only
+// aggregate reader observations and public organization names/US states
+// in the existing attempt history. A completion or start marker prevents
+// repeatedly visiting these websites.
+async function runIdentityDiagnostic(db:ReturnType<typeof database>){
+  const stamp="identity_reader_trace_20270102_v1";
+  const domains=["royerfuneralhome.com","chapmanfuneral.com"];
+  await Promise.all(domains.map(async domain=>{
+    try{
+      const {data:a,error}=await db.from("outreach_bing_contact_attempts")
+        .select("domain,outcome,attempt_count,attempt_history").eq("domain",domain).maybeSingle();
+      if(error||!a||a.outcome!=="identity_unconfirmed"||a.attempt_count!==4||!Array.isArray(a.attempt_history)||a.attempt_history.some((x:unknown)=>record(x)&&x.diagnostic===stamp))return;
+      const {data:d,error:sourceError}=await db.from("outreach_competitor_domains")
+        .select("domain,status,website_url,checked_at,everloved_backlinks,forevermissed_backlinks,research_note").eq("domain",domain).maybeSingle();
+      if(sourceError||!d||!eligibleTarget(d)||typeof d.website_url!=="string"||hostname(d.website_url)!==domain)return;
+      const startedAt=new Date().toISOString();
+      const marked=[...a.attempt_history,{diagnostic:stamp,stage:"started",started_at:startedAt}];
+      const claim=await db.from("outreach_bing_contact_attempts").update({attempt_history:marked})
+        .eq("domain",domain).eq("attempt_count",4).eq("outcome","identity_unconfirmed").eq("attempt_history",JSON.stringify(a.attempt_history)).select("domain").maybeSingle();
+      if(claim.error||claim.data?.domain!==domain)return;
+      const trace:Record<string,unknown>[]=[];
+      let result:Record<string,unknown>={outcome:"diagnostic_error"};
+      const root=new URL("/",d.website_url).href;
+      try{
+        const assessment=await checkBingSource(root,async url=>{
+          let reason:string|undefined;
+          const p=await readBingPublicPage(url,root,x=>{reason=x;},true);
+          trace.push(p?{requested_path:new URL(url).pathname,path:new URL(p.url).pathname,relevance:p.relevance,declared_geography:p.geography,
+            names:[...new Set((p.businessNames??[]).map(x=>x.name))].slice(0,8),identity_count:p.identities.length,
+            identity_names:[...new Set(p.identities.map(x=>x.name))].slice(0,8),states:[...new Set((p.locations??[]).map(x=>x.state))],
+            location_count:p.locations?.length??0,zip_only_count:p.zipAddresses?.length??0,reader:p.readerDiagnostic,
+            location_links:p.links.filter(x=>{try{return hostname(x)===domain&&/\/(?:contact(?:-us|-locations)?|about(?:-us)?|locations?)(?:\/|\.|$)/i.test(new URL(x).pathname);}catch{return false;}}).map(x=>new URL(x).pathname).slice(0,12)
+          }:{requested_path:new URL(url).pathname,unavailable:reason??"unknown"});
+          return p;
+        },{ever:d.everloved_backlinks,forever:d.forevermissed_backlinks},verifyBingUSZip,true);
+        result={outcome:assessment.outcome,relevance:assessment.relevance,geography:assessment.geography,identity_confirmed:assessment.identityConfirmed};
+      }catch{/* Keep failure details already recorded. */}
+      const finished=[...marked,{diagnostic:stamp,stage:"completed",completed_at:new Date().toISOString(),result,trace}];
+      await db.from("outreach_bing_contact_attempts").update({attempt_history:finished}).eq("domain",domain).eq("attempt_count",4).eq("outcome","identity_unconfirmed").eq("attempt_history",JSON.stringify(marked));
+    }catch{/* Never interrupt the scheduled discovery. */}
+  }));
+}
+
 export async function GET(req: Request) {
   const denied = access(req);
   if (denied) return denied;
@@ -167,7 +211,9 @@ export async function GET(req: Request) {
   }
   // Run actual reserve-aware discovery before any read-only diagnostic.
   let contactDiscovery:unknown;
+  const diagnostic=runIdentityDiagnostic(db);
   try{contactDiscovery=await runBingContactDiscovery(db);}catch{contactDiscovery={status:"error"};}
+  await diagnostic;
   const result = await runResearchPilot({
     readDatabase: async () => {
       const counts = await db.rpc("outreach_dashboard_counts").abortSignal(AbortSignal.timeout(5000));

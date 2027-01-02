@@ -6,7 +6,7 @@ export type BingZipVerifier=(address:BingZipAddress)=>Promise<BingLocation|null>
 export type BingBusinessName = {name:string;category:string};
 export type BingIdentity = {name:string;category:string;city:string;state:string;website:string};
 export type BingGeography = "us" | "outside_us" | "unknown" | "mixed";
-export type BingPage = {relevance?:BingRelevance;url:string; text:string; links:string[]; policyLinks?:string[]; identities:BingIdentity[]; businessNames?:BingBusinessName[]; locations?:BingLocation[]; zipAddresses?:BingZipAddress[]; facebookUrl?:string; geography?:BingGeography};
+export type BingPage = {relevance?:BingRelevance;url:string; text:string; links:string[]; policyLinks?:string[]; identities:BingIdentity[]; businessNames?:BingBusinessName[]; locations?:BingLocation[]; zipAddresses?:BingZipAddress[]; readerDiagnostic?:{addressBlocks:number;visibleTextLocationMatches:number;declaredCountryCount:number;structuredNameCount:number;headingCount:number}; facebookUrl?:string; geography?:BingGeography};
 // Classify declared countries. A full US postal address is separate positive
 // location evidence; never infer country from a TLD, IP, or a missing country.
 const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
@@ -268,7 +268,7 @@ function identityForPages(home:BingPage,page:BingPage,root:string):LocatedIdenti
   return valid(identity)?{identity,identityPage:l.page,relevancePage:n.page}:null;
 }
 type Result = {outcome:string; relevance?:BingRelevance; identityConfirmed?:boolean; facebookUrl?:string; geography?:BingGeography; prospect?:Record<string,unknown>; evidence?:Record<string,unknown>};
-export async function checkBingSource(root:string,read:BingRead,links:{ever:number;forever:number},verifyZip?:BingZipVerifier):Promise<Result>{
+export async function checkBingSource(root:string,read:BingRead,links:{ever:number;forever:number},verifyZip?:BingZipVerifier,diagnosticOnly=false):Promise<Result>{
   if (!domain(root)||!(links.ever>0||links.forever>0)) return {outcome:"invalid_source"};
   const home=await read(root);
   if(!home||domain(home.url)!==domain(root))return {outcome:"unavailable"};
@@ -324,6 +324,7 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
   identityConfirmed=geography==="us"&&located!==null;
   if(!located)return {outcome:"identity_unconfirmed",facebookUrl:page.facebookUrl||home.facebookUrl,geography,relevance,identityConfirmed};
   const {identity,identityPage,relevancePage}=located;
+  if(diagnosticOnly)return {outcome:"identity_confirmed",geography,relevance,identityConfirmed};
   const findEmails=(source:BingPage)=>{
     const emails=new Set<string>();
     for(const m of source.text.matchAll(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,63}/gi)){
