@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { checkBingSource } from "../../../../lib/outreach/bing-contact-policy";
-import { readBingPublicPage } from "../../../../lib/outreach/backlinks";
+import { readBingPublicPage, verifyBingUSZip } from "../../../../lib/outreach/backlinks";
 import { runResearchPilot, readCompleteSnapshot } from "../../../../lib/outreach/research-pilot";
 import { LEGACY_REVIEW_CUTOFF,eligibleTarget } from "../../../../lib/outreach/indexed-search";
 
@@ -110,7 +110,7 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>) {
     let outcome="error",facebookUrl:string|undefined,intakeId:string|undefined,failureDetail:string|undefined;
     try{
       const root=new URL("/",s.website_url).href;
-      const result=await checkBingSource(root,url=>readBingPublicPage(url,root,reason=>{failureDetail=reason;}),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks});
+      const result=await checkBingSource(root,url=>readBingPublicPage(url,root,reason=>{failureDetail=reason;}),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks},verifyBingUSZip);
       outcome=result.outcome;facebookUrl=result.facebookUrl;
       if(result.geography==="outside_us")failureDetail="confirmed_outside_us";
       else if(result.relevance==="unrelated")failureDetail="confirmed_unrelated";

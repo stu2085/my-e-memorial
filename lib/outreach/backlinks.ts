@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
-import { normalizeUSRegion, classifyBingCountries, bingCanonicalRedirect, classifyOrganization, categoryFromOrganizationName, bingPolicyPath, bingPolicyLabel, structuredUSLocation, visibleUSLocations, visibleBusinessNames, type BingLocation, type BingBusinessName, type BingRelevance, type BingIdentity, type BingPage } from "./bing-contact-policy";
+import { normalizeUSRegion, classifyBingCountries, bingCanonicalRedirect, classifyOrganization, categoryFromOrganizationName, bingPolicyPath, bingPolicyLabel, structuredUSLocation, visibleUSLocations, visibleBusinessNames, visibleZipAddresses, zipAddress, verifiedCensusAddress, type BingZipAddress, type BingLocation, type BingBusinessName, type BingRelevance, type BingIdentity, type BingPage } from "./bing-contact-policy";
 import { officialFacebookLink } from "./facebook-link";
 import ip from "ipaddr.js";
 import robots from "robots-parser";
@@ -293,7 +293,7 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
     if(!html.trim())return fail("empty_or_redirect_limit");
     if(/cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html))return fail("access_challenge");
     page=url.href;
-    const root=parse(html),text:string[]=[],links:string[]=[],policyLinks:string[]=[],identities:BingIdentity[]=[],countries:string[]=[],relevances:BingRelevance[]=[],businessNames:BingBusinessName[]=[],addressBlocks:string[]=[],organizationLocations:BingLocation[]=[],headings:string[]=[];
+    const root=parse(html),text:string[]=[],links:string[]=[],policyLinks:string[]=[],identities:BingIdentity[]=[],countries:string[]=[],relevances:BingRelevance[]=[],businessNames:BingBusinessName[]=[],addressBlocks:string[]=[],organizationLocations:BingLocation[]=[],zipOnly:BingZipAddress[]=[],headings:string[]=[];
     let pageTitle="";
     const inspect=(v:unknown,depth=0)=>{
       if(depth>4||!v||typeof v!=="object")return;
@@ -311,13 +311,14 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
       if(!a||typeof a!=="object")return;
       const country=typeof a.addressCountry==="string"?a.addressCountry:(a.addressCountry as {name?:string}|undefined)?.name;
       if((kind||assessment.relevance==="unrelated"||schemaTypes.some(k=>["Organization","LocalBusiness","Corporation","NGO","ProfessionalService","MedicalOrganization","EducationalOrganization","Library"].includes(k)))&&typeof country==="string")countries.push(country);
-      if(!kind||typeof a.addressLocality!=="string"||typeof a.addressRegion!=="string")return;
+      if(!kind||typeof a.addressLocality!=="string")return;
       const countryStatus=typeof country==="string"?classifyBingCountries([country]):null;
       if(countryStatus==="us"){
-        identities.push({name:x.name,category:kind,city:a.addressLocality,state:normalizeUSRegion(a.addressRegion),website:new URL(x.url,page).href});
+        identities.push({name:x.name,category:kind,city:a.addressLocality,state:typeof a.addressRegion==="string"?normalizeUSRegion(a.addressRegion):"",website:new URL(x.url,page).href});
       }else if(!country){
-        const location=structuredUSLocation(a.streetAddress,a.addressLocality,a.addressRegion,a.postalCode);
+        const location=structuredUSLocation(a.streetAddress,a.addressLocality,a.addressRegion,a.postalCode,x.telephone);
         if(location){organizationLocations.push(location);identities.push({name:x.name,category:kind,...location,website:new URL(x.url,page).href});}
+        else {const z=zipAddress(a.streetAddress,a.addressLocality,a.addressRegion,a.postalCode);if(z)zipOnly.push(z);}
       }
     };
     // Extract only short, visibly rendered address blocks associated with
@@ -375,7 +376,21 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
     const relevance:BingRelevance=positive&&negative?"unknown":negative?"unrelated":positive||names.length>0?"relevant":"unknown";
     const locations=bingPolicyPath(page)?[]:[...organizationLocations,...visibleUSLocations(addressBlocks)];
     const declared=classifyBingCountries(countries);
-    const geography=countries.length&&declared==="unknown"&&locations.length?"mixed":declared;
-    return {url:page,text:text.join(" "),links:absolute,policyLinks:policyLinks.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}}),identities,businessNames:names,locations,geography,relevance,facebookUrl:officialFacebookLink(absolute)};
+    const zipAddresses=bingPolicyPath(page)?[]:[...zipOnly,...visibleZipAddresses(addressBlocks)];
+    const geography=countries.length&&declared==="unknown"&&(locations.length||zipAddresses.length)?"mixed":declared;
+    return {url:page,text:text.join(" "),links:absolute,policyLinks:policyLinks.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}}),identities,businessNames:names,locations,zipAddresses,geography,relevance,facebookUrl:officialFacebookLink(absolute)};
   }catch{return fail("page_processing_error");}
+}
+
+// Public business street/city/ZIP only. No email, telephone, customer record,
+// solicitation, API key, or paid contact provider is involved.
+export async function verifyBingUSZip(a:BingZipAddress):Promise<BingLocation|null>{
+  try{
+    const url=new URL("https://geocoding.geo.census.gov/geocoder/locations/address");
+    url.search=new URLSearchParams({street:a.street,city:a.city,zip:a.zip,benchmark:"Public_AR_Current",format:"json"}).toString();
+    const response=await fetch(url,{signal:AbortSignal.timeout(3500),redirect:"error",cache:"no-store",headers:{"Accept":"application/json"}});
+    if(!response.ok)return null;
+    const data:unknown=await response.json();
+    return verifiedCensusAddress(data,a);
+  }catch{return null;}
 }
