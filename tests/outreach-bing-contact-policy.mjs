@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion,classifyOrganization,structuredUSLocation,visibleUSLocations,visibleBusinessNames,usPhoneState,zipAddress,visibleZipAddresses,verifiedCensusAddress} from "../lib/outreach/bing-contact-policy.ts";
+import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion,classifyOrganization,structuredUSLocation,visibleUSLocations,visibleBusinessNames,usPhoneState,zipAddress,visibleZipAddresses,verifiedCensusAddress,bingContactPriority} from "../lib/outreach/bing-contact-policy.ts";
 const root="https://fixture.org/",policy=root+"terms-of-use",contact=root+"contact";
 const identity={name:"Fixture Funeral Home",category:"funeral_home",city:"Lewiston",state:"ME",website:root};
 const page=(url,text,links=[],identities=[])=>({url,text,links,identities});
@@ -129,3 +129,22 @@ console.log("PASS: missing ZIP, state-only structured address, US telephone corr
 const diagnostic=await checkBingSource(root,async u=>new Map([[root,page(root,"Fixture Funeral Home",[policy,contact],[identity])],[policy,good],[contact,page(contact,"General inquiries office@fixture.org")]]).get(u)||null,{ever:1,forever:0},undefined,true);
 assert.equal(diagnostic.outcome,"identity_confirmed");assert.equal(diagnostic.evidence,undefined);assert.equal(diagnostic.prospect,undefined);
 console.log("PASS: diagnostic-only stops before contact extraction and cannot emit intake evidence.");
+
+assert.deepEqual(visibleBusinessNames(["Royer Funeral Home","About Royer Funeral Home"]),[{name:"Royer Funeral Home",category:"funeral_home"}]);
+assert.ok(bingContactPriority(root+"locations/")>bingContactPriority(root+"about/"));
+assert.ok(bingContactPriority(root+"contact-us/")>bingContactPriority(root+"locations/"));
+const about=root+"about/",locations=root+"locations/";
+const realStyleHome={...page(root,"Royer Funeral Home",[about,locations]),relevance:"relevant",geography:"unknown",businessNames:visibleBusinessNames(["Royer Funeral Home"]),locations:[{city:"Oak Grove",state:"MO"},{city:"Grain Valley",state:"MO"},{city:"Independence",state:"MO"}]};
+const realStyleAbout={...page(about,"About Royer Funeral Home"),relevance:"relevant",geography:"unknown",businessNames:visibleBusinessNames(["Royer Funeral Home","About Royer Funeral Home"]),locations:realStyleHome.locations};
+const realStyleLocation={...page(locations,"Locations & Contact. Call our three locations."),relevance:"relevant",geography:"unknown",businessNames:visibleBusinessNames(["Locations & Contact — Royer Funeral Home"]),locations:realStyleHome.locations};
+const tracePages=new Map([[root,realStyleHome],[about,realStyleAbout],[locations,realStyleLocation]]);
+let traced=[];
+r=await checkBingSource(root,async u=>{traced.push(u);return tracePages.get(u)||null;},{ever:1,forever:0});
+assert.equal(r.outcome,"no_published_contact");assert.equal(r.identityConfirmed,true);assert.deepEqual(traced,[root,locations]);
+const onlyAbout={...realStyleHome,links:[about]};
+r=await checkBingSource(root,async u=>new Map([[root,onlyAbout],[about,realStyleAbout]]).get(u)||null,{ever:1,forever:0});
+assert.equal(r.outcome,"no_published_contact");assert.equal(r.identityConfirmed,true);
+const conflictSite={...realStyleLocation,businessNames:[{name:"Different Funeral Home",category:"funeral_home"}]};
+r=await checkBingSource(root,async u=>new Map([[root,realStyleHome],[locations,conflictSite]]).get(u)||null,{ever:1,forever:0});
+assert.equal(r.outcome,"identity_unconfirmed");assert.equal(r.identityFailure,"conflicting_business_names");
+console.log("PASS: production-trace regression for Royer: introductory heading is not another business; actual locations page preferred; no-email result only after verified identity.");

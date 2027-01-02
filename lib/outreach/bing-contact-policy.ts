@@ -221,7 +221,7 @@ export function visibleBusinessNames(values:string[]):BingBusinessName[]{
   const found=new Map<string,BingBusinessName>();
   for(const value of values){
     for(const part of value.split(/\s+[|\-–—:]\s+|\s*\|\s*/)){
-      const name=part.replace(/^(?:welcome to|home of)\s+/i,"").replace(/\s+/g," ").trim();
+      const name=part.replace(/^(?:welcome to|home of|about(?: us)?|contact(?: us)?|locations? of)\s+/i,"").replace(/\s+/g," ").trim();
       if(!labels(name)||name.length>100||/\b(?:news|newspaper|automotive|video production|podcast|retail|car dealer|employment agency|obituaries|obituary|guide|directory|find|best|top \d+|reviews|how to|contact us|about us)\b/i.test(name))continue;
       if(/^(?:funeral homes?|funeral services?|cremation|hospice|senior living|grief support|cemetery|genealogy|memorial websites?)$/i.test(name))continue;
       const kind=categoryFromOrganizationName(name);
@@ -237,6 +237,14 @@ const policyPath=(u:string)=>/\/(?:terms(?:[-_](?:of[-_])?(?:use|service|conditi
 export function bingPolicyPath(u:string):boolean {try{return policyPath(u);}catch{return false;}}
 export const bingPolicyLabel=(label:string)=>/\b(?:terms(?:\s+(?:of\s+(?:use|service)|and\s+conditions))?|acceptable use|legal notice|privacy(?:\s+(?:policy|notice|statement))?)\b/i.test(label);
 const contactPath=(u:string)=>/\/(?:contact(?:-us|-locations)?|locations?|about(?:-us)?)(?:\/|\.|$)/i.test(new URL(u).pathname);
+// Prefer the official contact and locations pages, not an introductory About page.
+export function bingContactPriority(u:string):number{
+  const path=new URL(u).pathname;
+  if(/(?:^|\/)contact(?:-us|-locations)?(?:\/|\.|$)/i.test(path))return 3;
+  if(/(?:^|\/)locations?(?:\/|\.|$)/i.test(path))return 2;
+  if(/(?:^|\/)about(?:-us)?(?:\/|\.|$)/i.test(path))return 1;
+  return 0;
+}
 type LocatedIdentity={identity:BingIdentity;identityPage:BingPage;relevancePage:BingPage};
 function identityForPages(home:BingPage,page:BingPage,root:string):LocatedIdentity|null{
   const pages=home===page?[home]:[home,page];
@@ -267,7 +275,7 @@ function identityForPages(home:BingPage,page:BingPage,root:string):LocatedIdenti
   const identity={...n.name,...l.location,website:root};
   return valid(identity)?{identity,identityPage:l.page,relevancePage:n.page}:null;
 }
-type Result = {outcome:string; relevance?:BingRelevance; identityConfirmed?:boolean; facebookUrl?:string; geography?:BingGeography; prospect?:Record<string,unknown>; evidence?:Record<string,unknown>};
+type Result = {outcome:string; relevance?:BingRelevance; identityConfirmed?:boolean; identityFailure?:string; facebookUrl?:string; geography?:BingGeography; prospect?:Record<string,unknown>; evidence?:Record<string,unknown>};
 export async function checkBingSource(root:string,read:BingRead,links:{ever:number;forever:number},verifyZip?:BingZipVerifier,diagnosticOnly=false):Promise<Result>{
   if (!domain(root)||!(links.ever>0||links.forever>0)) return {outcome:"invalid_source"};
   const home=await read(root);
@@ -298,7 +306,7 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
     return true;
   }
   if(!await reviewPolicies(home))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
-  const contacts=[...new Set(home.links.map(x=>sameSite(x,root)).filter(x=>x&&contactPath(x)))].sort((a,b)=>Number(/contact/i.test(b))-Number(/contact/i.test(a)));
+  const contacts=[...new Set(home.links.map(x=>sameSite(x,root)).filter(x=>x&&contactPath(x)))].sort((a,b)=>bingContactPriority(b)-bingContactPriority(a));
   const page=contacts.length?await read(contacts[0]):home;
   if(!page||domain(page.url)!==domain(root))return {outcome:"contact_unavailable",facebookUrl:home.facebookUrl,geography,relevance,identityConfirmed};
   if(blocked.test(page.text)||!await reviewPolicies(page))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
@@ -319,10 +327,15 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
   }
   if(page.relevance==="unrelated")return {outcome:"identity_unconfirmed",geography,relevance,identityConfirmed:false};
   if(geography==="outside_us")return {outcome:"invalid_source",geography,relevance,identityConfirmed};
-  if(geography!=="us")return {outcome:"identity_unconfirmed",facebookUrl:page.facebookUrl||home.facebookUrl,geography,relevance,identityConfirmed};
+  if(geography!=="us")return {outcome:"identity_unconfirmed",identityFailure:geography==="mixed"?"conflicting_geography":"no_confirmed_us_location",facebookUrl:page.facebookUrl||home.facebookUrl,geography,relevance,identityConfirmed};
   const located=identityForPages(home,page,root);
   identityConfirmed=geography==="us"&&located!==null;
-  if(!located)return {outcome:"identity_unconfirmed",facebookUrl:page.facebookUrl||home.facebookUrl,geography,relevance,identityConfirmed};
+  if(!located){
+    const pages=home===page?[home]:[home,page];
+    const names=new Set(pages.flatMap(p=>[...(p.businessNames??[]),...p.identities].filter(n=>labels(n.name)&&category.has(n.category)).map(n=>n.name.toLowerCase().replace(/\s+/g," ").trim()+"|"+n.category)));
+    const locationCount=pages.reduce((n,p)=>n+p.identities.length+(p.locations??[]).length,0);
+    return {outcome:"identity_unconfirmed",identityFailure:names.size>1?"conflicting_business_names":!names.size?"business_name_not_found":!locationCount?"business_city_state_not_found":"identity_evidence_incomplete",facebookUrl:page.facebookUrl||home.facebookUrl,geography,relevance,identityConfirmed};
+  }
   const {identity,identityPage,relevancePage}=located;
   if(diagnosticOnly)return {outcome:"identity_confirmed",geography,relevance,identityConfirmed};
   const findEmails=(source:BingPage)=>{
