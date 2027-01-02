@@ -86,24 +86,27 @@ export async function POST(req: Request) {
 }
 
 
-async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:number,target:number) {
+type ClaimedDomain = {
+  domain:string; website_url:string; status:"pending"|"needs_review"|"deferred"; checked_at:string|null;
+  research_note:string|null; everloved_backlinks:number; forevermissed_backlinks:number;
+};
+
+async function runBingContactDiscovery(db:ReturnType<typeof database>) {
   const summary={attempted:0,queued:0,held:0,errors:0};
-  if(reserve>=target)return {...summary,status:"reserve_full"};
-  const [sources,attempts]=await Promise.all([
-    readCompleteSnapshot((from,to)=>db.from("outreach_competitor_domains").select("domain,website_url,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks",{count:"exact"}).eq("status","pending").order("domain").range(from,to).abortSignal(AbortSignal.timeout(5000))),
-    readCompleteSnapshot((from,to)=>db.from("outreach_bing_contact_attempts").select("domain",{count:"exact"}).order("domain").range(from,to).abortSignal(AbortSignal.timeout(5000)))
-  ]);
-  const seen=new Set(attempts.map(x=>x.domain));
-  const next=sources.filter(x=>!seen.has(x.domain)&&eligibleTarget(x))
-    .sort((a,b)=>Number(b.everloved_backlinks>0&&b.forevermissed_backlinks>0)-Number(a.everloved_backlinks>0&&a.forevermissed_backlinks>0)
-      || Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(b.domain))-Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(a.domain))
-      || b.everloved_backlinks+b.forevermissed_backlinks-a.everloved_backlinks-a.forevermissed_backlinks);
-  // A finite invocation can process multiple independent sources. Durable
-  // claims mean the next cron invocation resumes with the next unattempted domain.
-  await Promise.all(next.slice(0,Math.min(4,target-reserve)).map(async s=>{
-    const claim=await db.from("outreach_bing_contact_attempts").insert({domain:s.domain});
-    if(claim.error){if(claim.error.code!=="23505")summary.errors++;return;}
+  // Claim at most the outstanding reserve deficit atomically, including prior
+  // queued intake. The DB also prioritizes relevant category hints and guards
+  // against duplicate, suppressed, stale, or access-restricted sources.
+  const claim=await db.rpc("outreach_claim_discovery_batch",{p_limit:4}).abortSignal(AbortSignal.timeout(5000));
+  if(claim.error||!record(claim.data)||!Array.isArray(claim.data.rows)||typeof claim.data.status!=="string")
+    return {...summary,status:"claim_unconfirmed"};
+  const status=claim.data.status;
+  const sources=claim.data.rows as ClaimedDomain[];
+  if(status!=="claimed")return {...summary,status,reserve:claim.data.reserve,target:claim.data.target};
+  await Promise.all(sources.map(async s=>{
     summary.attempted++;
+    if(!record(s)||!eligibleTarget(s)||typeof s.website_url!=="string"){
+      summary.errors++;return;
+    }
     let outcome="error",facebookUrl:string|undefined,intakeId:string|undefined,failureDetail:string|undefined;
     try{
       const root=new URL("/",s.website_url).href;
@@ -131,14 +134,14 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
         }
       }
     }catch{outcome="error";}
-    const saved=await db.from("outreach_bing_contact_attempts").update({outcome,completed_at:new Date().toISOString(),facebook_url:facebookUrl??null,intake_id:intakeId??null,failure_detail:failureDetail??null}).eq("domain",s.domain).eq("outcome","started");
-    if(saved.error||outcome==="error"||outcome==="intake_unconfirmed")summary.errors++;
+    const saved=await db.from("outreach_bing_contact_attempts").update({outcome,completed_at:new Date().toISOString(),facebook_url:facebookUrl??null,intake_id:intakeId??null,failure_detail:failureDetail??null}) .eq("domain",s.domain).eq("outcome","started").select("domain").maybeSingle();
+    if(saved.error||saved.data?.domain!==s.domain||outcome==="error"||outcome==="intake_unconfirmed")summary.errors++;
     else if(outcome!=="verified"){
       summary.held++;
       if(outcome==="invalid_source"&&["confirmed_outside_us","confirmed_unrelated"].includes(failureDetail||"")){
         let exclusion=db.from("outreach_competitor_domains")
           .update({status:"ineligible",checked_at:new Date().toISOString(),research_note:[s.research_note,failureDetail==="confirmed_outside_us"?"Official organization metadata confirms a location outside the United States.":"Official organization metadata identifies an unrelated business category."].filter(Boolean).join("\n")})
-          .eq("domain",s.domain).eq("status","pending");
+          .eq("domain",s.domain).eq("status",s.status);
         exclusion=s.checked_at===null?exclusion.is("checked_at",null):exclusion.eq("checked_at",s.checked_at);
         exclusion=s.research_note===null?exclusion.is("research_note",null):exclusion.eq("research_note",s.research_note);
         const excluded=await exclusion.select("domain").maybeSingle();
@@ -146,7 +149,7 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
       }
     }
   }));
-  return {...summary,remainingUnattempted:Math.max(0,next.length-summary.attempted),status:summary.errors?"partial":next.length?"processed":"source_exhausted"};
+  return {...summary,status:summary.errors?"partial":"processed",reserve:claim.data.reserve,target:claim.data.target};
 }
 
 export async function GET(req: Request) {
@@ -162,6 +165,9 @@ export async function GET(req: Request) {
       return item.data ? response({ status: "ok", intake: item.data }) : response({ status: "not_found" }, 404);
     } catch { return response({ status: "intake_status_unavailable" }, 503); }
   }
+  // Run actual reserve-aware discovery before any read-only diagnostic.
+  let contactDiscovery:unknown;
+  try{contactDiscovery=await runBingContactDiscovery(db);}catch{contactDiscovery={status:"error"};}
   const result = await runResearchPilot({
     readDatabase: async () => {
       const counts = await db.rpc("outreach_dashboard_counts").abortSignal(AbortSignal.timeout(5000));
@@ -192,11 +198,7 @@ export async function GET(req: Request) {
   } catch { /* Keep the independent queue diagnostic result. */ }
   console.info("Outreach verified intake observation", JSON.stringify({ runId: result.runId, intake }));
   const indexed = {status:"disabled_bing_only"};
-  let contactDiscovery:unknown={status:"database_snapshot_unconfirmed"};
-  if(result.status==="ok"){
-    try{contactDiscovery=await runBingContactDiscovery(db,result.reserve,result.target);}catch{contactDiscovery={status:"error"};}
-  }
   console.info("Bing contact discovery",JSON.stringify({runId:result.runId,contactDiscovery}));
   console.info("Outreach indexed research",JSON.stringify({runId:result.runId,indexed}));
-  return response({ ...result, intake, indexed, contactDiscovery }, result.status === "ok" ? 200 : 503);
+  return response({ ...result, intake, indexed, contactDiscovery }, record(contactDiscovery)&&!["error","partial","claim_unconfirmed"].includes(String(contactDiscovery.status)) ? 200 : 503);
 }
