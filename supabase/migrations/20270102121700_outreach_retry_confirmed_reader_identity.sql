@@ -44,34 +44,7 @@ begin
           where h->>'diagnostic'='identity_reader_trace_20270102_v1' and h->>'stage'='completed'
           and h->'result'->>'geography'='us'
           and exists(select 1 from jsonb_array_elements(case when jsonb_typeof(h->'trace')='array' then h->'trace' else '[]'::jsonb end) t
-            where coalesce(t->>'location_count','0') ~ '^[1-9][0-9]* and a.completed_at<'2027-01-02 12:10+00'::timestamptz and a.failure_detail='relevance_confirmed_identity_unverified')
-      or (a.attempt_count<2 and (
-        (a.outcome='started' and a.started_at<now()-interval '20 minutes')
-        or (a.outcome in ('intake_unconfirmed','error') and a.completed_at<now()-interval '1 hour')
-        or (a.outcome='permission_unconfirmed' and a.completed_at<'2027-01-02 12:00+00'::timestamptz
-          and (a.failure_detail like 'relevance_confirmed%' or d.domain ~* '(funeral|cremat|hospice|grief|bereav|memorial|genealog|senior|cemeter|mortuar|historical|familyhistory|retirement)'))
-        or (a.outcome='unavailable' and a.completed_at<now()-interval '24 hours'
-          and coalesce(a.failure_detail,'') ~ '(^|:)(robots_timeout|robots_http_500|robots_http_502|robots_http_503|robots_http_504|dns_timeout|page_timeout|page_http_500|page_http_502|page_http_503|page_http_504)$')
-      )))
-    order by relevance_hint desc,(d.everloved_backlinks>0 and d.forevermissed_backlinks>0) desc,
-      (d.everloved_backlinks::bigint+d.forevermissed_backlinks::bigint) desc,d.domain
-    limit capacity for update of d skip locked
-  loop
-    if attempt.attempt_count is null then
-      insert into public.outreach_bing_contact_attempts(domain) values(attempt.domain) on conflict do nothing;
-    else
-      update public.outreach_bing_contact_attempts a
-      set attempt_history=a.attempt_history||jsonb_build_array(jsonb_build_object('started_at',a.started_at,'completed_at',a.completed_at,'outcome',a.outcome,'failure_detail',a.failure_detail)),
-        attempt_count=a.attempt_count+1,started_at=now(),completed_at=null,outcome='started',failure_detail=null,facebook_url=null,intake_id=null
-      where a.domain=attempt.domain and a.attempt_count=attempt.attempt_count and a.attempt_count<5;
-    end if;
-    if found then picked:=picked||jsonb_build_array(to_jsonb(attempt)-'attempt_count'-'relevance_hint'); end if;
-  end loop;
-  return jsonb_build_object('status',case when jsonb_array_length(picked)=0 then 'source_exhausted' else 'claimed' end,
-    'reserve',reserve,'target',settings.research_target_reserve,'queued',queued,'rows',picked);
-end
-$function$
-)))
+            where coalesce(t->>'location_count','0') ~ '^[1-9][0-9]*$')))
       or (a.attempt_count<4 and a.outcome='identity_unconfirmed' and a.completed_at<'2027-01-02 12:10+00'::timestamptz and a.failure_detail='relevance_confirmed_identity_unverified')
       or (a.attempt_count<2 and (
         (a.outcome='started' and a.started_at<now()-interval '20 minutes')
@@ -91,7 +64,7 @@ $function$
       update public.outreach_bing_contact_attempts a
       set attempt_history=a.attempt_history||jsonb_build_array(jsonb_build_object('started_at',a.started_at,'completed_at',a.completed_at,'outcome',a.outcome,'failure_detail',a.failure_detail)),
         attempt_count=a.attempt_count+1,started_at=now(),completed_at=null,outcome='started',failure_detail=null,facebook_url=null,intake_id=null
-      where a.domain=attempt.domain and a.attempt_count=attempt.attempt_count and a.attempt_count<4;
+      where a.domain=attempt.domain and a.attempt_count=attempt.attempt_count and a.attempt_count<5;
     end if;
     if found then picked:=picked||jsonb_build_array(to_jsonb(attempt)-'attempt_count'-'relevance_hint'); end if;
   end loop;
