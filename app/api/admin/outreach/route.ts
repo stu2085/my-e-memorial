@@ -160,7 +160,6 @@ export async function POST(req: Request) {
       ]);
       if (source.error || attempt.error || existing.error) return fail("Unable to confirm the source.",503);
       if (!source.data || !attempt.data?.completed_at || existing.data?.length ||
-          !source.data.source_label?.startsWith("Bing Webmaster Tools - ") ||
           !manualBacklinkStatuses.includes(competitorDomainStatus({...source.data,contact_discovery:attempt.data} as CompetitorDomain))) return conflict();
       if (b.expectedStatus !== source.data.status || b.expectedCheckedAt !== source.data.checked_at || b.expectedNote !== source.data.research_note) return conflict();
       const prior = source.data.research_note;

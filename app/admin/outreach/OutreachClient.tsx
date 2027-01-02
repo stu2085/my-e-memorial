@@ -12,6 +12,7 @@ import {
   competitorDomainStatus,
   manualFacebookStatus,
   locationReviewStatus,
+  relevanceUnverifiedStatus,
   accessRestrictedStatus,
   manualBacklinkStatuses,
   filterCompetitorDomains,
@@ -50,7 +51,8 @@ const tabs = [
 ];
 const label = (v?: string) =>
   v === manualFacebookStatus ? "Requires Manual Facebook Approval" :
-  v === locationReviewStatus ? "US Location Unconfirmed" :
+  v === locationReviewStatus ? "US Identity Unconfirmed" :
+  v === relevanceUnverifiedStatus ? "Relevance Not Verified" :
   v === accessRestrictedStatus || v === "permission_hold" ? "Access Restricted - Manual needed" :
   (v || "Unknown").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 const date = (v?: string) =>
@@ -1025,8 +1027,7 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
           <div className="oaLine">
             <button type="button" onClick={() => {setStatus(accessRestrictedStatus);setQuery("");setPage(1);}}>Access Restricted - Manual needed ({counts.get(accessRestrictedStatus) ?? 0})</button>
             <button type="button" onClick={() => {setStatus(manualFacebookStatus);setQuery("");setPage(1);}}>Requires Manual Facebook Approval ({counts.get(manualFacebookStatus) ?? 0})</button>
-            <button type="button" onClick={() => {setStatus(locationReviewStatus);setQuery("");setPage(1);}}>US Location Unconfirmed ({counts.get(locationReviewStatus) ?? 0})</button>
-            <small>Confirm the organization is US-based before verifying its published business contact. No automatic Facebook requests are made.</small>
+            <small>Only verified relevant US businesses are eligible for contact-related manual review. Unverified backlink sources remain separately in the status filter.</small>
           </div>
           <div className="oaLine">
             <input aria-label="Search competitor domains" placeholder="Domain, organization or qualification note" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} />
@@ -1058,7 +1059,6 @@ function CompetitorDomains({ refresh, status, setStatus, orgs, onManualAdd }: { 
               <External href={r.contact_discovery?.facebook_url ?? undefined}>Official Facebook (manual check)</External>
               {manualBacklinkStatuses.includes(displayStatus(r)) && <>
                 {displayStatus(r) === accessRestrictedStatus && <p>Automatic access or permission could not be established. Manually verify the US organization, published business contact and suitability for outreach.</p>}
-                {displayStatus(r) === locationReviewStatus && <p>Confirm a US business location before adding this prospect.</p>}
                 {!r.contact_discovery?.facebook_url && displayStatus(r) === manualFacebookStatus && <p>No official Facebook link saved. Find the official page manually.</p>}
                 <button type="button" disabled={disposing} onClick={() => onManualAdd(r)}>Add verified prospect</button>
                 <button type="button" disabled={disposing} onClick={async () => {

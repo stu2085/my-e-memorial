@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runResearchPilot } from '../lib/outreach/research-pilot.ts';
+import { runResearchPilot, readCompleteSnapshot } from '../lib/outreach/research-pilot.ts';
 const snapshot={reserve:0,target:50,autoApprove:true};
 const row=(domain,a=1,b=1,status='pending')=>({domain,status,everloved_backlinks:a,forevermissed_backlinks:b});
 const run=(rows=[],opts={})=>{const events=[];return runResearchPilot({readDatabase:opts.readDatabase??(async()=>snapshot),readQueue:opts.readQueue??(async()=>({rows,count:rows.length})),log:e=>events.push(e)}).then(result=>({result,events}));};
@@ -15,3 +15,14 @@ test('incomplete or oversized queue fails visibly',async()=>{for(const count of 
 test('empty queue is valid but does not imply approvals',async()=>{const {result}=await run();assert.equal(result.status,'ok');assert.equal(result.selected,0);assert.equal(result.qualificationPerformed,false);});
 
 test("diagnostic includes previously reviewed domains supplied by the guarded selector",async()=>{const {result}=await run([row("legacy.org",1,1,"needs_review")]);assert.equal(result.selected,1);assert.equal(result.qualificationPerformed,false);});
+
+test('complete snapshots continue past 1000 rows',async()=>{
+ const inventory=Array.from({length:1234},(_,i)=>row("domain-"+String(i).padStart(4,"0")+".org"));
+ const rows=await readCompleteSnapshot(async(from,to)=>({data:inventory.slice(from,to+1),count:inventory.length,error:null}));
+ assert.equal(rows.length,1234);
+ const {result}=await run(rows);assert.equal(result.status,"ok");assert.equal(result.queueCount,1234);
+});
+test('snapshot rejects incomplete or changing pages',async()=>{
+ await assert.rejects(readCompleteSnapshot(async()=>({data:[row("one.org")],count:2,error:null})));
+ await assert.rejects(readCompleteSnapshot(async(from)=>({data:Array.from({length:500},(_,i)=>row("domain-"+(i+from)+".org")),count:from===0?1200:1201,error:null})));
+});

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion} from "../lib/outreach/bing-contact-policy.ts";
+import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion,classifyOrganization} from "../lib/outreach/bing-contact-policy.ts";
 const root="https://fixture.org/",policy=root+"terms-of-use",contact=root+"contact";
 const identity={name:"Fixture Funeral Home",category:"funeral_home",city:"Lewiston",state:"ME",website:root};
 const page=(url,text,links=[],identities=[])=>({url,text,links,identities});
@@ -51,3 +51,19 @@ assert.equal(r.outcome,"verified");assert.equal(r.evidence.contact_url,root);ass
 r=await run(good,{...page(root,"Mixed locations",[policy,contact],[identity]),geography:"mixed"},page(contact,"Office email: office@fixture.org"));
 assert.equal(r.outcome,"identity_unconfirmed");assert.equal(r.geography,"mixed");
 console.log("PASS: confirmed foreign excluded before contact discovery, unknown/mixed location held, US location retained, authorized homepage fallback.");
+
+assert.equal(classifyOrganization(["Organization"],"Acme Corporation").relevance,"unknown");
+assert.equal(classifyOrganization(["NewsMediaOrganization"],"Funeral news").relevance,"unrelated");
+assert.equal(classifyOrganization(["AutoDealer"],"Acme Motors").relevance,"unrelated");
+assert.equal(classifyOrganization(["LocalBusiness"],"Funeral Home Video Production").relevance,"unknown");
+assert.equal(classifyOrganization(["Article"],"Funeral Home Guide").relevance,"unknown");
+assert.equal(classifyOrganization(["Organization"],"West County Genealogical Society").category,"genealogy");
+assert.equal(classifyOrganization(["LocalBusiness"],"Smith Funeral Home").category,"funeral_home");
+assert.equal(classifyOrganization(["FuneralHome"],"Smith Family").category,"funeral_home");
+r=await run(good,{...page(root,"Generic corporation",[policy,contact],[]),geography:"us",relevance:"unknown"});
+assert.equal(r.outcome,"identity_unconfirmed");assert.deepEqual(calls,[root]);assert.equal(r.relevance,"unknown");
+r=await run(good,{...page(root,"Restaurant",[policy,contact],[]),geography:"us",relevance:"unrelated"});
+assert.equal(r.outcome,"invalid_source");assert.deepEqual(calls,[root]);assert.equal(r.relevance,"unrelated");
+r=await run(page(policy,"No affirmative permission"),{...page(root,"Fixture Funeral Home",[policy,contact],[identity]),geography:"us",relevance:"relevant"});
+assert.equal(r.outcome,"permission_unconfirmed");assert.equal(r.identityConfirmed,true);
+console.log("PASS: positive category evidence precedes contact access; generic organizations, articles and unrelated companies cannot qualify.");

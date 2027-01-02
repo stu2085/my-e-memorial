@@ -6,7 +6,21 @@ type Stage = "database" | "queue" | "prospect";
 type Event = { runId: string; stage: Stage; state: "started" | "completed" | "failed" | "skipped"; elapsedMs?: number; failure?: "database_unavailable" | "queue_unavailable" | "invalid_queue_record"; domain?: string; outcome?: "selected_for_research" | "invalid_queue_record"; queueCount?: number; selected?: number; skipped?: number };
 type Input = { readDatabase: () => Promise<Snapshot>; readQueue: () => Promise<QueueSnapshot>; log: (event: Event) => void };
 const SAMPLE_SIZE = 5;
-const MAX_QUEUE = 1000;
+const MAX_QUEUE = 20000;
+const PAGE_SIZE = 500;
+// Do not silently stop at the Data API's single-page row limit.
+export async function readCompleteSnapshot<T extends {domain:string}>(read:(from:number,to:number)=>PromiseLike<{data:T[]|null;count:number|null;error:unknown}>):Promise<T[]> {
+  const rows:T[]=[]; const seen=new Set<string>(); let expected:number|null=null;
+  for(let offset=0;offset<MAX_QUEUE;offset+=PAGE_SIZE){
+    const p=await read(offset,offset+PAGE_SIZE-1);
+    if(p.error||!Array.isArray(p.data)||typeof p.count!=="number"||!Number.isSafeInteger(p.count)||p.count<0||p.count>MAX_QUEUE)throw Error("source snapshot unavailable");
+    if(expected===null)expected=p.count;else if(expected!==p.count)throw Error("source snapshot changed");
+    for(const row of p.data){if(seen.has(row.domain))throw Error("duplicate snapshot row");seen.add(row.domain);rows.push(row);}
+    if(rows.length===expected)return rows;
+    if(p.data.length!==PAGE_SIZE||rows.length>expected)throw Error("incomplete source snapshot");
+  }
+  throw Error("source snapshot exceeds bound");
+}
 const count = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 const valid = (row: unknown): row is QueueRow => {
   if (!row || typeof row !== "object") return false;

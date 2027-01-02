@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { checkBingSource } from "../../../../lib/outreach/bing-contact-policy";
 import { readBingPublicPage } from "../../../../lib/outreach/backlinks";
-import { runResearchPilot } from "../../../../lib/outreach/research-pilot";
+import { runResearchPilot, readCompleteSnapshot } from "../../../../lib/outreach/research-pilot";
 import { LEGACY_REVIEW_CUTOFF,eligibleTarget } from "../../../../lib/outreach/indexed-search";
 
 export const runtime = "nodejs";
@@ -90,13 +90,13 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
   const summary={attempted:0,queued:0,held:0,errors:0};
   if(reserve>=target)return {...summary,status:"reserve_full"};
   const [sources,attempts]=await Promise.all([
-    db.from("outreach_competitor_domains").select("domain,website_url,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks",{count:"exact"}).eq("status","pending").like("source_label","Bing Webmaster Tools - %").order("domain").limit(1000),
-    db.from("outreach_bing_contact_attempts").select("domain",{count:"exact"}).order("domain").limit(1000)
+    readCompleteSnapshot((from,to)=>db.from("outreach_competitor_domains").select("domain,website_url,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks",{count:"exact"}).eq("status","pending").order("domain").range(from,to).abortSignal(AbortSignal.timeout(5000))),
+    readCompleteSnapshot((from,to)=>db.from("outreach_bing_contact_attempts").select("domain",{count:"exact"}).order("domain").range(from,to).abortSignal(AbortSignal.timeout(5000)))
   ]);
-  if(sources.error||attempts.error||!sources.data||!attempts.data||sources.count!==sources.data.length||attempts.count!==attempts.data.length)return {...summary,status:"source_snapshot_unavailable"};
-  const seen=new Set(attempts.data.map(x=>x.domain));
-  const next=sources.data.filter(x=>!seen.has(x.domain)&&eligibleTarget(x))
-    .sort((a,b)=>Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(b.domain))-Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(a.domain))
+  const seen=new Set(attempts.map(x=>x.domain));
+  const next=sources.filter(x=>!seen.has(x.domain)&&eligibleTarget(x))
+    .sort((a,b)=>Number(b.everloved_backlinks>0&&b.forevermissed_backlinks>0)-Number(a.everloved_backlinks>0&&a.forevermissed_backlinks>0)
+      || Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(b.domain))-Number(/funeral|cremat|hospice|grief|memorial|genealog|senior/i.test(a.domain))
       || b.everloved_backlinks+b.forevermissed_backlinks-a.everloved_backlinks-a.forevermissed_backlinks);
   // A finite invocation can process multiple independent sources. Durable
   // claims mean the next cron invocation resumes with the next unattempted domain.
@@ -110,8 +110,11 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
       const result=await checkBingSource(root,url=>readBingPublicPage(url,root,reason=>{failureDetail=reason;}),{ever:s.everloved_backlinks,forever:s.forevermissed_backlinks});
       outcome=result.outcome;facebookUrl=result.facebookUrl;
       if(result.geography==="outside_us")failureDetail="confirmed_outside_us";
-      else if(result.geography==="us"&&outcome!=="verified")failureDetail=["us_location_confirmed",failureDetail].filter(Boolean).join(":").slice(0,120);
-      else if(result.geography==="mixed"||result.geography==="unknown")failureDetail=["us_location_unconfirmed",failureDetail].filter(Boolean).join(":").slice(0,120);
+      else if(result.relevance==="unrelated")failureDetail="confirmed_unrelated";
+      else if(result.relevance==="relevant"&&result.identityConfirmed&&result.geography==="us")
+        failureDetail=["relevance_confirmed_us",failureDetail].filter(Boolean).join(":").slice(0,120);
+      else if(result.relevance==="relevant")failureDetail=["relevance_confirmed_identity_unverified",failureDetail].filter(Boolean).join(":").slice(0,120);
+      else failureDetail=["relevance_unverified",failureDetail].filter(Boolean).join(":").slice(0,120);
       if(outcome==="verified"&&result.prospect&&result.evidence){
         const conflict=await db.rpc("outreach_check_recipient_conflicts",{p_domain:s.domain,p_email:result.evidence.email});
         // RPC signature may vary; do not proceed on a failed/ambiguous check.
@@ -132,9 +135,9 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
     if(saved.error||outcome==="error"||outcome==="intake_unconfirmed")summary.errors++;
     else if(outcome!=="verified"){
       summary.held++;
-      if(outcome==="invalid_source"&&failureDetail==="confirmed_outside_us"){
+      if(outcome==="invalid_source"&&["confirmed_outside_us","confirmed_unrelated"].includes(failureDetail||"")){
         let exclusion=db.from("outreach_competitor_domains")
-          .update({status:"ineligible",checked_at:new Date().toISOString(),research_note:[s.research_note,"Official organization metadata confirms a location outside the United States."].filter(Boolean).join("\n")})
+          .update({status:"ineligible",checked_at:new Date().toISOString(),research_note:[s.research_note,failureDetail==="confirmed_outside_us"?"Official organization metadata confirms a location outside the United States.":"Official organization metadata identifies an unrelated business category."].filter(Boolean).join("\n")})
           .eq("domain",s.domain).eq("status","pending");
         exclusion=s.checked_at===null?exclusion.is("checked_at",null):exclusion.eq("checked_at",s.checked_at);
         exclusion=s.research_note===null?exclusion.is("research_note",null):exclusion.eq("research_note",s.research_note);
@@ -143,7 +146,7 @@ async function runBingContactDiscovery(db:ReturnType<typeof database>,reserve:nu
       }
     }
   }));
-  return {...summary,status:summary.errors?"partial":next.length?"processed":"source_exhausted"};
+  return {...summary,remainingUnattempted:Math.max(0,next.length-summary.attempted),status:summary.errors?"partial":next.length?"processed":"source_exhausted"};
 }
 
 export async function GET(req: Request) {
@@ -169,14 +172,13 @@ export async function GET(req: Request) {
     },
     readQueue: async () => {
       const dueBefore = new Date(Date.now() - 7 * 86400000).toISOString();
-      const queue = await db.from("outreach_competitor_domains")
+      const queue = await readCompleteSnapshot((from,to)=>db.from("outreach_competitor_domains")
         .select("domain,status,checked_at,research_note,everloved_backlinks,forevermissed_backlinks", { count: "exact" })
         .or("status.eq.pending,and(status.eq.needs_review,checked_at.lt." + LEGACY_REVIEW_CUTOFF + "),and(status.eq.deferred,checked_at.lt." + dueBefore + ")")
         .order("domain")
-        .limit(1000)
-        .abortSignal(AbortSignal.timeout(5000));
-      if (queue.error || queue.count === null || !queue.data || queue.data.length !== queue.count) throw new Error("database queue unavailable");
-      const eligible = queue.data.filter(eligibleTarget);
+        .range(from,to)
+        .abortSignal(AbortSignal.timeout(5000)));
+      const eligible = queue.filter(eligibleTarget);
       return { rows: eligible, count: eligible.length };
     },
     log: (event) => console.info("Outreach research pilot", JSON.stringify(event)),
