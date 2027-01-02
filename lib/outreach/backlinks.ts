@@ -1,5 +1,5 @@
 import { parse, type DefaultTreeAdapterMap } from "parse5";
-import { normalizeUSRegion, classifyBingCountries, bingCanonicalRedirect, classifyOrganization, categoryFromOrganizationName, type BingRelevance, type BingIdentity, type BingPage } from "./bing-contact-policy";
+import { normalizeUSRegion, classifyBingCountries, bingCanonicalRedirect, classifyOrganization, categoryFromOrganizationName, bingPolicyPath, bingPolicyLabel, type BingRelevance, type BingIdentity, type BingPage } from "./bing-contact-policy";
 import { officialFacebookLink } from "./facebook-link";
 import ip from "ipaddr.js";
 import robots from "robots-parser";
@@ -256,7 +256,7 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
   try{
     if(!allowedPage(page,website))return fail("invalid_url");
     let url=new URL(page);
-    if(url.search||url.hash||(url.pathname!=="/"&&!/(?:^|\/)(?:contact(?:-us|-locations)?|about(?:-us)?|locations?|terms(?:-of-(?:use|service))?|terms-and-conditions|acceptable-use(?:-policy)?|legal|website-terms)(?:\/|\.|$)/i.test(url.pathname)))return fail("invalid_page_path");
+    if(url.search||url.hash||(url.pathname!=="/"&&!/(?:^|\/)(?:contact(?:-us|-locations)?|about(?:-us)?|locations?)(?:\/|\.|$)/i.test(url.pathname)&&!bingPolicyPath(url.href)))return fail("invalid_page_path");
     const signal=AbortSignal.timeout(12000);
     let html="";
     for(let step=0;step<3;step++){
@@ -293,7 +293,7 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
     if(!html.trim())return fail("empty_or_redirect_limit");
     if(/cf-chl-|<title[^>]*>\s*(?:just a moment|access denied|captcha)/i.test(html))return fail("access_challenge");
     page=url.href;
-    const root=parse(html),text:string[]=[],links:string[]=[],identities:BingIdentity[]=[],countries:string[]=[],relevances:BingRelevance[]=[];
+    const root=parse(html),text:string[]=[],links:string[]=[],policyLinks:string[]=[],identities:BingIdentity[]=[],countries:string[]=[],relevances:BingRelevance[]=[];
     let pageTitle="";
     const inspect=(v:unknown,depth=0)=>{
       if(depth>4||!v||typeof v!=="object")return;
@@ -324,7 +324,14 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
         }
         if(node.tagName==="title")pageTitle=node.childNodes.filter(n=>n.nodeName==="#text"&&"value" in n).map(n=>(n as {value:string}).value).join(" ");
         if(["script","style","noscript","template","iframe","svg","textarea","input","title","meta","link"].includes(node.tagName)||node.attrs.some(a=>a.name==="hidden"||a.name==="aria-hidden"&&a.value==="true"||a.name==="style"&&/(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(a.value)))continue;
-        if(node.tagName==="a"){const href=node.attrs.find(a=>a.name==="href")?.value;if(href)links.push(href);}
+        if(node.tagName==="a"){
+          const href=node.attrs.find(a=>a.name==="href")?.value;
+          if(href){
+            links.push(href);
+            const label=(n:DefaultTreeAdapterMap["node"]):string=>n.nodeName==="#text"&&"value" in n?String(n.value):"childNodes" in n?n.childNodes.map(label).join(" "):"";
+            if(bingPolicyLabel(label(node)))policyLinks.push(href);
+          }
+        }
       }
       if(node.nodeName==="#text"&&"value" in node)text.push(node.value as string);
       if("childNodes" in node)for(let i=node.childNodes.length-1;i>=0;i--)stack.push(node.childNodes[i]);
@@ -332,6 +339,6 @@ export async function readBingPublicPage(page:string,website:string,onFailure:(r
     const absolute=links.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}});
     const positive=relevances.includes("relevant"), negative=relevances.includes("unrelated");
     const relevance:BingRelevance=positive&&negative?"unknown":negative?"unrelated":positive?"relevant":categoryFromOrganizationName(pageTitle)?"relevant":"unknown";
-    return {url:page,text:text.join(" "),links:absolute,identities,geography:classifyBingCountries(countries),relevance,facebookUrl:officialFacebookLink(absolute)};
+    return {url:page,text:text.join(" "),links:absolute,policyLinks:policyLinks.flatMap(h=>{try{return [new URL(h,page).href];}catch{return [];}}),identities,geography:classifyBingCountries(countries),relevance,facebookUrl:officialFacebookLink(absolute)};
   }catch{return fail("page_processing_error");}
 }

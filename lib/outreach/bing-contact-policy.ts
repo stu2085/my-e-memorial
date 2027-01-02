@@ -1,8 +1,8 @@
-// A source-policy review must precede extracting contact information.
-// General robots allowance alone does not authorize collecting or retaining contacts.
+// Review visible source policies and access restrictions before extracting business contacts.
+// A lack of explicit permission wording is not itself a restriction; do not claim consent.
 export type BingIdentity = {name:string;category:string;city:string;state:string;website:string};
 export type BingGeography = "us" | "outside_us" | "unknown" | "mixed";
-export type BingPage = {relevance?:BingRelevance;url:string; text:string; links:string[]; identities:BingIdentity[]; facebookUrl?:string; geography?:BingGeography};
+export type BingPage = {relevance?:BingRelevance;url:string; text:string; links:string[]; policyLinks?:string[]; identities:BingIdentity[]; facebookUrl?:string; geography?:BingGeography};
 // Classify only explicitly declared countries on official organization metadata;
 // never infer location from a top-level domain, IP address, or missing country.
 const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
@@ -57,9 +57,7 @@ export function classifyOrganization(types:string[],name:string):{relevance:Bing
 
 export type BingRead = (url:string)=>Promise<BingPage|null>;
 const domain = (raw:string)=>{try{return new URL(raw).hostname.toLowerCase().replace(/^www\./,"");}catch{return "";}};
-const blocked = /no[\s.-]+solicit|unsolicited\s+(?:commercial|marketing|advertising|email)|prohibit.{0,120}(?:solicit|marketing|harvest|automat|scrap)|(?:not|never|must not|may not|without (?:our )?(?:prior |written )?permission).{0,120}(?:automat|robot|scrap|extract|harvest|collect|store)|(?:automat|robot|scrap|extract|harvest|collect|store).{0,120}(?:prohibited|forbidden|not permitted|without (?:our )?(?:prior |written )?permission)|access denied|security challenge|captcha|cf-chl-/i;
-const affirmative = /(?:automated (?:access|collection|retrieval)|(?:robots|crawlers) (?:may|can) (?:access|collect|retrieve)).{0,160}(?:public(?:ly available)? (?:content|information|data)|public pages).{0,160}(?:permitted|allowed|authorized)|(?:permit|allow|authorize).{0,100}(?:automated (?:access|collection|retrieval)).{0,160}(?:public(?:ly available)? (?:content|information|data)|public pages)/i;
-const reuse = /(?:permit|allow|authorize).{0,120}(?:reuse|use|retain|store).{0,120}(?:public(?:ly available)? (?:information|data|content)|business contact)|(?:public(?:ly available)? (?:information|data|content)|business contact).{0,120}(?:may be|can be).{0,60}(?:reused|stored|retained|used)/i;
+const blocked = /no[\s.-]+solicit|(?:not|never|must not|may not|shall not|without (?:our )?(?:prior |written )?permission).{0,100}(?:commercial purposes|commercial use|data mining|web crawl|spider|solicit|marketing|advertising)|no[\s.-]+(?:spam|scraping|harvesting|automated access|commercial use)|(?:personal|non-commercial|noncommercial) use only|(?:commercial use|data mining|web crawling|data extraction|contact collection|email harvesting).{0,80}(?:prohibited|forbidden|not permitted|not allowed|requires? (?:prior |written )?permission)|unsolicited\s+(?:commercial|marketing|advertising|email)|prohibit.{0,120}(?:solicit|marketing|harvest|automat|scrap)|(?:not|never|must not|may not|without (?:our )?(?:prior |written )?permission).{0,120}(?:automat|robot|scrap|extract|harvest|collect|store)|(?:automat|robot|scrap|extract|harvest|collect|store).{0,120}(?:prohibited|forbidden|not permitted|without (?:our )?(?:prior |written )?permission)|access denied|security challenge|captcha|cf-chl-/i;
 const role = /^(info|office|admin|administration|marketing|communications|communityrelations|partnerships|outreach|publicrelations|media|contact|contactus|hello|general|business)$/;
 const sensitive = /\b(patient|clinical|crisis|emergency|hotline|suicide|medical records|intake|obituary|obituaries|condolence)\b/i;
 const category = new Set(["funeral_home","hospice","grief_support","senior_living","genealogy","memorial_resource"]);
@@ -75,7 +73,9 @@ const labels=(s:string)=>typeof s==="string"&&s.trim().length>=2&&s.length<=180&
 function sameSite(raw:string,root:string) {
   try {const u=new URL(raw,root);return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&domain(u.href)===domain(root)?u.href:"";}catch{return "";}
 }
-const policyPath=(u:string)=>/\/(?:terms(?:-of-(?:use|service))?|terms-and-conditions|acceptable-use(?:-policy)?|legal|website-terms)(?:\/|\.|$)/i.test(new URL(u).pathname);
+const policyPath=(u:string)=>/\/(?:terms(?:[-_](?:of[-_])?(?:use|service|conditions)|[-_]and[-_]conditions)?|acceptable[-_]use(?:[-_]policy)?|legal(?:[-_]notice)?|website[-_]terms|privacy(?:[-_](?:policy|notice|statement))?)(?:\/|\.|$)/i.test(new URL(u).pathname);
+export function bingPolicyPath(u:string):boolean {try{return policyPath(u);}catch{return false;}}
+export const bingPolicyLabel=(label:string)=>/\b(?:terms(?:\s+(?:of\s+(?:use|service)|and\s+conditions))?|acceptable use|legal notice|privacy(?:\s+(?:policy|notice|statement))?)\b/i.test(label);
 const contactPath=(u:string)=>/\/(?:contact(?:-us|-locations)?|locations?|about(?:-us)?)(?:\/|\.|$)/i.test(new URL(u).pathname);
 type Result = {outcome:string; relevance?:BingRelevance; identityConfirmed?:boolean; facebookUrl?:string; geography?:BingGeography; prospect?:Record<string,unknown>; evidence?:Record<string,unknown>};
 export async function checkBingSource(root:string,read:BingRead,links:{ever:number;forever:number}):Promise<Result>{
@@ -90,20 +90,28 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
   if(blocked.test(home.text))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
   // Do not fetch policy/contact pages or create manual work for an unqualified business.
   if(relevance!=="relevant")return {outcome:"identity_unconfirmed",geography,relevance,facebookUrl:home.facebookUrl};
-  const policies=[...new Set(home.links.map(x=>sameSite(x,root)).filter(x=>x&&policyPath(x)))];
-  if(!policies.length||policies.length>2)return {outcome:"permission_unconfirmed",facebookUrl:home.facebookUrl,geography,relevance,identityConfirmed};
-  // Separate policy pages are reviewed before a contact page is requested.
-  let explicit=false;
-  for(const url of policies){
-    const policy=await read(url);
-    if(!policy||(policy.url!==url&&bingCanonicalRedirect(url,policy.url,root)!==policy.url)||blocked.test(policy.text))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
-    if(affirmative.test(policy.text)&&reuse.test(policy.text))explicit=true;
+  // Review every discoverable policy on the home and contact pages. If a
+  // linked policy cannot be safely read, hold rather than assume it is clear.
+  const reviewed=new Set<string>();
+  async function reviewPolicies(source:BingPage):Promise<boolean>{
+    const candidates=[...new Set([...source.links.filter(x=>{try{return policyPath(new URL(x,source.url).href);}catch{return false;}}),...(source.policyLinks??[])])];
+    for(const raw of candidates){
+      const url=sameSite(raw,source.url);
+      if(!url||!policyPath(url))return false;
+      const key=new URL(url).pathname.replace(/\/$/,"")||"/";
+      if(reviewed.has(key))continue;
+      if(reviewed.size>=3)return false;
+      const policy=await read(url);
+      if(!policy||(policy.url!==url&&bingCanonicalRedirect(url,policy.url,root)!==policy.url)||blocked.test(policy.text))return false;
+      reviewed.add(key);
+    }
+    return true;
   }
-  if(!explicit)return {outcome:"permission_unconfirmed",facebookUrl:home.facebookUrl,geography,relevance,identityConfirmed};
+  if(!await reviewPolicies(home))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
   const contacts=[...new Set(home.links.map(x=>sameSite(x,root)).filter(x=>x&&contactPath(x)))].sort((a,b)=>Number(/contact/i.test(b))-Number(/contact/i.test(a)));
   const page=contacts.length?await read(contacts[0]):home;
   if(!page||domain(page.url)!==domain(root))return {outcome:"contact_unavailable",facebookUrl:home.facebookUrl,geography,relevance,identityConfirmed};
-  if(blocked.test(page.text))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
+  if(blocked.test(page.text)||!await reviewPolicies(page))return {outcome:"policy_hold",geography,relevance,identityConfirmed};
   geography=mergeGeography(geography,pageGeography(page));
   if(page.relevance==="unrelated")return {outcome:"identity_unconfirmed",geography,relevance,identityConfirmed:false};
   if(geography==="outside_us")return {outcome:"invalid_source",geography,relevance,identityConfirmed};
@@ -126,13 +134,13 @@ export async function checkBingSource(root:string,read:BingRead,links:{ever:numb
     }
     return emails;
   };
-  // Only after explicit permission and US identity have been established.
+  // Only after policy/access checks and US identity have been established.
   // Prefer the contact page, then the already retrieved official homepage.
   let source=page,emails=findEmails(page);
   if(!emails.size&&page!==home){source=home;emails=findEmails(home);}
   if(emails.size!==1)return {outcome:emails.size?"ambiguous_contact":"no_published_contact",facebookUrl:page.facebookUrl||home.facebookUrl,geography,relevance,identityConfirmed};
   const email=[...emails][0],website=new URL("/",home.url).href;
-  const basis="Bing competitor backlinks: EverLoved "+links.ever+", ForeverMissed "+links.forever+". Official policy explicitly permits automated access and reuse of public information.";
+  const basis="Bing competitor backlinks: EverLoved "+links.ever+", ForeverMissed "+links.forever+". Official public pages and discoverable site policies checked; no collection or outreach restriction detected. No affirmative consent claimed.";
   const fit="US organization identified through the Bing competitor backlink report and its official website.";
   return {outcome:"verified",geography,relevance,identityConfirmed,prospect:{name:identity.name,category:identity.category,city:identity.city,state:identity.state,website,source:identityPage.url,evidence:identityPage.url,fit,basis,checked:true},evidence:{verified:true,terms_checked:true,website,email,contact_url:source.url,identity_url:identityPage.url,relevance_url:identityPage.url,basis,fit}};
 }
