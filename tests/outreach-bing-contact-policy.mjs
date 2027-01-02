@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion,classifyOrganization} from "../lib/outreach/bing-contact-policy.ts";
+import {checkBingSource,bingCanonicalRedirect,classifyBingCountries,normalizeUSRegion,classifyOrganization,structuredUSLocation,visibleUSLocations,visibleBusinessNames} from "../lib/outreach/bing-contact-policy.ts";
 const root="https://fixture.org/",policy=root+"terms-of-use",contact=root+"contact";
 const identity={name:"Fixture Funeral Home",category:"funeral_home",city:"Lewiston",state:"ME",website:root};
 const page=(url,text,links=[],identities=[])=>({url,text,links,identities});
@@ -78,3 +78,23 @@ r=await run(good,undefined,{...page(contact,"Office email: office@fixture.org"),
 r=await run(good,undefined,page(contact,"No solicitation. Office email: office@fixture.org"));assert.equal(r.outcome,"policy_hold");
 r=await run(good,undefined,page(contact,"Office email: office@fixture.org"));assert.equal(r.outcome,"verified");
 console.log("PASS: absent/silent terms accepted, unavailable or prohibitive policies held, contact-page policies checked.");
+
+assert.deepEqual(structuredUSLocation("101 SE 15th St","Oak Grove","Missouri","64075"),{city:"Oak Grove",state:"MO"});
+assert.equal(structuredUSLocation("Main Street","Oak Grove","Missouri","64075"),null);
+assert.equal(structuredUSLocation("101 Main St","Toronto","Ontario","M4B 1B3"),null);
+assert.equal(structuredUSLocation("101 Main St","Oak Grove","MO","6407"),null);
+assert.deepEqual(visibleUSLocations(["101 SE 15th St\nOak Grove, MO 64075"]),[{city:"Oak Grove",state:"MO"}]);
+assert.deepEqual(visibleUSLocations(["123 Main Street, Lewiston, Maine 04240"]),[{city:"Lewiston",state:"ME"}]);
+assert.deepEqual(visibleUSLocations(["Lewiston, ME 04240","Visitation at 123 Main St, Lewiston, ME 04240","10 Main Road, London, Ontario N6A 1A1"]),[]);
+assert.deepEqual(visibleBusinessNames(["Home | Fixture Funeral Home","Welcome to Fixture Funeral Home"]),[{name:"Fixture Funeral Home",category:"funeral_home"}]);
+assert.deepEqual(visibleBusinessNames(["Funeral Home Video Production","Best Funeral Homes Guide","Funeral Home"]),[]);
+const namedHome={...page(root,"Fixture Funeral Home",[contact]),relevance:"relevant",geography:"unknown",businessNames:[{name:"Fixture Funeral Home",category:"funeral_home"}]};
+const locatedContact={...page(contact,"General inquiries office@fixture.org"),geography:"unknown",locations:[{city:"Lewiston",state:"ME"}]};
+r=await run(good,namedHome,locatedContact);
+assert.equal(r.outcome,"verified");assert.equal(r.prospect.city,"Lewiston");assert.equal(r.evidence.identity_url,contact);assert.equal(r.evidence.relevance_url,root);
+r=await run(good,{...namedHome,geography:"outside_us"},locatedContact);assert.equal(r.outcome,"invalid_source");
+r=await run(good,namedHome,{...locatedContact,geography:"outside_us"});assert.equal(r.outcome,"identity_unconfirmed");assert.equal(r.geography,"mixed");
+r=await run(good,namedHome,{...locatedContact,locations:[{city:"Lewiston",state:"ME"},{city:"Portland",state:"ME"}]});assert.equal(r.outcome,"identity_unconfirmed");
+r=await run(good,{...namedHome,businessNames:[]},locatedContact);assert.equal(r.outcome,"identity_unconfirmed");
+r=await run(good,namedHome,{...locatedContact,text:"No solicitation. Office email: office@fixture.org"});assert.equal(r.outcome,"policy_hold");
+console.log("PASS: complete official postal address can establish US location; split identity/relevance evidence, foreign/mixed/ambiguous addresses and policy holds tested.");
